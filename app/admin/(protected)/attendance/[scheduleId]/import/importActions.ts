@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "../../../../../../lib/supabase/server";
+import { recordTrainingAudit } from "../../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_IMPORT } from "../../../../../../lib/audit/training-audit-core";
 import { requireAttendance } from "../../../../../../lib/auth/session";
 import { isSessionDateInRange } from "../../actions";
 
@@ -102,13 +104,18 @@ export async function commitImport(scheduleId: string, sessionDate: string, raw:
     })
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
+  // SF-16 / T1-c R2: the import is audited before anything is written; no audit record, no import.
+  if (upsertRows.length > 0) {
+    const audit = await recordTrainingAudit({ action: "import", entityType: "attendance", entityId: scheduleId, summary: `Importing attendance for ${sessionDate}: ${upsertRows.length} rows, ${analysis.summary.invalid} invalid`, metadata: { session_date: sessionDate, rows: upsertRows.length, invalid: analysis.summary.invalid } });
+    if (!audit.ok) return { updated: 0, skipped: analysis.summary.total, message: AUDIT_UNAVAILABLE_IMPORT };
+  }
+
   let updated = 0;
   if (upsertRows.length > 0) {
     const { error } = await supabase.from("attendance").upsert(upsertRows, { onConflict: "schedule_id,participant_id,session_date" });
     if (!error) updated = upsertRows.length;
   }
 
-  await supabase.rpc("log_event" as never, { p_action: "import", p_entity_type: "attendance", p_summary: `Imported attendance for ${sessionDate}: ${updated} updated, ${analysis.summary.invalid} invalid` } as never);
   revalidatePath(`/admin/attendance/${scheduleId}`);
   return { updated, skipped: analysis.summary.invalid };
 }

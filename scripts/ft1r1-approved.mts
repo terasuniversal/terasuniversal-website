@@ -22,9 +22,12 @@ export const FT1R1_PIN = "be7cfd29008d0664b0334ec38ceb9fc401521773";
 // OWNER-CRM-T1-RECONCILIATION-20261129: all 43 base_blob values unchanged); each contract uses only its own entries.
 // r6 (Owner Option B, 2026-11-27) adds exactly one foundation path: app/admin/(protected)/participants/ParticipantForm.tsx.
 export const FT1R1_MANIFEST = "scripts/ft1r1-manifest.json";
-export const FT1R1_MANIFEST_SHA256 = "d0acd8d0e5d7456a10ef51893b49b6d59dffbe9a09f4a2cf15044e6bd1ae7d3d"; // r7 (re-pinned to be7cfd29); r6 was 088745a0
-export const FT1R1_COUNT = 29; // foundation entries
-export const FT1R1_TOTAL = 43;
+// r8 (T1-c, OWNER-CRM-T1-REMEDIATION-20261201): +6 foundation paths (Training export/import audit, SF-16), 3 foundation
+// entries re-approved (schedules/new, schedules/actions, participants/import) and +2 supabase/ paths (T1-c migration,
+// 63_t1c test). All base_blob values still pinned to be7cfd29; every pre-existing entry otherwise unchanged.
+export const FT1R1_MANIFEST_SHA256 = "abe4cd41067ec4f5f66feae12c23668dd098f24bcc9d238bf286c41dd6d5906a"; // r8; r7 was d0acd8d0, r6 088745a0
+export const FT1R1_COUNT = 35; // foundation entries (r7: 29)
+export const FT1R1_TOTAL = 51; // r7: 43
 const PREFIX = "app/admin/(protected)/";
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -53,7 +56,7 @@ export function ft1r1Manifest(root: URL, pin: string = FT1R1_PIN): Map<string, E
     if (sha256(text) !== FT1R1_MANIFEST_SHA256) return null;
     const m = JSON.parse(text);
     if (m.baseline !== pin || m.count !== FT1R1_TOTAL || !Array.isArray(m.files) || m.files.length !== FT1R1_TOTAL) return null;
-    if (m.by_contract?.foundation !== FT1R1_COUNT || m.by_contract?.w9g1 !== 1 || m.by_contract?.s6 !== 13) return null;
+    if (m.by_contract?.foundation !== FT1R1_COUNT || m.by_contract?.w9g1 !== 1 || m.by_contract?.s6 !== 15) return null;
     const out = new Map<string, Entry>();
     for (const e of (m.files as (Entry & { contract: string })[]).filter((x) => /^public-design-foundation-contract /.test(x.contract))) {
       const ok = typeof e.path === "string" && e.path.startsWith(PREFIX) && !/[*?\\]|\.\.|\/\/|\/$/.test(e.path)
@@ -116,7 +119,7 @@ export function ft1r1Addendum(root: URL, pin: string = FT1R1_PIN): Map<string, A
       if (!ok) return null;
       out.set(e.path, e);
     }
-    if (out.size !== 14 || [...out.values()].filter((e) => e.path.startsWith("supabase/")).length !== 13 || !out.has(FT1R1_SCHEMAS)) return null;
+    if (out.size !== 16 || [...out.values()].filter((e) => e.path.startsWith("supabase/")).length !== 15 || !out.has(FT1R1_SCHEMAS)) return null;
     return out;
   } catch { return null; }
 }
@@ -193,12 +196,16 @@ export const FT1R1_EDITS: Record<string, [string, string][]> = {
   ],
   "scripts/w9g3-ebook-contract.mts": [
     [
-      "import { revertW10uxFoundation, W10UX_FOUNDATION } from \"./w10ux-approved.mts\"; // CE-1 is later than W9-G3: undone first\nimport { revertFt1r1Foundation } from \"./ft1r1-approved.mts\"; // F-T1-r1 is later than CE-1: undone before it\n",
+      "import { revertW10uxFoundation, W10UX_FOUNDATION } from \"./w10ux-approved.mts\"; // CE-1 is later than W9-G3: undone first\nimport { revertFt1r1Foundation, t1cAuditServerApproved } from \"./ft1r1-approved.mts\"; // F-T1-r1 is later than CE-1: undone before it; T1-c: the one Training audit service-role importer, content-gated\n",
       "import { revertW10uxFoundation, W10UX_FOUNDATION } from \"./w10ux-approved.mts\"; // CE-1 is later than W9-G3: undone first\n",
     ],
     [
       "return p === W10UX_FOUNDATION ? revertW10uxFoundation(revertFt1r1Foundation(t)) : t; };",
       "return p === W10UX_FOUNDATION ? revertW10uxFoundation(t) : t; };",
+    ],
+    [
+      "  const added = importers.filter((f) => !SERVICE_ROLE_BASELINE.includes(f) && !t1cAuditServerApproved(new URL(\"../\", import.meta.url), f)); /* T1-c R2: lib/audit/server.ts only, content-gated */\n",
+      "  const added = importers.filter((f) => !SERVICE_ROLE_BASELINE.includes(f));\n",
     ],
   ],
   "scripts/w9g1-ebook-lead-contract.mts": [
@@ -250,6 +257,20 @@ export const FT1R1_EDITS: Record<string, [string, string][]> = {
   ],
 };
 export const FT1R1_CHANGED = Object.keys(FT1R1_EDITS).sort();
+
+// T1-c R2 (OWNER-CRM-T1-REMEDIATION-20261201): lib/audit/server.ts is the one new service-role importer (the Training
+// export/import audit entry point; server-only, fixed log_event_as_service call, actor from the verified session).
+// The W9-G3 "exactly one new importer" check exempts it only while it is absent at the pinned baseline AND its content
+// is exactly the approved T1-c content; any other path or any change fails closed (it is then reported as before).
+export const T1C_AUDIT_SERVER = "lib/audit/server.ts";
+export const T1C_AUDIT_SERVER_SHA256 = "874508ba9d6c7807945833d8d55cc957c7be04c8a5534d9b65d0a1eaf3712c93";
+export function t1cAuditServerApproved(root: URL, path: string, pin: string = FT1R1_PIN): boolean {
+  try {
+    if (path !== T1C_AUDIT_SERVER || ft1r1Baseline(root, pin) !== pin || blobAt(root, pin, path) !== null) return false;
+    const file = join(fileURLToPath(root), path);
+    return existsSync(file) && sha256(lf(readFileSync(file, "utf8"))) === T1C_AUDIT_SERVER_SHA256;
+  } catch { return false; }
+}
 
 export function revertFt1r1(path: string, text: string): string {
   const crlf = text.includes("\r\n");

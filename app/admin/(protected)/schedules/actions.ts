@@ -162,11 +162,13 @@ export async function createSchedule(_prev: ScheduleFormState, formData: FormDat
   }
 
   if (payload.source_opportunity_id) {
-    const { data: opp } = await supabase
-      .from("sales_opportunities")
-      .select("lead_metadata_id")
-      .eq("id", payload.source_opportunity_id)
-      .maybeSingle();
+    // T1-c (G6-F1): the lead link comes from the narrow handover RPC, not a Sales table read.
+    const { data: refs, error: refsError } = await supabase.rpc("training_handoff_refs", {
+      p_opportunity_id: payload.source_opportunity_id,
+      p_quotation_id: null,
+    });
+    if (refsError) console.error("training_handoff_refs failed", { code: refsError.code });
+    const opp = !refsError && Array.isArray(refs) ? (refs[0] as { lead_metadata_id: string | null } | undefined) : undefined;
     let activityLogged = true;
     if (opp?.lead_metadata_id) {
       // The schedule exists now; returning to the form would invite a duplicate, so a failed

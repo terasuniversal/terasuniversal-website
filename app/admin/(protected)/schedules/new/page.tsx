@@ -44,18 +44,20 @@ export default async function NewSchedulePage({
 
   if (sp.opportunityId) {
     const supabase = await createSupabaseServerClient();
-    const [{ data: opp }, quotation] = await Promise.all([
-      supabase.from("sales_opportunities").select("opportunity_no").eq("id", sp.opportunityId).maybeSingle(),
-      sp.quotationId
-        ? supabase.from("sales_quotations").select("quotation_no").eq("id", sp.quotationId).maybeSingle().then((r: any) => r.data)
-        : Promise.resolve(null),
-    ]);
+    // T1-c (G6-F1): Training staff no longer read Sales tables. training_handoff_refs returns only the handover
+    // numbers for a Won opportunity (the quotation number only when it belongs to it); anything else is no row.
+    const { data: refs, error: refsError } = await supabase.rpc("training_handoff_refs", {
+      p_opportunity_id: sp.opportunityId,
+      p_quotation_id: sp.quotationId || null,
+    });
+    if (refsError) console.error("schedules/new: training_handoff_refs failed", { code: refsError.code });
+    const opp = !refsError && Array.isArray(refs) ? (refs[0] as { opportunity_no: string; quotation_no: string | null } | undefined) : undefined;
     if (opp) {
       handoff = {
         opportunityId: sp.opportunityId,
         quotationId: sp.quotationId || undefined,
         opportunityNo: opp.opportunity_no,
-        quotationNo: quotation?.quotation_no,
+        quotationNo: opp.quotation_no ?? undefined,
       };
       prefill = {
         course_id: sp.courseId || "",

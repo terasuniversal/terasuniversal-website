@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordTrainingAudit } from "../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_IMPORT } from "../../../../../lib/audit/training-audit-core";
 import { requireModuleCapability } from "../../../../../lib/auth/session";
 import { participantImportRowSchema } from "../../../../../lib/validation/schemas";
 import { normalizeIdentityNumber } from "../../../../../lib/identity";
@@ -96,6 +98,10 @@ export async function commitImport(raw: RawRow[]): Promise<{ inserted: number; s
   const toInsert = analysis.rows.filter((r) => r.status === "ok").map((r) => r.data!);
   if (toInsert.length === 0) return { inserted: 0, skipped: analysis.summary.total };
 
+  // SF-16 / T1-c R2: the import is audited before anything is written; no audit record, no import.
+  const audit = await recordTrainingAudit({ action: "import", entityType: "participants", summary: `Importing ${toInsert.length} participants (${analysis.summary.invalid} invalid, ${analysis.summary.duplicate} duplicate skipped)`, metadata: { rows: toInsert.length, invalid: analysis.summary.invalid, duplicate: analysis.summary.duplicate } });
+  if (!audit.ok) return { inserted: 0, skipped: analysis.summary.total, message: AUDIT_UNAVAILABLE_IMPORT };
+
   const supabase = await createSupabaseServerClient();
   const payload = toInsert.map((d) => ({
     ...d,
@@ -110,12 +116,6 @@ export async function commitImport(raw: RawRow[]): Promise<{ inserted: number; s
   const inserted = count ?? toInsert.length;
   const skippedDup = analysis.summary.duplicate;
   const skippedInvalid = analysis.summary.invalid;
-
-  await supabase.rpc("log_event" as never, {
-    p_action: "import",
-    p_entity_type: "participants",
-    p_summary: `Imported ${inserted} participants (${skippedInvalid} invalid, ${skippedDup} duplicate skipped)`,
-  } as never);
 
   // Record in the Automation Centre (import history).
   await supabase.from("automation_runs").insert({

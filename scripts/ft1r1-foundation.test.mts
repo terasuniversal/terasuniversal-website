@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FT1R1_ADDENDUM, FT1R1_ADDENDUM_SHA256, FT1R1_CHANGED, FT1R1_COUNT, FT1R1_MANIFEST, FT1R1_MANIFEST_SHA256, FT1R1_PIN, FT1R1_SCHEMAS, ft1r1Addendum, ft1r1AdminApproved, ft1r1Baseline, ft1r1Manifest, ft1r1S6Approved, revertFt1r1, revertFt1r1Schemas } from "./ft1r1-approved.mts";
+import { FT1R1_ADDENDUM, FT1R1_ADDENDUM_SHA256, FT1R1_CHANGED, FT1R1_COUNT, FT1R1_MANIFEST, FT1R1_MANIFEST_SHA256, FT1R1_PIN, FT1R1_SCHEMAS, ft1r1Addendum, ft1r1AdminApproved, ft1r1Baseline, ft1r1Manifest, ft1r1S6Approved, revertFt1r1, revertFt1r1Schemas, T1C_AUDIT_SERVER, T1C_AUDIT_SERVER_SHA256, t1cAuditServerApproved } from "./ft1r1-approved.mts";
 import { revertW10uxFoundation, w10uxAdminBoundaryApproved, W10UX_ADMIN, W10UX_FOUNDATION } from "./w10ux-approved.mts";
 
 const root = new URL("../", import.meta.url);
@@ -26,7 +26,7 @@ test("F-T1-r1: the pinned baseline resolves to exactly be7cfd29 and fails closed
   for (const old of ["b7ea35f2cf7bcf53ede34cbbf477bb85d5251d85"]) { assert.equal(ft1r1Manifest(root, old), null, "former pin: manifest"); assert.equal(ft1r1Addendum(root, old), null, "former pin: addendum"); }
 });
 
-test("F-T1-r1: the manifest is pinned by SHA-256, declares the baseline and lists exactly 29 status-M admin paths", () => {
+test("F-T1-r1: the manifest is pinned by SHA-256, declares the baseline and lists exactly 35 status-M admin paths (r8)", () => {
   assert.equal(sha(read(FT1R1_MANIFEST)), FT1R1_MANIFEST_SHA256);
   const m = ft1r1Manifest(root);
   assert.ok(m, "manifest accepted");
@@ -40,7 +40,7 @@ test("F-T1-r1: the manifest is pinned by SHA-256, declares the baseline and list
   assert.equal(ft1r1Manifest(root, "0".repeat(40)), null, "manifest bound to the pinned baseline");
 });
 
-test("F-T1-r1: each of the 29 paths is exempt exactly when its content is the approved T1 content", () => {
+test("F-T1-r1: each of the 35 paths is exempt exactly when its content is the approved T1 content (r8)", () => {
   const m = ft1r1Manifest(root)!;
   for (const [p, e] of m) {
     const exact = existsSync(join(rootPath, p)) && sha(read(p)) === e.approved_sha256;
@@ -77,13 +77,13 @@ test("F-T1-r1 named edits fail closed: missing, doubled or altered edits throw; 
   assert.equal(revertFt1r1("app/page.js", "x"), "x");
 });
 
-test("F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 13 supabase/ paths, bound to the baseline, no wildcard", () => {
+test("F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 15 supabase/ paths (r8), bound to the baseline, no wildcard", () => {
   assert.equal(sha(read(FT1R1_ADDENDUM)), FT1R1_ADDENDUM_SHA256);
   const a = ft1r1Addendum(root);
   assert.ok(a, "addendum accepted");
-  assert.equal(a!.size, 14);
+  assert.equal(a!.size, 16);
   const supa = [...a!.keys()].filter((p) => p.startsWith("supabase/"));
-  assert.equal(supa.length, 13);
+  assert.equal(supa.length, 15);
   assert.ok(supa.every((p) => /^supabase\/(migrations|tests\/crm_rbac)\/[A-Za-z0-9_.-]+$/.test(p)), "exact files only");
   assert.ok(a!.has(FT1R1_SCHEMAS) && [...a!.keys()].every((p) => p === FT1R1_SCHEMAS || p.startsWith("supabase/")));
   assert.equal(ft1r1Addendum(root, "0".repeat(40)), null, "bound to the pinned baseline");
@@ -138,4 +138,15 @@ test("F-T1-r1: only the changed-files assertion is relaxed; the new-files assert
   assert.doesNotThrow(() => revertW10uxFoundation(revertFt1r1(W10UX_FOUNDATION, f)));
   // CE-1 is checked against the pre-L-C tree it was built on (the L-C lane test's pin), where app/loading.js still exists.
   assert.equal(w10uxAdminBoundaryApproved(root, W10UX_ADMIN, "08721bd5f617c65ecd30bf20bc435dfeb06f4565"), true, "CE-1 still exempts app/admin/loading.js");
+});
+
+test("T1-c: lib/audit/server.ts is the only exempt new service-role importer, and only with the exact approved content", () => {
+  const exact = existsSync(join(rootPath, T1C_AUDIT_SERVER)) && sha(read(T1C_AUDIT_SERVER)) === T1C_AUDIT_SERVER_SHA256;
+  assert.equal(t1cAuditServerApproved(root, T1C_AUDIT_SERVER), exact);
+  for (const p of ["lib/audit/training-audit-core.ts", "lib/supabase/server.ts", "lib/ebook-runtime.server.js", "lib/audit/server.js", "lib/audit/", "lib/audit/server.ts/"]) {
+    assert.equal(t1cAuditServerApproved(root, p), false, p);
+  }
+  assert.equal(t1cAuditServerApproved(root, T1C_AUDIT_SERVER, "0".repeat(40)), false, "missing baseline fails closed");
+  const w9g3 = read("scripts/w9g3-ebook-contract.mts");
+  assert.equal(w9g3.split("t1cAuditServerApproved(").length - 1, 1, "exactly one use in the W9-G3 contract");
 });

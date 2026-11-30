@@ -1,11 +1,11 @@
 {
   "baseline": "be7cfd29008d0664b0334ec38ceb9fc401521773",
   "t1_patch": "../T1_K2_LOCAL_DIFF.r6.patch",
-  "count": 43,
+  "count": 51,
   "by_contract": {
-    "foundation": 29,
+    "foundation": 35,
     "w9g1": 1,
-    "s6": 13
+    "s6": 15
   },
   "eol_present": true,
   "changed_since_r5": [
@@ -228,8 +228,8 @@
       "path": "app/admin/(protected)/participants/import/importActions.ts",
       "status": "M",
       "base_blob": "1158823501d0ed821b5e430972792893a811ac00",
-      "approved_blob": "44e090d97455c0df06de74568f6cad486c08317b",
-      "approved_sha256": "c6f16fdd692c0d573c2fad3b2dd2c7b132d16e7596b54a06fb5214b788b81942",
+      "approved_blob": "1851ebd784380a4eec24bd19e9c731cecfb3bc71",
+      "approved_sha256": "b91827f6522847f0a9175cd4ed5a67bce483b259b21dffe60c905a9ce44e92a0",
       "eol": "LF",
       "contract": "public-design-foundation-contract (protected paths)",
       "classification": "Server Action guard",
@@ -237,7 +237,8 @@
       "t1_relationship": "Training Ops edit (participants)",
       "r1_sha256": "c6f16fdd692c0d573c2fad3b2dd2c7b132d16e7596b54a06fb5214b788b81942",
       "r3_1_sha256": "c6f16fdd692c0d573c2fad3b2dd2c7b132d16e7596b54a06fb5214b788b81942",
-      "changed_since_r3_1": false
+      "changed_since_r3_1": false,
+      "t1c_change": "T1-c R2: import audited through lib/audit/server before the write; fail closed"
     },
     {
       "path": "app/admin/(protected)/participants/import/page.tsx",
@@ -333,8 +334,8 @@
       "path": "app/admin/(protected)/schedules/actions.ts",
       "status": "M",
       "base_blob": "a34f0819a33aa9fa21010077358eca9dc4aca6cf",
-      "approved_blob": "4b9f87b1141d23326b7119550f2842f2192e4eed",
-      "approved_sha256": "3352f76dd5385c26bd2ae72fab7624a1e0f58430216eec2ea501a51a21a1dc16",
+      "approved_blob": "74d8bd3992d23ccf3b809fbadaa2f11858e4cdae",
+      "approved_sha256": "931b551356e61519ab88efa4afb22060abd32d9b92d1c1636162971458a174b7",
       "eol": "LF",
       "contract": "public-design-foundation-contract (protected paths)",
       "classification": "Server Action guard + data",
@@ -342,14 +343,15 @@
       "t1_relationship": "Training Ops edit; trainer identity",
       "r1_sha256": "3352f76dd5385c26bd2ae72fab7624a1e0f58430216eec2ea501a51a21a1dc16",
       "r3_1_sha256": "3352f76dd5385c26bd2ae72fab7624a1e0f58430216eec2ea501a51a21a1dc16",
-      "changed_since_r3_1": false
+      "changed_since_r3_1": false,
+      "t1c_change": "T1-c R1: handover lead link via training_handoff_refs (no Sales table read)"
     },
     {
       "path": "app/admin/(protected)/schedules/new/page.tsx",
       "status": "M",
       "base_blob": "f788729f6b6cd05006118a7accf2ddab212fb2fb",
-      "approved_blob": "5d614abd5d3265765580697097c451c95a897f96",
-      "approved_sha256": "8efda1b71205a9b6af594325eaf0cc538c3ed35a871c829af2b1ae232c66bdd7",
+      "approved_blob": "6adf331b652c43ad044860c2b596a055587bc54a",
+      "approved_sha256": "42e82d86f0150ecf1e8cf4d54c6b1bbd613eaf733910f3de3bcb2879abef01b9",
       "eol": "LF",
       "contract": "public-design-foundation-contract (protected paths)",
       "classification": "Page guard + data",
@@ -357,7 +359,8 @@
       "t1_relationship": "Training Ops edit; trainer identity",
       "r1_sha256": "8efda1b71205a9b6af594325eaf0cc538c3ed35a871c829af2b1ae232c66bdd7",
       "r3_1_sha256": "8efda1b71205a9b6af594325eaf0cc538c3ed35a871c829af2b1ae232c66bdd7",
-      "changed_since_r3_1": false
+      "changed_since_r3_1": false,
+      "t1c_change": "T1-c R1: handover banner numbers via training_handoff_refs (no Sales table read)"
     },
     {
       "path": "app/admin/(protected)/schedules/page.tsx",
@@ -658,6 +661,124 @@
       "r1_sha256": "cdfedf2c0e941b5a0b58c6d1af810fcd3520fc1329ddf6b2ea8435ecd78dc970",
       "r3_1_sha256": "5a18948c77f35691e8a591791bd017dcbdef3840407be0976bd9bca79b1c658c",
       "changed_since_r3_1": true
+    },
+    {
+      "path": "app/admin/(protected)/schedules/export/route.ts",
+      "status": "M",
+      "base_blob": "7587e19cee2918ecf7f86d221d4637b07581348c",
+      "approved_blob": "d6dbae38cdba1acb86d70b44c31e17fa717e663e",
+      "approved_sha256": "ab26df5e7a09534c272b85f356f567908a1db98ea8491e8d4cae1db7f7663c91",
+      "eol": "LF",
+      "contract": "public-design-foundation-contract (protected paths)",
+      "classification": "Route/action (audit)",
+      "justification": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)",
+      "t1_relationship": "SF-16 Training audit (T1-c R2)",
+      "t1c_change": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)"
+    },
+    {
+      "path": "app/admin/(protected)/trainers/export/route.ts",
+      "status": "M",
+      "base_blob": "9db2b7013b6b9ffc0e35dcf0ad6b68a5d98ba1a7",
+      "approved_blob": "0d578db67bcec5674cd9d53100dadedf144fecce",
+      "approved_sha256": "082a0bcd0377a246e92926ced2ad765c1bf776d9e858f233d53e2c558a2a9cf9",
+      "eol": "LF",
+      "contract": "public-design-foundation-contract (protected paths)",
+      "classification": "Route/action (audit)",
+      "justification": "T1-c R2: list export and trainer profile audited; no audit, no export (503)",
+      "t1_relationship": "SF-16 Training audit (T1-c R2)",
+      "t1c_change": "T1-c R2: list export and trainer profile audited; no audit, no export (503)"
+    },
+    {
+      "path": "app/admin/(protected)/participants/export/route.ts",
+      "status": "M",
+      "base_blob": "2861400fdd1a61c193eedab775054b0ffc16dd5a",
+      "approved_blob": "b118bb5534940c5516ebe1c1818a8b7c0ddd1bac",
+      "approved_sha256": "df47fc9ae8733bf94650c53b8089b367b29f5f7ab791531b0febd0bb6372657f",
+      "eol": "LF",
+      "contract": "public-design-foundation-contract (protected paths)",
+      "classification": "Route/action (audit)",
+      "justification": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)",
+      "t1_relationship": "SF-16 Training audit (T1-c R2)",
+      "t1c_change": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)"
+    },
+    {
+      "path": "app/admin/(protected)/attendance/[scheduleId]/export/route.ts",
+      "status": "M",
+      "base_blob": "71041e803e1671d274fe5e4b00e828fb0897e52a",
+      "approved_blob": "763d2410b033b2c66d8d833bacdbdf3d9157e975",
+      "approved_sha256": "caf10879e8c5591a462ff5f910ce72480c770626160baf6d0138e9b3661b3053",
+      "eol": "LF",
+      "contract": "public-design-foundation-contract (protected paths)",
+      "classification": "Route/action (audit)",
+      "justification": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)",
+      "t1_relationship": "SF-16 Training audit (T1-c R2)",
+      "t1c_change": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)"
+    },
+    {
+      "path": "app/admin/(protected)/attendance/[scheduleId]/import/importActions.ts",
+      "status": "M",
+      "base_blob": "52debd9ca0acd15e0e30ce86b9a73bddf5be678b",
+      "approved_blob": "a54a0697d6ec53c60ef772d931c73f27bafd9cd1",
+      "approved_sha256": "751202e17717b39d1a73c5a344b1c7ad08de1175f4f4dd55541923966438e43e",
+      "eol": "LF",
+      "contract": "public-design-foundation-contract (protected paths)",
+      "classification": "Route/action (audit)",
+      "justification": "T1-c R2: import audited through lib/audit/server before the write; fail closed",
+      "t1_relationship": "SF-16 Training audit (T1-c R2)",
+      "t1c_change": "T1-c R2: import audited through lib/audit/server before the write; fail closed"
+    },
+    {
+      "path": "app/admin/(protected)/assessment/[scheduleId]/export/route.ts",
+      "status": "M",
+      "base_blob": "cb9b6b8a35cd8faf147f7acc34bd4e39ce1f4dfc",
+      "approved_blob": "6453776d95cea19d8ef3aeeb3b38a7b21acb8a15",
+      "approved_sha256": "8eaedc5c10f44932307a8bd980871fd279a45b34ba2b6fcefaa2c12b63a9c0e1",
+      "eol": "LF",
+      "contract": "public-design-foundation-contract (protected paths)",
+      "classification": "Route/action (audit)",
+      "justification": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)",
+      "t1_relationship": "SF-16 Training audit (T1-c R2)",
+      "t1c_change": "T1-c R2: export audited through lib/audit/server; no audit, no export (503)"
+    },
+    {
+      "path": "supabase/migrations/20261201170000_training_t1c_sales_handoff_isolation.sql",
+      "status": "A",
+      "base_blob": null,
+      "approved_blob": "eae7de2e38a2aa8597d8002f26879f75b08f0e9a",
+      "approved_sha256": "88f58bc638a756cf2de97805809d2e6c35550f2c6ea7e93283687957ce1db84d",
+      "eol": "LF",
+      "contract": "s6-content-contract (protected areas: supabase)",
+      "classification": "Migration (new, not applied anywhere)",
+      "justification": "T1-c R1 (G6-F1): 'schedules' removed from 4 Sales SELECT policies; training_handoff_refs (4 fields, Schedules Edit, Won only); md5-pinned pre/post",
+      "t1_relationship": "T1-c (OWNER-CRM-T1-REMEDIATION-20261201)",
+      "t1c_change": "T1-c R1 (G6-F1): 'schedules' removed from 4 Sales SELECT policies; training_handoff_refs (4 fields, Schedules Edit, Won only); md5-pinned pre/post"
+    },
+    {
+      "path": "supabase/tests/crm_rbac/63_t1c.sql",
+      "status": "A",
+      "base_blob": null,
+      "approved_blob": "93b6df3df51e6152ae104c33100c50a4bfc59771",
+      "approved_sha256": "44ca5c2cd1bbcf42528e042941b210834e8e1121a33f61b4b5bf0155af3375c1",
+      "eol": "LF",
+      "contract": "s6-content-contract (protected areas: supabase)",
+      "classification": "Docker test (new)",
+      "justification": "T1-c R1/R2 checks: visibility per persona, RPC contract and refusals, workflows, log_event_as_service ACL and spoofing",
+      "t1_relationship": "T1-c (OWNER-CRM-T1-REMEDIATION-20261201)",
+      "t1c_change": "T1-c R1/R2 checks: visibility per persona, RPC contract and refusals, workflows, log_event_as_service ACL and spoofing"
     }
-  ]
+  ],
+  "changed_since_r7": [
+    "app/admin/(protected)/assessment/[scheduleId]/export/route.ts",
+    "app/admin/(protected)/attendance/[scheduleId]/export/route.ts",
+    "app/admin/(protected)/attendance/[scheduleId]/import/importActions.ts",
+    "app/admin/(protected)/participants/export/route.ts",
+    "app/admin/(protected)/participants/import/importActions.ts",
+    "app/admin/(protected)/schedules/actions.ts",
+    "app/admin/(protected)/schedules/export/route.ts",
+    "app/admin/(protected)/schedules/new/page.tsx",
+    "app/admin/(protected)/trainers/export/route.ts",
+    "supabase/migrations/20261201170000_training_t1c_sales_handoff_isolation.sql",
+    "supabase/tests/crm_rbac/63_t1c.sql"
+  ],
+  "t1c": "OWNER-CRM-T1-REMEDIATION-20261201 (local; r8 proposal)"
 }
