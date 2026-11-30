@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { insights } from "../data/insights.js";
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
+import { f1S6Approved } from "./f1-approved.mts"; // S6-F1-R1: the four exact Sales Timeline F1 supabase/ paths, content-gated
 import { ft1r1S6Approved } from "./ft1r1-approved.mts"; // F-T1-r1: the 11 exact T1 supabase/ paths, content-gated
 
 // S6 (owner-approved, local only): News & Articles on the existing /insights system, the gated /ebook local preview
@@ -133,7 +134,9 @@ check("protected areas untouched by S6: registration, payments, verify, feedback
     "?? app/api/ebook/route.js",
     // W9-G3 (owner-approved): the eBook verify and download APIs, 404 unless TERAS_EBOOK_PUBLIC is "on" (checked above).
     "?? app/api/ebook/verify/route.js", "?? app/api/ebook/download/route.js"]);
-  for (const line of changed.split("\n").filter(Boolean)) assert.ok(allowed.has(line) || ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */, line);
+  // S6-F1-R1: every rejected line is listed (not only the first), and only the four exact F1 paths are exempt (f1-approved.mts).
+  const rejected = changed.split("\n").filter(Boolean).filter((line) => !allowed.has(line) && !f1S6Approved(root, line, CONTRACT_BASE) && !ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */);
+  assert.deepEqual(rejected, [], rejected.join(", "));
 });
 
 console.log(failures ? `\n${failures} semakan GAGAL` : "\nSemua semakan LULUS");

@@ -19,9 +19,11 @@ const read = (p: string) => readFileSync(join(rootPath, p), "utf8").replace(/\r\
 const atPin = (p: string) => execFileSync("git", ["-c", "core.autocrlf=false", "show", `${FT1R1_PIN}:${p}`], { cwd: rootPath, encoding: "utf8" }).replace(/\r\n/g, "\n");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-test("F-T1-r1: the pinned baseline resolves to exactly b7ea35f2 and fails closed otherwise (no HEAD fallback)", () => {
+test("F-T1-r1: the pinned baseline resolves to exactly be7cfd29 and fails closed otherwise (no HEAD fallback)", () => {
   assert.equal(ft1r1Baseline(root), FT1R1_PIN);
-  for (const bad of ["HEAD", "b7ea35f2", "0".repeat(40), FT1R1_PIN.replace(/.$/, "0"), ""]) assert.equal(ft1r1Baseline(root, bad), null, bad);
+  for (const bad of ["HEAD", "be7cfd29", "0".repeat(40), FT1R1_PIN.replace(/.$/, "0"), ""]) assert.equal(ft1r1Baseline(root, bad), null, bad);
+  // Reconciliation (OWNER-CRM-T1-RECONCILIATION-20261129): the former pin b7ea35f2 (pre-F1 main) is no longer accepted.
+  for (const old of ["b7ea35f2cf7bcf53ede34cbbf477bb85d5251d85"]) { assert.equal(ft1r1Manifest(root, old), null, "former pin: manifest"); assert.equal(ft1r1Addendum(root, old), null, "former pin: addendum"); }
 });
 
 test("F-T1-r1: the manifest is pinned by SHA-256, declares the baseline and lists exactly 29 status-M admin paths", () => {
@@ -56,7 +58,7 @@ test("F-T1-r1: each of the 29 paths is exempt exactly when its content is the ap
 });
 
 test("F-T1-r1 named edits: reverting restores the three files at the pinned baseline exactly (LF and CRLF)", () => {
-  assert.deepEqual(FT1R1_CHANGED, ["scripts/public-design-foundation-contract.mts", "scripts/s6-content-contract.mts", "scripts/w9g1-ebook-lead-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"]);
+  assert.deepEqual(FT1R1_CHANGED, ["scripts/f1-s6.test.mts", "scripts/public-design-foundation-contract.mts", "scripts/s6-content-contract.mts", "scripts/w9g1-ebook-lead-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"]);
   for (const p of FT1R1_CHANGED) {
     const now = read(p);
     assert.equal(revertFt1r1(p, now), atPin(p), `${p} LF`);

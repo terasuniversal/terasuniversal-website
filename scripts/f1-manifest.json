@@ -1,0 +1,36 @@
+{
+  "approval": "OWNER-CRM-F1-S6-R1-20261129",
+  "baseline": "b7ea35f2cf7bcf53ede34cbbf477bb85d5251d85",
+  "contract": "s6-content-contract (protected areas: Supabase)",
+  "count": 4,
+  "files": [
+    {
+      "path": "supabase/migrations/20261201160000_sales_activity_insert_module_parity.sql",
+      "status": "A",
+      "approved_sha256": "6bbb40505c526ee95fa744e74b4c67dee90e61d5d4882e6cbe039160854fa228",
+      "approved_blob": "f7a92118cf0a9359ce3afe0eb0b8df2d74caf647",
+      "eol": "LF"
+    },
+    {
+      "path": "supabase/tests/crm_rbac/70_f1.sql",
+      "status": "A",
+      "approved_sha256": "40b2ce0ebc951897d1bb384f801f54ef90ef6a4b8d79afcfa079f7c2a5d8b9d6",
+      "approved_blob": "90be220b7ba47c8eb6d8fb898c36dc365dff3394",
+      "eol": "LF"
+    },
+    {
+      "path": "supabase/tests/crm_rbac/mutations_f1.sh",
+      "status": "A",
+      "approved_sha256": "b1d44d1b472fc2ab8616045212f96d1e1d1980c4eff525761397d7d91a4dae7e",
+      "approved_blob": "da85eac9d20f4eb4ec369cfd5db76c70025945e2",
+      "eol": "LF"
+    },
+    {
+      "path": "supabase/tests/crm_rbac/run_f1.sh",
+      "status": "A",
+      "approved_sha256": "c1aba710f4b8ccd59976b6f5c089f47a4c6d5a4fd1588ac5db9a8895abcb6187",
+      "approved_blob": "d587fa65bb676ed884ecc7a50143f1c3bb0016c7",
+      "eol": "LF"
+    }
+  ]
+}

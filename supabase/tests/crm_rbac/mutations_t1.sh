@@ -6,7 +6,7 @@ set -u; export MSYS_NO_PATHCONV=1
 C=${1:?container}; OUT=${2:?evidence dir}; mkdir -p "$OUT"
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
 T=supabase/tests/crm_rbac; M=supabase/migrations
-REL="20261201100000 20261201101000 20261201102000 20261201103000 20261201104000 20261201110000 20261201111000 20261201120000 20261201121000 20261201130000 20261201140000"
+REL="20261201100000 20261201101000 20261201102000 20261201103000 20261201104000 20261201110000 20261201111000 20261201120000 20261201121000 20261201130000 20261201140000 20261201160000" # + Sales Timeline F1 (released)
 A=$M/20261201150000_training_t1_access.sql; B=$M/20261201151000_training_t1_identity_evidence.sql
 q(){ docker exec -i $C psql -U postgres -h localhost -X -q -v ON_ERROR_STOP=1 -At "$@"; }
 rel(){ local v f; for v in $REL; do f=$(ls $M | grep "^${v}_"); [ "$v" = 20261201121000 ] && [ -n "${M05_FILE:-}" ] && { cat "$M05_FILE"; echo; continue; }; cat "$M/$f"; echo; done; }

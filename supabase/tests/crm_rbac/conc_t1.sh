@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Training T1 F1-a / F2 concurrency test (Docker only, synthetic data; Owner GO 26 Nov).
-# Builds a throw-away database (t1conc) from the container's S0 fixture, applies M01-M11 + T1-a + T1-b and the seeds
+# Builds a throw-away database (t1conc) from the container's S0 fixture, applies M01-M11 + F1 + T1-a + T1-b and the seeds
 # COMMITTED, then races a Super Admin finalisation (session A, holds its row lock ~3 s) against a Training Ops write
 # (session B, starts ~1 s later) with two real psql sessions. Each race also has a control run where A rolls back.
 #   bash supabase/tests/crm_rbac/conc_t1.sh <container-at-S0> <evidence-dir>
@@ -10,7 +10,7 @@ set -u; export MSYS_NO_PATHCONV=1
 C=${1:?container}; OUT=${2:?evidence dir}; mkdir -p "$OUT"
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd); cd "$ROOT"
 T=supabase/tests/crm_rbac; M=supabase/migrations
-ALL="20261201100000 20261201101000 20261201102000 20261201103000 20261201104000 20261201110000 20261201111000 20261201120000 20261201121000 20261201130000 20261201140000 20261201150000 20261201151000"
+ALL="20261201100000 20261201101000 20261201102000 20261201103000 20261201104000 20261201110000 20261201111000 20261201120000 20261201121000 20261201130000 20261201140000 20261201160000 20261201150000 20261201151000" # F1 (released) before T1
 DB=t1conc
 q(){ docker exec -i $C psql -U postgres -h localhost -X -q -v ON_ERROR_STOP=1 -At "$@"; }
 qd(){ docker exec -i $C psql -U postgres -h localhost -X -v ON_ERROR_STOP=1 -At -d $DB "$@"; }
@@ -91,7 +91,7 @@ select app.set_certificate_deleted((select id from public.certificates where cer
 commit;
 SQL
 } | qd -q > "$OUT/conc_setup.txt" 2>&1 || { log "FAIL setup (see conc_setup.txt)"; q -c "drop database if exists $DB;"; exit 1; }
-log "setup: $DB built from S0 + all thirteen migrations + seeds (committed)"
+log "setup: $DB built from S0 + all fourteen migrations (incl. F1) + seeds (committed)"
 
 I(){ echo "(select id from rbac_test.ids where k = '$1')"; }
 EV="evidence_assessor_id = $(I t1_a1), evidence_reference = 'SHEET-RACE'"

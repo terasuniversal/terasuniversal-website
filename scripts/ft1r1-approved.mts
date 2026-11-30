@@ -17,11 +17,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const FT1R1_PIN = "b7ea35f2cf7bcf53ede34cbbf477bb85d5251d85";
-// One CRM manifest for all 43 paths (F-T1-r1_43_PATHS_r6_OPTB.json, baseline b7ea35f2); each contract uses only its own entries.
+export const FT1R1_PIN = "be7cfd29008d0664b0334ec38ceb9fc401521773";
+// One CRM manifest for all 43 paths (F-T1-r1_43_PATHS_r6_OPTB.json; re-pinned to main be7cfd29 after Sales Timeline F1,
+// OWNER-CRM-T1-RECONCILIATION-20261129: all 43 base_blob values unchanged); each contract uses only its own entries.
 // r6 (Owner Option B, 2026-11-27) adds exactly one foundation path: app/admin/(protected)/participants/ParticipantForm.tsx.
 export const FT1R1_MANIFEST = "scripts/ft1r1-manifest.json";
-export const FT1R1_MANIFEST_SHA256 = "088745a0cac9657cc2647ff489741a2937a0431699932a057c1d1886dfcef6e4";
+export const FT1R1_MANIFEST_SHA256 = "d0acd8d0e5d7456a10ef51893b49b6d59dffbe9a09f4a2cf15044e6bd1ae7d3d"; // r7 (re-pinned to be7cfd29); r6 was 088745a0
 export const FT1R1_COUNT = 29; // foundation entries
 export const FT1R1_TOTAL = 43;
 const PREFIX = "app/admin/(protected)/";
@@ -210,14 +211,27 @@ export const FT1R1_EDITS: Record<string, [string, string][]> = {
       "assert(sha256(revertW9g1(p, revertW9g3(p, read(p)))) === hash, p);",
     ],
   ],
+  // Layered on the released S6-F1-R1 form (main be7cfd29): undoing these two edits leaves exactly the F1 contract,
+  // which revertF1S6 (scripts/f1-approved.mts) then takes back to b7ea35f2. Order: F-T1-r1 first, then S6-F1-R1.
   "scripts/s6-content-contract.mts": [
     [
-      "import { CONTRACT_BASE, changedSinceBase } from \"./contract-base.mts\";\nimport { ft1r1S6Approved } from \"./ft1r1-approved.mts\"; // F-T1-r1: the 11 exact T1 supabase/ paths, content-gated\n",
-      "import { changedSinceBase } from \"./contract-base.mts\";\n",
+      "import { f1S6Approved } from \"./f1-approved.mts\"; // S6-F1-R1: the four exact Sales Timeline F1 supabase/ paths, content-gated\nimport { ft1r1S6Approved } from \"./ft1r1-approved.mts\"; // F-T1-r1: the 11 exact T1 supabase/ paths, content-gated\n",
+      "import { f1S6Approved } from \"./f1-approved.mts\"; // S6-F1-R1: the four exact Sales Timeline F1 supabase/ paths, content-gated\n",
     ],
     [
-      "assert.ok(allowed.has(line) || ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */, line);",
-      "assert.ok(allowed.has(line), line);",
+      "!f1S6Approved(root, line, CONTRACT_BASE) && !ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */);",
+      "!f1S6Approved(root, line, CONTRACT_BASE));",
+    ],
+  ],
+  // The S6-F1-R1 integrity test must see the F1 form of the S6 contract, so it undoes the T1 edits above first.
+  "scripts/f1-s6.test.mts": [
+    [
+      "} from \"./f1-approved.mts\";\nimport { revertFt1r1 } from \"./ft1r1-approved.mts\"; // F-T1-r1 is later than S6-F1-R1: undone first\n",
+      "} from \"./f1-approved.mts\";\n",
+    ],
+    [
+      "restores s6-content-contract.mts at the pin exactly\", () => {\n  const read = (p: string) => revertFt1r1(p, lf(readFileSync(join(rootPath, p), \"utf8\"))); // F-T1-r1: undo T1 first (fails closed)\n",
+      "restores s6-content-contract.mts at the pin exactly\", () => {\n",
     ],
   ],
   "scripts/w9lp-lc.test.mts": [

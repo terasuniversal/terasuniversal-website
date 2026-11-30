@@ -3,9 +3,9 @@
 #   bash supabase/tests/crm_rbac/run_t1.sh <container-at-S0> <evidence-dir>
 # The container must hold the S0 fixture (build_fixture.sh; plus the Staging overlays for the Staging-equivalent run).
 # Every stage runs in ONE transaction that is rolled back, so the container stays at S0.
-#   E = M-01..M-11 (released state, regression baseline)   F = E + T1-a + T1-b
+#   E = M-01..M-11 + Sales Timeline F1 (released Production state, ledger 183; regression baseline)   F = E + T1-a + T1-b
 # At E and F: the released persona matrix, checks, M-10, M-11 and the T1 matrix (60_t1.sql).
-# Then: exact rollback (F -> E and all thirteen -> S0, incl. constraints/indexes/comments), re-run, order, drift,
+# Then: exact rollback (F -> E and all fourteen -> S0, incl. constraints/indexes/comments), re-run, order, drift,
 # data-safety of the T1-b rollback and Staging-shape preservation.
 set -u; export MSYS_NO_PATHCONV=1
 C=${1:?container}; OUT=${2:?evidence dir}; mkdir -p "$OUT"
@@ -16,8 +16,9 @@ DBB="20261201110000 20261201111000"
 DBC="20261201120000 20261201121000"
 DBD="20261201130000"
 DBE="20261201140000"
+DBG="20261201160000" # Sales Timeline F1 (released 29 Nov: Production 183, Staging 85), applied before T1 as in Production
 DBF="20261201150000 20261201151000"
-REL="$DBA $DBB $DBC $DBD $DBE"
+REL="$DBA $DBB $DBC $DBD $DBE $DBG"
 mig(){ local v f; for v in "$@"; do f=$(ls $M | grep "^${v}_"); [ "$v" = 20261201121000 ] && [ -n "${M05_FILE:-}" ] && f=; if [ -z "$f" ]; then echo "\\echo == apply ${M05_FILE}"; cat "$M05_FILE"; else echo "\\echo == apply $f"; cat "$M/$f"; fi; echo; done; }
 rbk(){ local v f; for v in "$@"; do f=$(ls $R | grep "^${v}_"); [ "$v" = 20261201121000 ] && [ -n "${M05_ROLLBACK:-}" ] && f=; if [ -z "$f" ]; then echo "\\echo == rollback ${M05_ROLLBACK}"; cat "$M05_ROLLBACK"; else echo "\\echo == rollback $f"; cat "$R/$f"; fi; echo; done; }
 q(){ docker exec -i $C psql -U postgres -h localhost -X -q -v ON_ERROR_STOP=1 -At "$@"; }
@@ -75,9 +76,9 @@ grep -E "$FPRE" "$OUT/fp_F_to_E_raw.txt" > "$OUT/fp_F_to_E.txt"; grep ERROR "$OU
 diff "$OUT/fp_E.txt" "$OUT/fp_F_to_E.txt" > "$OUT/fp_F_to_E.diff" && log "PASS rollback F -> E: identical ($(wc -l < "$OUT/fp_E.txt") objects incl. constraints/indexes/comments)" || log "FAIL rollback F -> E ($(grep -c '^[<>]' "$OUT/fp_F_to_E.diff") lines)"
 { echo "begin;"; mig $REL $DBF; fp; echo "rollback;"; } | q -F'|' 2>/dev/null | grep -E "$FPRE" > "$OUT/fp_F.txt"
 log "F differs from E in $(diff "$OUT/fp_E.txt" "$OUT/fp_F.txt" | grep -c '^[<>]') fingerprint lines (expected change set)"
-{ echo "begin;"; mig $REL $DBF; rbk 20261201151000 20261201150000 20261201140000 20261201130000 20261201121000 20261201120000 20261201111000 20261201110000 20261201104000 20261201103000 20261201102000 20261201101000 20261201100000; fp; echo "rollback;"; } \
+{ echo "begin;"; mig $REL $DBF; rbk 20261201151000 20261201150000 20261201160000 20261201140000 20261201130000 20261201121000 20261201120000 20261201111000 20261201110000 20261201104000 20261201103000 20261201102000 20261201101000 20261201100000; fp; echo "rollback;"; } \
   | q -F'|' 2>/dev/null | grep -E "$FPRE" > "$OUT/fp_all_to_S0.txt"
-diff "$OUT/fp_S0.txt" "$OUT/fp_all_to_S0.txt" > "$OUT/fp_all_to_S0.diff" && log "PASS rollback all thirteen -> S0: identical" || log "FAIL rollback all -> S0 ($(grep -c '^[<>]' "$OUT/fp_all_to_S0.diff") lines)"
+diff "$OUT/fp_S0.txt" "$OUT/fp_all_to_S0.txt" > "$OUT/fp_all_to_S0.diff" && log "PASS rollback all fourteen -> S0: identical" || log "FAIL rollback all -> S0 ($(grep -c '^[<>]' "$OUT/fp_all_to_S0.diff") lines)"
 
 log "--- re-run / order / drift (each must abort with nothing changed)"
 chk(){ # label, expected-pattern, sql-producer...
