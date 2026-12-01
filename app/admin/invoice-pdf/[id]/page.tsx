@@ -85,6 +85,7 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
     items,
     billTo: [inv.billing_name, inv.billing_company, inv.billing_registration_no ? `Reg. No. ${inv.billing_registration_no}` : null, inv.billing_address, inv.training_service_address_snapshot ? `Training / Service Address: ${inv.training_service_address_snapshot}` : null, inv.billing_email, inv.billing_phone],
     hasTraining: Boolean(training),
+    trainingText: training ? { programme: training.programme.course_name_snapshot, venue: training.venue.name || (training.venue.type === "teras_hq" ? "TERAS HQ" : "In-House") } : null,
     showTax,
     paymentCount: payments.length,
     termsText,
@@ -122,9 +123,10 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
     <div className="inv-pdf-shell" style={{ background: "#eef1f6", minHeight: "100vh", padding: 20, fontFamily: SANS }}>
       <style>{`
         @page { size: A4 portrait; margin: 0; }
-        .teras-document-header { display: flex; justify-content: space-between; gap: 28px; border-bottom: 3px solid #0B3A63; padding-bottom: 16px; margin-bottom: 24px; }
+        .teras-document-header { display: flex; justify-content: space-between; gap: 28px; border-bottom: 3px solid #0B3A63; padding-bottom: 16px; margin-bottom: 16px; }
         .teras-document-brand { min-width: 0; }
-        .teras-document-logo { width: 188px; height: auto; object-fit: contain; object-position: left center; }
+        /* INVOICE-A1: one paper geometry on screen and in print (the printed logo width), so the preview equals the sheet. */
+        .teras-document-logo { width: 118px; height: auto; object-fit: contain; object-position: left center; }
         .teras-document-company { margin-top: 7px; color: #0B3A63; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
         .teras-document-registration, .teras-document-address { color: #667085; font-size: 10px; line-height: 1.45; }
         .teras-document-registration { margin-top: 4px; }
@@ -137,17 +139,21 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
         .teras-document-meta-row strong { color: #1a2233; }
         /* DOC-3: app/globals.css "body:has(.teras-admin) section { padding-block: 86px }" (specificity 0,1,2) added 172px to
            every invoice section on screen and in print; two classes (0,2,0) restore the designed spacing. */
-        .inv-pdf-page .inv-pdf-section { margin: 22px 0; padding: 10px 0 0; border-top: 1px solid #d9e1ea; }
+        .inv-pdf-page .inv-pdf-section { margin: 11px 0; padding: 6px 0 0; border-top: 1px solid #d9e1ea; }
         .inv-pdf-section-title { margin: 0 0 8px; color: #0B3A63; font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+        .inv-pdf-head-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 16px; font-size: 12.5px; align-items: start; }
         .inv-pdf-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
         .inv-pdf-summary > div { padding: 9px 11px; border: 1px solid #e3e9f0; }
         .inv-pdf-summary small { display: block; margin-bottom: 4px; color: #667085; font-size: 10px; text-transform: uppercase; }
+        .inv-pdf-summary-beside .inv-pdf-summary > div { line-height: ${INVOICE_LINE.summary}px; }
+        .inv-pdf-summary-beside small { line-height: 13px; }
+        .inv-pdf-summary-wide { grid-column: 1 / -1; }
         .inv-pdf-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; font-variant-numeric: tabular-nums; }
         .inv-pdf-table th { padding: 8px 6px; background: #0B3A63; color: white; text-align: left; }
         .inv-pdf-table td { padding: 8px 6px; border-bottom: 1px solid #d9e1ea; vertical-align: top; line-height: ${INVOICE_LINE.item}px; }
         .inv-pdf-bill-to { line-height: ${INVOICE_LINE.billTo}px; }
         .inv-pdf-terms { white-space: pre-wrap; font-size: 12px; line-height: ${INVOICE_LINE.terms}px; }
-        .inv-pdf-notes { white-space: pre-wrap; margin-top: 16px; font-size: 11.5px; line-height: ${INVOICE_LINE.notes}px; color: #667085; }
+        .inv-pdf-notes { white-space: pre-wrap; margin-top: 10px; font-size: 11.5px; line-height: ${INVOICE_LINE.notes}px; color: #667085; }
         .inv-pdf-table th:not(:first-child), .inv-pdf-table td:not(:first-child) { text-align: right; }
         .inv-pdf-table th:first-child, .inv-pdf-table td:first-child { width: 48%; }
         .inv-pdf-table th:nth-child(2), .inv-pdf-table td:nth-child(2) { width: 7%; }
@@ -158,11 +164,13 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
         .inv-pdf-table th:nth-child(6), .inv-pdf-table td:nth-child(6) { width: 11%; }
         .inv-pdf-total { font-size: 14px; font-weight: 800; color: #0B3A63; border-top: 2px solid #0B3A63; border-bottom: 2px solid #D4AF37; }
         .inv-pdf-balance { display: flex; justify-content: space-between; gap: 16px; padding: 10px 12px; background: #f5f8fb; border-left: 4px solid #D4AF37; font-size: 15px; font-weight: 800; color: #0B3A63; }
-        .inv-pdf-payment-instructions { display: grid; grid-template-columns: 42mm 1fr; gap: 24px; align-items: center; break-inside: avoid; page-break-inside: avoid; color: #1a2233; }
+        .inv-pdf-closing { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; break-inside: avoid; page-break-inside: avoid; }
+        .inv-pdf-closing-totals { display: flex; justify-content: flex-end; }
+        .inv-pdf-payment-instructions { display: grid; grid-template-columns: 38mm 1fr; gap: 12px; align-items: center; break-inside: avoid; page-break-inside: avoid; color: #1a2233; }
         .inv-pdf-payment-qr-column { display: grid; justify-items: center; gap: 5px; }
         .inv-pdf-payment-qr { display: block; width: 36mm; height: 36mm; max-width: 100%; object-fit: contain; }
         .inv-pdf-payment-qr-label { color: #0B3A63; font-size: 9px; font-weight: 700; text-align: center; }
-        .inv-pdf-payment-details { display: grid; gap: 9px; font-size: 11.5px; }
+        .inv-pdf-payment-details { display: grid; gap: 9px; font-size: 11.5px; line-height: 15px; }
         .inv-pdf-payment-details small { display: block; margin-bottom: 2px; color: #667085; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; }
         .inv-pdf-payment-reference { margin-top: 3px; color: #0B3A63; font-weight: 700; }
         .inv-pdf-payment-details strong { color: #1a2233; }
@@ -175,8 +183,7 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
           .inv-pdf-shell { padding: 0 !important; min-height: 0 !important; background: #fff !important; }
           .inv-pdf-page { width: 210mm !important; min-height: 297mm !important; padding: 48px 56px 72px !important; box-shadow: none !important; margin: 0 !important; }
           .teras-document-logo { width: 118px; }
-          .teras-document-header, .inv-pdf-summary, .inv-pdf-total, .inv-pdf-balance, .inv-pdf-payment-instructions { break-inside: avoid; page-break-inside: avoid; }
-          .inv-pdf-page .inv-pdf-section { margin: 11px 0; padding: 6px 0 0; }
+          .teras-document-header, .inv-pdf-summary, .inv-pdf-total, .inv-pdf-balance, .inv-pdf-payment-instructions, .inv-pdf-closing { break-inside: avoid; page-break-inside: avoid; }
           .inv-pdf-table thead { display: table-header-group; }
           .inv-pdf-table tr { break-inside: avoid; page-break-inside: avoid; }
           * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -194,7 +201,7 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
               <DocumentHeader type="INVOICE" identity={[{ label: "Invoice No.", value: inv.invoice_no }, { label: "Invoice Date", value: fmtDate(inv.invoice_date) }, { label: "Due Date", value: fmtDate(inv.due_date) }, { label: "Quotation Ref.", value: quotation?.quotation_no ?? "—" }]} />
             </>}
             {page.billTo?.mode === "full" && <>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24, fontSize: 12.5 }}>
+              <div className="inv-pdf-head-row">
                 <div className="inv-pdf-bill-to">
                   <div style={{ fontSize: 11, color: "#667085", textTransform: "uppercase", marginBottom: 4 }}>Bill To</div>
                   <div style={{ fontWeight: 700 }}>{inv.billing_name}</div>
@@ -205,32 +212,32 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
                   {inv.billing_email && <div>{inv.billing_email}</div>}
                   {inv.billing_phone && <div>{inv.billing_phone}</div>}
                 </div>
+                {page.training === "beside" && training && <div className="inv-pdf-summary-beside"><h2 className="inv-pdf-section-title">Training / Programme Summary</h2><div className="inv-pdf-summary"><div className="inv-pdf-summary-wide"><small>Programme</small><strong>{training.programme.course_name_snapshot}</strong></div><div><small>Training Dates</small>{training.programme.start_date || "—"} → {training.programme.end_date || "—"}</div><div><small>Participants</small>{training.participants.count} Pax{training.participants.tbc ? " (TBC)" : ""}</div><div className="inv-pdf-summary-wide"><small>Venue</small>{training.venue.name || (training.venue.type === "teras_hq" ? "TERAS HQ" : "In-House")}</div></div></div>}
               </div>
             </>}
-            {page.billTo?.mode === "lines" && <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24, fontSize: 12.5 }}>
+            {page.billTo?.mode === "lines" && <div className="inv-pdf-head-row">
               <div className="inv-pdf-bill-to">
                 <div style={{ fontSize: 11, color: "#667085", textTransform: "uppercase", marginBottom: 4 }}>{page.billTo.first ? "Bill To" : "Bill To (continued)"}</div>
                 {page.billTo.lines.map((line, lineIndex) => <div key={lineIndex} style={{ fontWeight: page.billTo?.mode === "lines" && page.billTo.first && lineIndex === 0 ? 700 : undefined, whiteSpace: "pre" }}>{line}</div>)}
               </div>
             </div>}
-            {page.training && training && <section className="inv-pdf-section"><h2 className="inv-pdf-section-title">Training / Programme Summary</h2><div className="inv-pdf-summary"><div><small>Programme</small><strong>{training.programme.course_name_snapshot}</strong></div><div><small>Training Dates</small>{training.programme.start_date || "—"} → {training.programme.end_date || "—"}</div><div><small>Venue</small>{training.venue.name || (training.venue.type === "teras_hq" ? "TERAS HQ" : "In-House")}</div><div><small>Participants</small>{training.participants.count} Pax{training.participants.tbc ? " (TBC)" : ""}</div></div></section>}
+            {page.training === "section" && training && <section className="inv-pdf-section"><h2 className="inv-pdf-section-title">Training / Programme Summary</h2><div className="inv-pdf-summary"><div><small>Programme</small><strong>{training.programme.course_name_snapshot}</strong></div><div><small>Training Dates</small>{training.programme.start_date || "—"} → {training.programme.end_date || "—"}</div><div><small>Venue</small>{training.venue.name || (training.venue.type === "teras_hq" ? "TERAS HQ" : "In-House")}</div><div><small>Participants</small>{training.participants.count} Pax{training.participants.tbc ? " (TBC)" : ""}</div></div></section>}
             {!isFirstPage && <div className="inv-pdf-continuation-header"><img className="inv-pdf-continuation-logo" src="/teras-universal-logo.png" alt="TERAS Universal" /><div className="inv-pdf-continuation-title">INVOICE — Continued</div></div>}
             {pageItems.length > 0 && renderItems(pageItems)}
             {page.final.map((block: InvoiceFinalBlock, blockIndex) => {
               switch (block.kind) {
-                case "totals": return <div key={blockIndex}><div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 24 }}><table style={{ fontSize: 12.5, minWidth: 260 }}><tbody>
+                case "closing": return <section key={blockIndex} className="inv-pdf-section inv-pdf-closing"><div><h2 className="inv-pdf-section-title">Payment Instructions</h2><div className="inv-pdf-payment-instructions"><div className="inv-pdf-payment-qr-column"><img className="inv-pdf-payment-qr" src={COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.assetPath} alt="Official TERAS Universal DuitNow QR for customer payment" /><div className="inv-pdf-payment-qr-label">DuitNow QR<br />Scan to Pay</div></div><div className="inv-pdf-payment-details"><div><small>Bank</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.bankLabel}</strong></div><div><small>Account Name</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.accountHolder}</strong></div><div className="inv-pdf-payment-reference"><small>Payment Reference</small>Please use Invoice No. {inv.invoice_no} as your payment reference.</div></div></div></div><div className="inv-pdf-closing-totals"><table style={{ fontSize: 12.5, minWidth: 260 }}><tbody>
                 <tr><td style={{ padding: "3px 0", color: "#667085" }}>Subtotal</td><td style={{ padding: "3px 0", textAlign: "right" }}>{fmt(inv.subtotal)}</td></tr>
                 <tr><td style={{ padding: "3px 0", color: "#667085" }}>Discount</td><td style={{ padding: "3px 0", textAlign: "right" }}>− {fmt(inv.discount_amount)}</td></tr>
                 {showTax && <tr><td style={{ padding: "3px 0", color: "#667085" }}>{taxLabel}</td><td style={{ padding: "3px 0", textAlign: "right" }}>{fmt(inv.tax_amount)}</td></tr>}
                 <tr className="inv-pdf-total"><td style={{ padding: "6px 0", fontWeight: 800 }}>Grand Total</td><td style={{ padding: "6px 0", textAlign: "right", fontWeight: 800 }}>{fmt(inv.grand_total)}</td></tr>
                 <tr><td style={{ padding: "3px 0", color: "#667085" }}>Amount Paid</td><td style={{ padding: "3px 0", textAlign: "right" }}>{fmt(inv.amount_paid)}</td></tr>
                 <tr><td colSpan={2}><div className="inv-pdf-balance"><span>Balance Due</span><span>{fmt(inv.balance_due)}</span></div></td></tr>
-              </tbody></table></div></div>;
-                case "payments": return <div key={blockIndex}><div style={{ marginBottom: 20 }}><div style={{ fontSize: 11, color: "#667085", textTransform: "uppercase", marginBottom: 6 }}>Payments Received</div><table style={{ width: "100%", fontSize: 11.5, borderCollapse: "collapse" }}><tbody>{payments.map((p) => <tr key={p.id} style={{ borderBottom: "1px solid #eef1f6" }}><td style={{ padding: "4px 0" }}>{fmtDate(p.paid_at)}</td><td style={{ padding: "4px 0" }}>{PAYMENT_PROVIDER_LABELS[p.payment_provider]}{p.payment_reference ? ` (${p.payment_reference})` : ""}</td><td style={{ padding: "4px 0", textAlign: "right" }}>{fmt(receivedAmount(p))}</td></tr>)}</tbody></table></div></div>;
+              </tbody></table></div></section>;
+                case "payments": return <div key={blockIndex}><div style={{ marginBottom: 12 }}><div style={{ fontSize: 11, color: "#667085", textTransform: "uppercase", marginBottom: 6 }}>Payments Received</div><table style={{ width: "100%", fontSize: 11.5, borderCollapse: "collapse" }}><tbody>{payments.map((p) => <tr key={p.id} style={{ borderBottom: "1px solid #eef1f6" }}><td style={{ padding: "4px 0" }}>{fmtDate(p.paid_at)}</td><td style={{ padding: "4px 0" }}>{PAYMENT_PROVIDER_LABELS[p.payment_provider]}{p.payment_reference ? ` (${p.payment_reference})` : ""}</td><td style={{ padding: "4px 0", textAlign: "right" }}>{fmt(receivedAmount(p))}</td></tr>)}</tbody></table></div></div>;
                 case "terms": return block.first
                   ? <section key={blockIndex} className="inv-pdf-section"><h2 className="inv-pdf-section-title">Invoice Terms</h2><div className="inv-pdf-terms">{block.lines.join("\n")}</div></section>
                   : <div key={blockIndex} className="inv-pdf-terms">{block.lines.join("\n")}</div>;
-                case "paymentInstructions": return <div key={blockIndex}><section className="inv-pdf-section"><h2 className="inv-pdf-section-title">Payment Instructions</h2><div className="inv-pdf-payment-instructions"><div className="inv-pdf-payment-qr-column"><img className="inv-pdf-payment-qr" src={COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.assetPath} alt="Official TERAS Universal DuitNow QR for customer payment" /><div className="inv-pdf-payment-qr-label">DuitNow QR<br />Scan to Pay</div></div><div className="inv-pdf-payment-details"><div><small>Bank</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.bankLabel}</strong></div><div><small>Account Name</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.accountHolder}</strong></div><div className="inv-pdf-payment-reference"><small>Payment Reference</small>Please use Invoice No. {inv.invoice_no} as your payment reference.</div></div></div></section></div>;
                 case "notes": return <div key={blockIndex} className="inv-pdf-notes">{block.lines.join("\n")}</div>;
               }
             })}
