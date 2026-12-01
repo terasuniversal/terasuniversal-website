@@ -1,11 +1,11 @@
 {
   "baseline": "be7cfd29008d0664b0334ec38ceb9fc401521773",
   "t1_patch": "../T1_K2_LOCAL_DIFF.r6.patch",
-  "count": 51,
+  "count": 53,
   "by_contract": {
     "foundation": 35,
     "w9g1": 1,
-    "s6": 15
+    "s6": 17
   },
   "eol_present": true,
   "changed_since_r5": [
@@ -765,6 +765,32 @@
       "justification": "T1-c R1/R2 checks: visibility per persona, RPC contract and refusals, workflows, log_event_as_service ACL and spoofing",
       "t1_relationship": "T1-c (OWNER-CRM-T1-REMEDIATION-20261201)",
       "t1c_change": "T1-c R1/R2 checks: visibility per persona, RPC contract and refusals, workflows, log_event_as_service ACL and spoofing"
+    },
+    {
+      "path": "supabase/migrations/20261201180000_training_t1d_training_read_module_parity.sql",
+      "status": "A",
+      "base_blob": null,
+      "approved_blob": "ab15115bc5bac41f9e11813a360d1dbace2a9d39",
+      "approved_sha256": "c0089cabf06f1878072d5641cd5c2b1f555b72db7c04e04a7e2b988ba92907b1",
+      "eol": "LF",
+      "contract": "s6-content-contract (protected areas: supabase)",
+      "classification": "Migration (new, not applied anywhere)",
+      "justification": "T1-d (G6-F7): 6 Training SELECT policies + 2 assessor/group read policies require the reader modules (has_any_module_access); write/i3e policies unchanged; md5-pinned pre/post",
+      "t1_relationship": "T1-d (OWNER-CRM-G6F7-LOCAL-20261201)",
+      "t1d_change": "T1-d (G6-F7): 6 Training SELECT policies + 2 assessor/group read policies require the reader modules (has_any_module_access); write/i3e policies unchanged; md5-pinned pre/post"
+    },
+    {
+      "path": "supabase/tests/crm_rbac/64_t1d.sql",
+      "status": "A",
+      "base_blob": null,
+      "approved_blob": "69d81c26a81765ffded88e5be9aac7cfeecfe005",
+      "approved_sha256": "ce5ebed265a1325ba93f94cf50e5a6e9c2ac2a752b96afa6e7a09c76c1271f4b",
+      "eol": "LF",
+      "contract": "s6-content-contract (protected areas: supabase)",
+      "classification": "Docker test (new)",
+      "justification": "T1-d checks: per-persona row visibility on 8 Training tables, policy contract, D-AUTO/D-REGQ, public RPC probes, granted writes, invoker seat trigger",
+      "t1_relationship": "T1-d (OWNER-CRM-G6F7-LOCAL-20261201)",
+      "t1d_change": "T1-d checks: per-persona row visibility on 8 Training tables, policy contract, D-AUTO/D-REGQ, public RPC probes, granted writes, invoker seat trigger"
     }
   ],
   "changed_since_r7": [
@@ -780,5 +806,10 @@
     "supabase/migrations/20261201170000_training_t1c_sales_handoff_isolation.sql",
     "supabase/tests/crm_rbac/63_t1c.sql"
   ],
-  "t1c": "OWNER-CRM-T1-REMEDIATION-20261201 (local; r8 proposal)"
+  "t1c": "OWNER-CRM-T1-REMEDIATION-20261201 (local; r8 proposal)",
+  "changed_since_r8": [
+    "supabase/migrations/20261201180000_training_t1d_training_read_module_parity.sql",
+    "supabase/tests/crm_rbac/64_t1d.sql"
+  ],
+  "t1d": "OWNER-CRM-G6F7-LOCAL-20261201 (local; r9 proposal)"
 }

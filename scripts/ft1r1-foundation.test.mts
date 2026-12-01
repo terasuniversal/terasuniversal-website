@@ -77,13 +77,13 @@ test("F-T1-r1 named edits fail closed: missing, doubled or altered edits throw; 
   assert.equal(revertFt1r1("app/page.js", "x"), "x");
 });
 
-test("F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 15 supabase/ paths (r8), bound to the baseline, no wildcard", () => {
+test("F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 17 supabase/ paths (r9), bound to the baseline, no wildcard", () => {
   assert.equal(sha(read(FT1R1_ADDENDUM)), FT1R1_ADDENDUM_SHA256);
   const a = ft1r1Addendum(root);
   assert.ok(a, "addendum accepted");
-  assert.equal(a!.size, 16);
+  assert.equal(a!.size, 18);
   const supa = [...a!.keys()].filter((p) => p.startsWith("supabase/"));
-  assert.equal(supa.length, 15);
+  assert.equal(supa.length, 17);
   assert.ok(supa.every((p) => /^supabase\/(migrations|tests\/crm_rbac)\/[A-Za-z0-9_.-]+$/.test(p)), "exact files only");
   assert.ok(a!.has(FT1R1_SCHEMAS) && [...a!.keys()].every((p) => p === FT1R1_SCHEMAS || p.startsWith("supabase/")));
   assert.equal(ft1r1Addendum(root, "0".repeat(40)), null, "bound to the pinned baseline");

@@ -25,9 +25,10 @@ export const FT1R1_MANIFEST = "scripts/ft1r1-manifest.json";
 // r8 (T1-c, OWNER-CRM-T1-REMEDIATION-20261201): +6 foundation paths (Training export/import audit, SF-16), 3 foundation
 // entries re-approved (schedules/new, schedules/actions, participants/import) and +2 supabase/ paths (T1-c migration,
 // 63_t1c test). All base_blob values still pinned to be7cfd29; every pre-existing entry otherwise unchanged.
-export const FT1R1_MANIFEST_SHA256 = "abe4cd41067ec4f5f66feae12c23668dd098f24bcc9d238bf286c41dd6d5906a"; // r8; r7 was d0acd8d0, r6 088745a0
+// r9 (T1-d, OWNER-CRM-G6F7-LOCAL-20261201): +2 supabase/ paths only (T1-d migration, 64_t1d test); every r8 entry unchanged.
+export const FT1R1_MANIFEST_SHA256 = "08ad503b4bb9daa19627aa279faf98897c104176c5bbfca9852b73d8b766a001"; // r9; r8 was abe4cd41, r7 d0acd8d0, r6 088745a0
 export const FT1R1_COUNT = 35; // foundation entries (r7: 29)
-export const FT1R1_TOTAL = 51; // r7: 43
+export const FT1R1_TOTAL = 53; // r8: 51, r7: 43
 const PREFIX = "app/admin/(protected)/";
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -56,7 +57,7 @@ export function ft1r1Manifest(root: URL, pin: string = FT1R1_PIN): Map<string, E
     if (sha256(text) !== FT1R1_MANIFEST_SHA256) return null;
     const m = JSON.parse(text);
     if (m.baseline !== pin || m.count !== FT1R1_TOTAL || !Array.isArray(m.files) || m.files.length !== FT1R1_TOTAL) return null;
-    if (m.by_contract?.foundation !== FT1R1_COUNT || m.by_contract?.w9g1 !== 1 || m.by_contract?.s6 !== 15) return null;
+    if (m.by_contract?.foundation !== FT1R1_COUNT || m.by_contract?.w9g1 !== 1 || m.by_contract?.s6 !== 17) return null;
     const out = new Map<string, Entry>();
     for (const e of (m.files as (Entry & { contract: string })[]).filter((x) => /^public-design-foundation-contract /.test(x.contract))) {
       const ok = typeof e.path === "string" && e.path.startsWith(PREFIX) && !/[*?\\]|\.\.|\/\/|\/$/.test(e.path)
@@ -119,7 +120,7 @@ export function ft1r1Addendum(root: URL, pin: string = FT1R1_PIN): Map<string, A
       if (!ok) return null;
       out.set(e.path, e);
     }
-    if (out.size !== 16 || [...out.values()].filter((e) => e.path.startsWith("supabase/")).length !== 15 || !out.has(FT1R1_SCHEMAS)) return null;
+    if (out.size !== 18 || [...out.values()].filter((e) => e.path.startsWith("supabase/")).length !== 17 || !out.has(FT1R1_SCHEMAS)) return null;
     return out;
   } catch { return null; }
 }
