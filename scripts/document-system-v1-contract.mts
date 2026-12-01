@@ -43,7 +43,8 @@ for (const doc of [invoice, quotation]) {
 assert.match(invoice, /<DocumentPrintController [^>]*verifyA4Fit/);
 assert.match(quotation, /<DocumentPrintController [^>]*verifyA4Fit printGeometryAttribute=/);
 // DOC-3: the global admin "section { padding-block: 86px }" rule must not reach invoice sections.
-assert.match(invoice, /\.inv-pdf-page \.inv-pdf-section \{ margin: 22px 0; padding: 10px 0 0;/);
+// INVOICE-A1: the override keeps the printed spacing on screen too (one paper geometry), 11px / 6px.
+assert.match(invoice, /\.inv-pdf-page \.inv-pdf-section \{ margin: 11px 0; padding: 6px 0 0;/);
 assert.match(invoice, /pageNumber=\{pageIndex \+ 1\}/);
 assert.match(invoice, /pageCount=\{pageCount\}/);
 assert.match(invoice, /font-variant-numeric: tabular-nums/);

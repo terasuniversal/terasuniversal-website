@@ -68,6 +68,23 @@ const FIXTURES: Record<string, ReturnType<typeof baseInput>> = {
     notes: longText(3000, "Nota"),
   }),
   noNotesNoPayments: baseInput({ paymentCount: 0, notes: null, items: Array.from({ length: 6 }, (_, i) => item(i, 200)) }),
+  // INVOICE-A1 (OWNER-CRM-INVOICE-QA-20261130): one item, one payment, two-line notes, Bill To of 6 fields, no training.
+  a1: baseInput({
+    items: [item(1, 50, 55, 2)],
+    billTo: ["SYNTH Contact Person", "SYNTH Engineering Sdn. Bhd.", "Reg. No. 202001000001 (1234567-X)", "No. 1, Jalan Sintetik 1/1, Taman Contoh, 06000 Jitra, Kedah", "accounts@synth.invalid", "+60 12-000 0000"],
+    hasTraining: false,
+    termsText: "Payment is due by 31 Dec 2026. Please quote the invoice number as the payment reference.",
+    notes: "SYNTH note line one for the customer.\nSYNTH note line two.",
+  }),
+  // The standard invoice with its training summary: the summary and the official QR share the one page.
+  standardTraining: baseInput({
+    items: [item(1, 50, 55, 2)],
+    billTo: ["SYNTH Contact Person", "SYNTH Engineering Sdn. Bhd.", "Reg. No. 202001000001 (1234567-X)", "No. 1, Jalan Sintetik 1/1, Taman Contoh, 06000 Jitra, Kedah", "accounts@synth.invalid", "+60 12-000 0000"],
+    trainingText: { programme: "Working at Height (Authorised Entrant & Standby Person)", venue: "TERAS HQ Jitra" },
+    paymentCount: 0,
+    termsText: "Payment is due by 31 Dec 2026. Please quote the invoice number as the payment reference.",
+    notes: null,
+  }),
 };
 
 function runAll(m: Awaited<ReturnType<typeof load>>): string[] {
@@ -97,16 +114,17 @@ function runAll(m: Awaited<ReturnType<typeof load>>): string[] {
     check(`${name}: closing blocks complete and in order`, () => {
       const blocks = pages.flatMap((p: { final: Array<{ kind: string; lines?: string[]; first?: boolean }> }) => p.final);
       const kinds = blocks.map((b: { kind: string }) => b.kind).filter((k: string, i: number, a: string[]) => k !== a[i - 1]);
-      const expected = ["totals", ...(input.paymentCount > 0 ? ["payments"] : []), "terms", "paymentInstructions", ...(input.notes ? ["notes"] : [])];
+      // INVOICE-A1: the closing row (payment instructions with the official QR beside the totals) follows the items.
+      const expected = ["closing", ...(input.paymentCount > 0 ? ["payments"] : []), "terms", ...(input.notes ? ["notes"] : [])];
       assert.deepEqual(kinds, expected);
       const terms = blocks.filter((b: { kind: string }) => b.kind === "terms");
       assert.deepEqual(terms.flatMap((b: { lines: string[] }) => b.lines), L.wrapLines(input.termsText, L.INVOICE_CPL.terms));
       assert.equal(terms.filter((b: { first: boolean }) => b.first).length, 1, "terms title exactly once");
       assert.equal(terms[0].first, true, "terms title on the first chunk");
       if (input.notes) assert.deepEqual(blocks.filter((b: { kind: string }) => b.kind === "notes").flatMap((b: { lines: string[] }) => b.lines), L.wrapLines(String(input.notes).trim(), L.INVOICE_CPL.notes));
-      // totals only once, items all before totals
-      assert.equal(blocks.filter((b: { kind: string }) => b.kind === "totals").length, 1);
-      const totalsPage = pages.findIndex((p: { final: Array<{ kind: string }> }) => p.final.some((b) => b.kind === "totals"));
+      // closing row (totals + QR) only once, items all before it
+      assert.equal(blocks.filter((b: { kind: string }) => b.kind === "closing").length, 1);
+      const totalsPage = pages.findIndex((p: { final: Array<{ kind: string }> }) => p.final.some((b) => b.kind === "closing"));
       const lastItemPage = pages.map((p: { items: unknown[] }) => p.items.length > 0).lastIndexOf(true);
       assert.ok(totalsPage >= lastItemPage, "totals after the last item");
     });
@@ -122,16 +140,35 @@ function runAll(m: Awaited<ReturnType<typeof load>>): string[] {
         const firstItemPage = pages.findIndex((p: { items: unknown[] }) => p.items.length > 0);
         assert.ok(firstItemPage >= lastBillToPage, "items after Bill To");
       }
-      assert.equal(pages.filter((p: { training?: boolean }) => p.training).length, input.hasTraining ? 1 : 0, "training summary once");
+      assert.equal(pages.filter((p: { training?: string }) => p.training).length, input.hasTraining ? 1 : 0, "training summary once");
+      if (input.hasTraining && blocks[0].mode === "full") assert.equal(pages[0].training, "beside", "training summary beside a whole Bill To on page 1");
     });
     check(`${name}: no empty trailing paper`, () => {
       const last = pages[pages.length - 1];
       assert.ok(last.items.length + last.final.length > 0);
     });
   }
-  // The DuitNow payment-instructions block (~240px) does not fit beside a full page 1 even today, so a one-item
-  // invoice is two papers; it must not be more.
-  check("short invoice needs at most two pages", () => assert.ok(L.layoutInvoicePages(FIXTURES.short).length <= 2));
+  // INVOICE-A1 acceptance (OWNER-CRM-INVOICE-QA-20261130): a standard invoice is ONE A4 page with the official QR on it.
+  // (Replaces the former expectation "short invoice needs at most two pages", which accepted a two-page one-item invoice.)
+  for (const key of ["a1", "standardTraining"] as const) {
+    check(`${key}: standard invoice is exactly one page, QR (closing row) and training summary on it`, () => {
+      const pages = L.layoutInvoicePages(FIXTURES[key]);
+      assert.equal(pages.length, 1, `${pages.length} pages`);
+      assert.ok(pages[0].final.some((b: { kind: string }) => b.kind === "closing"), "closing row (totals + QR) on page 1");
+      if (FIXTURES[key].hasTraining) assert.equal(pages[0].training, "beside");
+    });
+  }
+  // A training summary of maximum-length texts plus a payment and notes is beyond the standard invoice; it may take two.
+  check("short invoice (maximum-length training summary + payment + notes) needs at most two pages", () => assert.ok(L.layoutInvoicePages(FIXTURES.short).length <= 2));
+  check("one step past the standard boundary paginates, closing row whole on one page", () => {
+    const pages = L.layoutInvoicePages({ ...FIXTURES.standardTraining, items: [item(1, 50, 55, 2), item(2, 50, 55, 2)], paymentCount: 1, notes: "SYNTH note." });
+    assert.equal(pages.length, 2);
+    assert.equal(pages.flatMap((p: { final: Array<{ kind: string }> }) => p.final).filter((b: { kind: string }) => b.kind === "closing").length, 1);
+  });
+  check("training summary height grows with a long programme name", () => {
+    assert.ok(L.trainingBesideHeight({ programme: "x".repeat(200), venue: "TERAS HQ" }) > L.trainingBesideHeight({ programme: "Short", venue: "TERAS HQ" }));
+    assert.ok(L.trainingBesideHeight(null) >= L.trainingBesideHeight({ programme: "x".repeat(200), venue: "x".repeat(200) }), "missing text is estimated at the maximum");
+  });
   check("long invoice needs several pages", () => assert.ok(L.layoutInvoicePages(FIXTURES.long).length >= 3));
   check("extreme invoice is not squeezed into few pages", () => assert.ok(L.layoutInvoicePages(FIXTURES.extreme).length >= 12));
   check("extreme Bill To flows by line instead of overflowing page 1", () => assert.equal(L.layoutInvoicePages(FIXTURES.extreme)[0].billTo.mode, "lines"));
@@ -159,18 +196,26 @@ function runAll(m: Awaited<ReturnType<typeof load>>): string[] {
     const address = "Lot 12345, Jalan Perindustrian Sintetik 7/9, Kawasan Perindustrian Gebeng Fasa 4, 26080 Kuantan, Pahang Darul Makmur, Malaysia (alamat ujian sahaja)";
     assert.ok(L.billToHeight([contact, company, "Reg. No. 202601999999 (SYNTH-0001)", address, `Training / Service Address: ${address}`, "document.qa@example.test", "+60 3-0000 0000"]) >= 358);
   });
+  // INVOICE-A1: rendered heights re-measured in Chromium on the A1 render (same geometry on screen and in print;
+  // crm-bugs/invoice-a1/after/out/measurements.json): closing row 199.5 (no tax) / 201.4 (tax) + 22 margins, payments
+  // block 42 (+26 per further row), terms section 57 for two lines (+17 per line) + 22 margins, notes 10 + 16 per line.
   check("calibration: closing blocks >= rendered", () => {
-    assert.ok(L.finalBlockHeight({ kind: "totals" }, { showTax: false, paymentCount: 0 }) >= 167);
+    assert.ok(L.finalBlockHeight({ kind: "closing" }, { showTax: false, paymentCount: 0 }) >= 22 + 199.5);
+    assert.ok(L.finalBlockHeight({ kind: "closing" }, { showTax: true, paymentCount: 0 }) >= 22 + 201.4);
     assert.ok(L.finalBlockHeight({ kind: "payments" }, { showTax: false, paymentCount: 1 }) >= 50);
     assert.ok(L.finalBlockHeight({ kind: "payments" }, { showTax: false, paymentCount: 3 }) >= 103);
-    assert.ok(L.finalBlockHeight({ kind: "paymentInstructions" }, { showTax: false, paymentCount: 0 }) >= 22 + 195 + 22);
-    assert.ok(L.finalBlockHeight({ kind: "terms", lines: ["a", "b", "c"], first: true }, { showTax: false, paymentCount: 0 }) >= 22 + 78 + 22);
+    assert.ok(L.finalBlockHeight({ kind: "terms", lines: ["a", "b", "c"], first: true }, { showTax: false, paymentCount: 0 }) >= 22 + 57 + 17);
     assert.ok(L.finalBlockHeight({ kind: "terms", lines: Array(22).fill("a"), first: false }, { showTax: false, paymentCount: 0 }) >= 374);
-    assert.ok(L.finalBlockHeight({ kind: "notes", lines: Array(25).fill("a") }, { showTax: false, paymentCount: 0 }) >= 16 + 400);
+    assert.ok(L.finalBlockHeight({ kind: "notes", lines: Array(25).fill("a") }, { showTax: false, paymentCount: 0 }) >= 10 + 400);
+  });
+  check("calibration: training summary beside Bill To >= rendered", () => {
+    // rendered 222.5 + 16 margin for a 2-line programme name and a 1-line venue
+    assert.ok(L.trainingBesideHeight({ programme: "Working at Height (Authorised Entrant & Standby Person)", venue: "TERAS HQ Jitra" }) >= 222.5 + 16);
   });
   check("calibration: headers leave the running footer clear", () => {
-    // content starts at 48px; the 2-line running footer starts at 1045px.
-    assert.ok(48 + 248 + 24 + L.pageCapacity(0) <= 1045, "page 1");
+    // content starts at 48px; the header (199 + 16 margin) is followed by page 1's capacity; the 2-line running footer
+    // starts at 1045px.
+    assert.ok(48 + 200 + 16 + L.pageCapacity(0) <= 1045, "page 1");
     assert.ok(48 + 63 + 18 + L.pageCapacity(1) <= 1045, "continuation");
   });
 
@@ -224,11 +269,15 @@ console.log("ok - doc-print-layout: all checks passed");
 if (process.argv.includes("--mutations")) {
   const mutations: Array<[string, (typeof FILES)[number], string, string]> = [
     ["DOC-3 revert to optimistic chars-per-line", "invoice-layout.ts", "item: 34, itemPackage: 40", "item: 68, itemPackage: 80"],
-    ["DOC-3 ignore Bill To height", "invoice-layout.ts", "- billToHeight(input.billTo) -", "- 0 -"],
-    ["DOC-3 ignore training section", "invoice-layout.ts", "(input.hasTraining ? TRAINING_SECTION : 0)", "0"],
+    ["DOC-3 ignore Bill To height", "invoice-layout.ts", "return Math.max(billToHeight(input.billTo),", "return Math.max(0,"],
+    ["DOC-3 ignore training section", "invoice-layout.ts", "input.hasTraining ? trainingBesideHeight(input.trainingText) : 0", "0"],
     ["DOC-3 never break pages for items", "invoice-layout.ts", "if (!isEmpty(current()) && used + (current().items.length === 0 ? TABLE_OVERHEAD : 0) + h > capacity()) newPage();", ""],
     ["DOC-3 drop the last terms line", "invoice-layout.ts", "const chunk = remaining.slice(0, take);", "const chunk = remaining.slice(0, remaining.length <= take ? remaining.length - 1 : take);"],
-    ["DOC-3 notes before payment instructions", "invoice-layout.ts", "  place({ kind: \"paymentInstructions\" });\n  const noteLines", "  const noteLines"],
+    ["A1 closing row (totals + QR) dropped", "invoice-layout.ts", "  place({ kind: \"closing\" });\n", "\n"],
+    ["A1 closing row stacked instead of side by side", "invoice-layout.ts", "CLOSING_CHROME + Math.max(CLOSING_PAYMENT, CLOSING_TOTALS + (input.showTax ? TOTALS_TAX_ROW : 0))", "CLOSING_CHROME + CLOSING_PAYMENT + CLOSING_TOTALS + (input.showTax ? TOTALS_TAX_ROW : 0)"],
+    ["A1 training summary as a full-width section again", "invoice-layout.ts", "if (input.hasTraining) pages[0].training = \"beside\";", "if (input.hasTraining) pages[0].training = \"section\";"],
+    ["A1 revert to the screen-calibrated header", "invoice-layout.ts", "const HEADER_HEIGHT = 200 + 16;", "const HEADER_HEIGHT = 248 + 24;"],
+    ["A1 summary ignores long programme names", "invoice-layout.ts", "estimateTextLines(text ? text.programme : \"x\".repeat(200), INVOICE_CPL.summaryWide)", "1"],
     ["DOC-3 Bill To never flows", "invoice-layout.ts", "if (fullBillTo <= capacity()) {", "if (true) {"],
     ["DOC-3 Bill To flow drops lines", "invoice-layout.ts", "remaining = remaining.slice(take);\n      current().billTo = block;", "remaining = remaining.slice(take + 1);\n      current().billTo = block;"],
     ["DOC-3 ignore header height", "invoice-layout.ts", "(pageIndex === 0 ? HEADER_HEIGHT : CONTINUATION_HEADER_HEIGHT)", "0"],
