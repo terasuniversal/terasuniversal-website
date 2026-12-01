@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordTrainingAudit } from "../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
 
@@ -47,6 +49,9 @@ export async function GET(request: NextRequest) {
 <h2>Competencies</h2>${list(t.competencies ?? [])}
 <h2>Qualifications</h2>${list(t.qualifications ?? [])}
 </body></html>`;
+    // SF-16 / T1-c R2: the printable profile (contact details) is an export too; no audit record, no profile.
+    const profileAudit = await recordTrainingAudit({ action: "export", entityType: "trainers", entityId: t.id, summary: `Exported trainer profile ${t.trainer_id ?? ""} (profile)`, metadata: { rows: 1, format: "profile" } });
+    if (!profileAudit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
     return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
 
@@ -59,7 +64,9 @@ export async function GET(request: NextRequest) {
   if (error) return new NextResponse(error.message, { status: 500 });
   const rows = (data ?? []) as any[];
 
-  await supabase.rpc("log_event" as never, { p_action: "export", p_entity_type: "trainers", p_summary: `Exported ${rows.length} trainers (${format})` } as never);
+  // SF-16 / T1-c R2: audited before any data leaves the server; no audit record, no export.
+  const audit = await recordTrainingAudit({ action: "export", entityType: "trainers", summary: `Exported ${rows.length} trainers (${format})`, metadata: { rows: rows.length, format } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   if (format === "excel") {
     const head = COLUMNS.map(([, l]) => `<th>${esc(l)}</th>`).join("");

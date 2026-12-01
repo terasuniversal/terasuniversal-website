@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../../lib/supabase/server";
+import { recordTrainingAudit } from "../../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../../lib/auth/session";
 import { canViewAssessment } from "../../../../../../lib/auth/rbac";
 import { loadScheduleGroups, resolveRequestedGroup, isValidRequestedGroup, computeAssessorDisplay, UNGROUPED } from "../../../../../../lib/scheduleGroupContext";
@@ -138,7 +140,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   ];
 
   const groupSuffix = selectedGroup ? ` — ${selectedGroup.name}` : selection === UNGROUPED ? " — Ungrouped" : "";
-  await supabase.rpc("log_event" as never, { p_action: "export", p_entity_type: "assessments", p_summary: `Exported assessments for ${s?.schedule_code ?? scheduleId}${groupSuffix} (${format})` } as never);
+  // SF-16 / T1-c R2: audited before any data leaves the server; no audit record, no export.
+  const audit = await recordTrainingAudit({ action: "export", entityType: "assessments", entityId: scheduleId, summary: `Exported assessments for ${s?.schedule_code ?? scheduleId}${groupSuffix} (${format})`, metadata: { format } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   const stamp = new Date().toISOString().slice(0, 10);
   const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

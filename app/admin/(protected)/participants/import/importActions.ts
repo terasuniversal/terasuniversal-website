@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
-import { requireModuleAccess, requireRole } from "../../../../../lib/auth/session";
+import { recordTrainingAudit } from "../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_IMPORT } from "../../../../../lib/audit/training-audit-core";
+import { requireModuleCapability } from "../../../../../lib/auth/session";
 import { participantImportRowSchema } from "../../../../../lib/validation/schemas";
 import { normalizeIdentityNumber } from "../../../../../lib/identity";
 
@@ -40,8 +42,8 @@ function normaliseDate(d?: string) {
  * per-row status + summary for the preview screen. Invalid rows are skipped.
  */
 export async function analyzeImport(raw: RawRow[]): Promise<ImportAnalysis> {
-  await requireRole("admin");
-  await requireModuleAccess("participants");
+  // T1: the preview is the first step of an insert, so it needs the same capability as commitImport.
+  await requireModuleCapability("participants", "edit");
   const supabase = await createSupabaseServerClient();
 
   // Existing ICs (live rows) for duplicate detection.
@@ -91,11 +93,14 @@ export async function analyzeImport(raw: RawRow[]): Promise<ImportAnalysis> {
  * entry summarising the import.
  */
 export async function commitImport(raw: RawRow[]): Promise<{ inserted: number; skipped: number; message?: string }> {
-  await requireRole("admin");
-  await requireModuleAccess("participants", "edit"); // inserts participants: Participants Edit (RBAC M-09)
+  await requireModuleCapability("participants", "edit"); // T1: Admin, or Editor with Custom access + Participants Edit
   const analysis = await analyzeImport(raw);
   const toInsert = analysis.rows.filter((r) => r.status === "ok").map((r) => r.data!);
   if (toInsert.length === 0) return { inserted: 0, skipped: analysis.summary.total };
+
+  // SF-16 / T1-c R2: the import is audited before anything is written; no audit record, no import.
+  const audit = await recordTrainingAudit({ action: "import", entityType: "participants", summary: `Importing ${toInsert.length} participants (${analysis.summary.invalid} invalid, ${analysis.summary.duplicate} duplicate skipped)`, metadata: { rows: toInsert.length, invalid: analysis.summary.invalid, duplicate: analysis.summary.duplicate } });
+  if (!audit.ok) return { inserted: 0, skipped: analysis.summary.total, message: AUDIT_UNAVAILABLE_IMPORT };
 
   const supabase = await createSupabaseServerClient();
   const payload = toInsert.map((d) => ({
@@ -111,12 +116,6 @@ export async function commitImport(raw: RawRow[]): Promise<{ inserted: number; s
   const inserted = count ?? toInsert.length;
   const skippedDup = analysis.summary.duplicate;
   const skippedInvalid = analysis.summary.invalid;
-
-  await supabase.rpc("log_event" as never, {
-    p_action: "import",
-    p_entity_type: "participants",
-    p_summary: `Imported ${inserted} participants (${skippedInvalid} invalid, ${skippedDup} duplicate skipped)`,
-  } as never);
 
   // Record in the Automation Centre (import history).
   await supabase.from("automation_runs").insert({

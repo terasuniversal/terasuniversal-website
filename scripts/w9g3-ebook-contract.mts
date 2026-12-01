@@ -19,9 +19,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { revertW9g3, W9G3_ADDED, W9G3_CHANGED, W9G3_PROTECTED_ADDED } from "./w9g3-approved.mts";
 import { revertW10uxFoundation, W10UX_FOUNDATION } from "./w10ux-approved.mts"; // CE-1 is later than W9-G3: undone first
+import { revertFt1r1Foundation, t1cAuditServerApproved } from "./ft1r1-approved.mts"; // F-T1-r1 is later than CE-1: undone before it; T1-c: the one Training audit service-role importer, content-gated
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const read = (p: string) => { const t = readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n"); return p === W10UX_FOUNDATION ? revertW10uxFoundation(t) : t; };
+const read = (p: string) => { const t = readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n"); return p === W10UX_FOUNDATION ? revertW10uxFoundation(revertFt1r1Foundation(t)) : t; };
 const sha256 = (text: string) => createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex");
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const f = path.join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
 const rel = (f: string) => path.relative(root, f).replace(/\\/g, "/");
@@ -77,7 +78,7 @@ check("integrity: reverting the named edits restores every pinned file exactly",
 });
 check("service role: exactly one new importer (lib/ebook-runtime.server.js); nothing else in the eBook flow", () => {
   const importers = SOURCES.filter((f) => /createSupabaseServiceClient/.test(readFileSync(f, "utf8"))).map(rel).sort();
-  const added = importers.filter((f) => !SERVICE_ROLE_BASELINE.includes(f));
+  const added = importers.filter((f) => !SERVICE_ROLE_BASELINE.includes(f) && !t1cAuditServerApproved(new URL("../", import.meta.url), f)); /* T1-c R2: lib/audit/server.ts only, content-gated */
   assert(JSON.stringify(added) === JSON.stringify(["lib/ebook-runtime.server.js"]), added.join(", "));
   for (const f of ["lib/ebook-privileged.server.js", "lib/ebook-request.js", "lib/ebook-contract.js", "lib/ebook-mailer.js", "lib/email-dns.js", "lib/ebook-verify-link.js",
     "app/api/ebook/route.js", "app/api/ebook/verify/route.js", "app/api/ebook/download/route.js", "components/ebook/EbookRequestForm.js", "components/ebook/EbookVerify.js"]) {

@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../../lib/supabase/server";
+import { recordTrainingAudit } from "../../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../../lib/auth/session";
 import { canViewAttendance } from "../../../../../../lib/auth/rbac";
 import { formatMalaysiaDateTime } from "../../../../../../lib/date-time";
@@ -86,7 +88,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   ];
 
   const groupSuffix = selection === null ? "" : selection === UNGROUPED ? " — Ungrouped" : ` — ${selection.name}`;
-  await supabase.rpc("log_event" as never, { p_action: "export", p_entity_type: "attendance", p_summary: `Exported attendance for ${s?.schedule_code ?? scheduleId}${groupSuffix} on ${sessionDate} (${format})` } as never);
+  // SF-16 / T1-c R2: audited before any data leaves the server; no audit record, no export.
+  const audit = await recordTrainingAudit({ action: "export", entityType: "attendance", entityId: scheduleId, summary: `Exported attendance for ${s?.schedule_code ?? scheduleId}${groupSuffix} on ${sessionDate} (${format})`, metadata: { session_date: sessionDate, format } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   const stamp = new Date().toISOString().slice(0, 10);
   const escHtml = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

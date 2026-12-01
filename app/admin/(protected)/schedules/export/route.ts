@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordTrainingAudit } from "../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
 
@@ -63,11 +65,9 @@ export async function GET(request: NextRequest) {
     seats_remaining: Math.max((Number(r.capacity) || 0) - (Number(r.seats_taken) || 0), 0),
   }));
 
-  await supabase.rpc("log_event" as never, {
-    p_action: "export",
-    p_entity_type: "course_schedules",
-    p_summary: `Exported ${rows.length} schedules (${format})`,
-  } as never);
+  // SF-16 / T1-c R2: audited before any data leaves the server; no audit record, no export.
+  const audit = await recordTrainingAudit({ action: "export", entityType: "course_schedules", summary: `Exported ${rows.length} schedules (${format})`, metadata: { rows: rows.length, format } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   const stamp = new Date().toISOString().slice(0, 10);
   const escHtml = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

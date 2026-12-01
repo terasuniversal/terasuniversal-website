@@ -14,6 +14,7 @@ import {
   F1_MANIFEST, F1_MANIFEST_SHA256, F1_PATHS, F1_PIN, F1_S6_EDITS, f1Baseline, f1LineOk, f1Manifest, f1ParseManifest,
   f1S6Approved, gitBlob, lf, revertF1S6, sha256,
 } from "./f1-approved.mts";
+import { revertFt1r1 } from "./ft1r1-approved.mts"; // F-T1-r1 is later than S6-F1-R1: undone first
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -139,6 +140,7 @@ test("S6-F1-R1 negative: wrong status line, an existing file at the baseline/con
 });
 
 test("S6-F1-R1 contract integrity: undoing the two named edits restores s6-content-contract.mts at the pin exactly", () => {
+  const read = (p: string) => revertFt1r1(p, lf(readFileSync(join(rootPath, p), "utf8"))); // F-T1-r1: undo T1 first (fails closed)
   const before = lf(git(["show", `${F1_PIN}:${S6}`]) + "\n");
   assert.equal(revertF1S6(read(S6)), before);
   assert.equal(F1_S6_EDITS.length, 2);

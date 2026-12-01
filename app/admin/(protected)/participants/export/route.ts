@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordTrainingAudit } from "../../../../../lib/audit/server";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
 
@@ -48,12 +50,9 @@ export async function GET(request: NextRequest) {
   if (error) return new NextResponse(error.message, { status: 500 });
   const rows = (data ?? []) as any[];
 
-  // Best-effort audit note.
-  await supabase.rpc("log_event" as never, {
-    p_action: "export",
-    p_entity_type: "participants",
-    p_summary: `Exported ${rows.length} participants (${format})`,
-  } as never);
+  // SF-16 / T1-c R2: audited before any data leaves the server; no audit record, no export.
+  const audit = await recordTrainingAudit({ action: "export", entityType: "participants", summary: `Exported ${rows.length} participants (${format})`, metadata: { rows: rows.length, format } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   const stamp = new Date().toISOString().slice(0, 10);
 
