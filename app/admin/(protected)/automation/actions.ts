@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { requireRole, requireModuleAccess } from "../../../../lib/auth/session";
+import { recordCrmAudit } from "../../../../lib/audit/crm";
+import { AUDIT_UNAVAILABLE_SAVE } from "../../../../lib/audit/training-audit-core";
 
 export type FormState = { errors?: Record<string, string>; message?: string; ok?: boolean };
 
@@ -52,16 +54,19 @@ export async function saveAutomationSettings(_prev: FormState, formData: FormDat
     for (const issue of parsed.error.issues) errors[String(issue.path[0])] = issue.message;
     return { errors, message: "Please fix the highlighted fields." };
   }
+  // SF-16: site_settings has no row-audit trigger, so this event is the only record of the change: it is written
+  // before the save, and a failed audit means nothing is saved (fail closed).
+  // The pre-save event records the request, not the outcome; a failed save is recorded by a follow-up event.
+  const audit = await recordCrmAudit({ action: "update", entityType: "site_settings", summary: "Automation Centre settings update requested", metadata: { setting_key: "automation", stage: "requested" } });
+  if (!audit.ok) return { message: AUDIT_UNAVAILABLE_SAVE };
   const supabase = await createSupabaseServerClient();
   const { error } = await (supabase
     .from("site_settings") as any)
     .upsert({ key: "automation", value: parsed.data, description: "Operational Automation Centre settings.", is_public: false }, { onConflict: "key" });
-  if (error) return { message: error.message };
-
-  await supabase.rpc("log_event" as never, {
-    p_action: "update", p_entity_type: "site_settings", p_entity_id: "automation",
-    p_summary: "Updated Automation Centre settings",
-  } as never);
+  if (error) {
+    await recordCrmAudit({ action: "update", entityType: "site_settings", summary: "Automation Centre settings update failed; nothing was saved", metadata: { setting_key: "automation", stage: "failed" } });
+    return { message: error.message };
+  }
 
   revalidatePath("/admin/automation");
   revalidatePath("/admin/automation/settings");

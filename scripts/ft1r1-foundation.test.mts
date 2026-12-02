@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { FT1R1_ADDENDUM, FT1R1_ADDENDUM_SHA256, FT1R1_CHANGED, FT1R1_COUNT, FT1R1_MANIFEST, FT1R1_MANIFEST_SHA256, FT1R1_PIN, FT1R1_SCHEMAS, ft1r1Addendum, ft1r1AdminApproved, ft1r1Baseline, ft1r1Manifest, ft1r1S6Approved, revertFt1r1, revertFt1r1Schemas, T1C_AUDIT_SERVER, T1C_AUDIT_SERVER_SHA256, t1cAuditServerApproved } from "./ft1r1-approved.mts";
 import { revertW10uxFoundation, w10uxAdminBoundaryApproved, W10UX_ADMIN, W10UX_FOUNDATION } from "./w10ux-approved.mts";
 import { revertInvA1 } from "./inv-a1-approved.mts"; // INV-A1 is later than F-T1-r1: undone first
+import { revertSfft02 } from "./sfft02-approved.mts"; // SF-FT02 is later than INV-A1: undone before it
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -61,7 +62,7 @@ test("F-T1-r1: each of the 35 paths is exempt exactly when its content is the ap
 test("F-T1-r1 named edits: reverting restores the three files at the pinned baseline exactly (LF and CRLF)", () => {
   assert.deepEqual(FT1R1_CHANGED, ["scripts/f1-s6.test.mts", "scripts/public-design-foundation-contract.mts", "scripts/s6-content-contract.mts", "scripts/w9g1-ebook-lead-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"]);
   for (const p of FT1R1_CHANGED) {
-    const now = revertInvA1(p, read(p)); // INV-A1: undo A1 first (fails closed)
+    const now = revertInvA1(p, revertSfft02(p, read(p))); // INV-A1: undo A1 first (fails closed)
     assert.equal(revertFt1r1(p, now), atPin(p), `${p} LF`);
     assert.equal(revertFt1r1(p, now.replace(/\n/g, "\r\n")), atPin(p).replace(/\n/g, "\r\n"), `${p} CRLF`);
   }
@@ -78,13 +79,13 @@ test("F-T1-r1 named edits fail closed: missing, doubled or altered edits throw; 
   assert.equal(revertFt1r1("app/page.js", "x"), "x");
 });
 
-test("F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 17 supabase/ paths (r9), bound to the baseline, no wildcard", () => {
+test("F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 19 supabase/ paths (r10), bound to the baseline, no wildcard", () => {
   assert.equal(sha(read(FT1R1_ADDENDUM)), FT1R1_ADDENDUM_SHA256);
   const a = ft1r1Addendum(root);
   assert.ok(a, "addendum accepted");
-  assert.equal(a!.size, 18);
+  assert.equal(a!.size, 20);
   const supa = [...a!.keys()].filter((p) => p.startsWith("supabase/"));
-  assert.equal(supa.length, 17);
+  assert.equal(supa.length, 19);
   assert.ok(supa.every((p) => /^supabase\/(migrations|tests\/crm_rbac)\/[A-Za-z0-9_.-]+$/.test(p)), "exact files only");
   assert.ok(a!.has(FT1R1_SCHEMAS) && [...a!.keys()].every((p) => p === FT1R1_SCHEMAS || p.startsWith("supabase/")));
   assert.equal(ft1r1Addendum(root, "0".repeat(40)), null, "bound to the pinned baseline");
@@ -129,7 +130,7 @@ test("F-T1-r1 addendum: s6 lines are approved only for the exact path, status an
 });
 
 test("F-T1-r1: only the changed-files assertion is relaxed; the new-files assertion, PROTECTED list and CE-1 are unchanged", () => {
-  const f = revertInvA1(W10UX_FOUNDATION, read(W10UX_FOUNDATION)); // INV-A1: undo A1 first (fails closed)
+  const f = revertInvA1(W10UX_FOUNDATION, revertSfft02(W10UX_FOUNDATION, read(W10UX_FOUNDATION))); // INV-A1: undo A1 first (fails closed)
   assert.equal((f.match(/ft1r1AdminApproved/g) || []).length, 2, "import + one filter");
   const added = f.split("\n").find((l) => l.includes("const added = changedSinceBase(PROTECTED)"))!;
   assert.ok(!added.includes("ft1r1"), "new protected files are never exempted");

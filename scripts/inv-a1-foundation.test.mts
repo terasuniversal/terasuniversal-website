@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { INV_A1_APPROVED_BLOB, INV_A1_APPROVED_SHA256, INV_A1_BASE_BLOB, INV_A1_CHANGED, INV_A1_PATH, INV_A1_PIN, invA1Approved, invA1Baseline, invA1ContentApproved, revertInvA1, revertInvA1Foundation } from "./inv-a1-approved.mts";
 import { FT1R1_PIN, ft1r1AdminApproved, revertFt1r1Foundation } from "./ft1r1-approved.mts";
 import { revertW10uxFoundation, W10UX_ADMIN, W10UX_FOUNDATION } from "./w10ux-approved.mts";
+import { revertSfft02, revertSfft02Foundation } from "./sfft02-approved.mts"; // SF-FT02 is later than INV-A1: undone first
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -73,7 +74,7 @@ test("INV-A1: exactly one path; no wildcard, directory, case, prefix or sibling 
 });
 
 test("INV-A1: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged", () => {
-  const f = read(W10UX_FOUNDATION);
+  const f = revertSfft02Foundation(read(W10UX_FOUNDATION)); // SF-FT02: undo the later layer first (fails closed)
   assert.equal((f.match(/invA1Approved/g) || []).length, 2, "import + one filter");
   const added = f.split("\n").find((l) => l.includes("const added = changedSinceBase(PROTECTED)"))!;
   assert.ok(added && !/invA1|INV-A1/.test(added), "new protected files are never exempted");
@@ -84,7 +85,7 @@ test("INV-A1: only the changed-files assertion is relaxed; the new-files asserti
 test("INV-A1 named edits: reverting restores the four scripts at the pin exactly (LF and CRLF)", () => {
   assert.deepEqual(INV_A1_CHANGED, ["scripts/ft1r1-foundation.test.mts", "scripts/public-design-foundation-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"]);
   for (const p of INV_A1_CHANGED) {
-    const now = read(p);
+    const now = revertSfft02(p, read(p)); // SF-FT02: undo the later layer first (fails closed)
     assert.equal(revertInvA1(p, now), at(INV_A1_PIN, p), `${p} LF`);
     assert.equal(revertInvA1(p, now.replace(/\n/g, "\r\n")), at(INV_A1_PIN, p).replace(/\n/g, "\r\n"), `${p} CRLF`);
   }
@@ -96,13 +97,13 @@ test("INV-A1 named edits fail closed: missing, doubled or altered edits throw", 
     assert.throws(() => revertInvA1(p, at(INV_A1_PIN, p)), /not found exactly once/, `${p} missing`);
     assert.throws(() => revertInvA1(p, read(p) + read(p)), /not found exactly once/, `${p} doubled`);
   }
-  const f = read(W10UX_FOUNDATION);
+  const f = revertSfft02Foundation(read(W10UX_FOUNDATION)); // SF-FT02: undo the later layer first (fails closed)
   assert.throws(() => revertInvA1Foundation(f.replace("/* INV-A1 exact path */", "/* INV-A1 exact path */ || true")), /not found exactly once/);
   assert.throws(() => revertInvA1Foundation(f.replace("!invA1Approved(", "!String(path).startsWith(\"app/admin/invoice-pdf\") || !invA1Approved(")), /not found exactly once/);
 });
 
 test("INV-A1 layered revert chain: A1 -> F-T1-r1 -> CE-1 reproduces each earlier contract exactly", () => {
-  const f = read(W10UX_FOUNDATION);
+  const f = revertSfft02Foundation(read(W10UX_FOUNDATION)); // SF-FT02: undo the later layer first (fails closed)
   const t1 = revertInvA1Foundation(f);
   assert.equal(t1, at(INV_A1_PIN, W10UX_FOUNDATION), "A1 undone = F-T1-r1 form (#271)");
   const ce1 = revertFt1r1Foundation(t1);

@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordCrmAudit } from "../../../../../lib/audit/crm";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isAdmin } from "../../../../../lib/auth/rbac";
 import { loadCertificateRender } from "../certData";
@@ -129,6 +131,9 @@ export async function GET(request: NextRequest) {
   }
 
   // --- Record the automation run + audit ---
+  // SF-16: audited first, before the run record and before the ZIP leaves the server; no audit record, no download.
+  const audit = await recordCrmAudit({ action: "export", entityType: "certificates", summary: `Bulk certificate ZIP: ${renderedCount} file(s) (${scheduleId ? "schedule" : "selection"})`, metadata: { rows: renderedCount, format: "zip", failed: failed.length } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
   const status = failed.length === 0 ? "success" : "partial";
   await supabase.from("automation_runs").insert({
     run_type: "bulk_download", status,
@@ -137,10 +142,6 @@ export async function GET(request: NextRequest) {
     params: { scope, scheduleId, ids_count: ids.length, capped: ids.length > MAX_CERTS },
     result: { failed },
   });
-  await supabase.rpc("log_event" as never, {
-    p_action: "export", p_entity_type: "certificates",
-    p_summary: `Bulk certificate ZIP: ${renderedCount} file(s) (${scope})`,
-  } as never);
 
   const filename = scheduleId ? `certificates-${safeFileName(scheduleId)}-${stamp}.zip` : `certificates-${stamp}.zip`;
   return new NextResponse(new Uint8Array(zip), {

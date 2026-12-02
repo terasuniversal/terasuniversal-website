@@ -252,7 +252,7 @@ const assetEntries = [SYNTHETIC_SIGNATURE_PNG, SYNTHETIC_SEAL_PNG].map((b) => ({
   const route = read("app/admin/(protected)/certificates/download-zip/route.ts");
   const guard = route.indexOf("if (zip.length > MAX_ZIP_RESPONSE_BYTES)");
   assert.ok(guard > route.indexOf("const zip = createZip(entries);"), "size checked on the final archive");
-  assert.ok(guard < route.indexOf('const status = failed.length === 0 ? "success" : "partial";') && guard < route.indexOf('rpc("log_event"') && guard < route.indexOf("new NextResponse(new Uint8Array(zip)"), "guard runs before the success record, audit event and ZIP response");
+  assert.ok(guard < route.indexOf('const status = failed.length === 0 ? "success" : "partial";') && guard < route.indexOf("recordCrmAudit(") /* SF-FT02 W1 B1: audit via lib/audit/crm */ && guard < route.indexOf("new NextResponse(new Uint8Array(zip)"), "guard runs before the success record, audit event and ZIP response");
   const branch = route.slice(guard, route.indexOf("// --- Record the automation run + audit ---"));
   assert.ok(branch.includes('status: "failed"') && branch.includes("success_count: 0") && branch.includes("skipped_count: renderedCount") && branch.includes("failed_count: failed.length") && branch.includes("{ status: 413") && !branch.includes("new Uint8Array(zip)"), "oversized: failed run with honest counts, 413, no archive returned");
   assert.ok(branch.includes("if (runError) console.error(") && branch.includes("{ code: runError.code }"), "oversized: a failed run record is logged (error code only)");

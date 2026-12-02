@@ -1,11 +1,11 @@
 {
   "baseline": "be7cfd29008d0664b0334ec38ceb9fc401521773",
   "t1_patch": "../T1_K2_LOCAL_DIFF.r6.patch",
-  "count": 53,
+  "count": 55,
   "by_contract": {
     "foundation": 35,
     "w9g1": 1,
-    "s6": 17
+    "s6": 19
   },
   "eol_present": true,
   "changed_since_r5": [
@@ -791,6 +791,32 @@
       "justification": "T1-d checks: per-persona row visibility on 8 Training tables, policy contract, D-AUTO/D-REGQ, public RPC probes, granted writes, invoker seat trigger",
       "t1_relationship": "T1-d (OWNER-CRM-G6F7-LOCAL-20261201)",
       "t1d_change": "T1-d checks: per-persona row visibility on 8 Training tables, policy contract, D-AUTO/D-REGQ, public RPC probes, granted writes, invoker seat trigger"
+    },
+    {
+      "path": "supabase/migrations/20261202100000_sales_mark_lead_test_audit.sql",
+      "status": "A",
+      "base_blob": null,
+      "approved_blob": "bd29c2b81b19da6e72fc7283790bb01c8a7eb5e9",
+      "approved_sha256": "6349da89cbf2c0ade77e2392e7bed6897282de064a4d68298e40f63daf60211b",
+      "eol": "LF",
+      "contract": "s6-content-contract (protected areas: supabase)",
+      "classification": "Migration (new)",
+      "justification": "O-1: mark_lead_test_unguarded writes one audit row (log_event_as_service, verified caller) in the same transaction; pinned pre/post md5; ACL unchanged",
+      "t1_relationship": "none - SF-FT02 W1 B1 (OWNER-CRM-SF-FT02-20261202); inventory container only, not T1 ownership",
+      "provenance": "SF-FT02 W1 B1"
+    },
+    {
+      "path": "supabase/tests/crm_rbac/65_sfft02_b1.sql",
+      "status": "A",
+      "base_blob": null,
+      "approved_blob": "11c612abf8876e16ba93fe4f7f7928777936517f",
+      "approved_sha256": "120adf51072a84b5164b81076619e139b4ecbca8612897df02a168812b8cba08",
+      "eol": "LF",
+      "contract": "s6-content-contract (protected areas: supabase)",
+      "classification": "Docker test (new)",
+      "justification": "B1 checks: O-1 audit row/actor/metadata, unauthorised callers, actor spoofing and privileged audit RPCs denied, ACL, fail closed",
+      "t1_relationship": "none - SF-FT02 W1 B1 (OWNER-CRM-SF-FT02-20261202); inventory container only, not T1 ownership",
+      "provenance": "SF-FT02 W1 B1"
     }
   ],
   "changed_since_r7": [
@@ -811,5 +837,10 @@
     "supabase/migrations/20261201180000_training_t1d_training_read_module_parity.sql",
     "supabase/tests/crm_rbac/64_t1d.sql"
   ],
-  "t1d": "OWNER-CRM-G6F7-LOCAL-20261201 (local; r9 proposal)"
+  "t1d": "OWNER-CRM-G6F7-LOCAL-20261201 (local; r9 proposal)",
+  "changed_since_r9": [
+    "supabase/migrations/20261202100000_sales_mark_lead_test_audit.sql",
+    "supabase/tests/crm_rbac/65_sfft02_b1.sql"
+  ],
+  "sfft02_b1": "OWNER-CRM-SF-FT02-20261202 (local; r10: +2 supabase/ paths, provenance SF-FT02 W1 B1; Website §62 (a))"
 }

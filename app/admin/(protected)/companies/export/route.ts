@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordCrmAudit } from "../../../../../lib/audit/crm";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
 
@@ -30,6 +32,10 @@ export async function GET(request: NextRequest) {
     if (!id) return new NextResponse("Missing id", { status: 400 });
     const { data: c } = await supabase.from("companies").select("*").eq("id", id).single();
     if (!c) return new NextResponse("Not found", { status: 404 });
+    // SF-16: the printable profile carries PIC contact details, so it is an export too (as the T1-c trainer
+    // profile); no audit record, no profile.
+    const profileAudit = await recordCrmAudit({ action: "export", entityType: "companies", entityId: id, summary: "Exported company profile (print)", metadata: { rows: 1, format: "profile" } });
+    if (!profileAudit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
     const { count: pCount } = await supabase.from("participants").select("*", { count: "exact", head: true }).eq("company_id", id).is("deleted_at", null);
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>Company Report — ${esc(c.company_name)}</title>
 <style>body{font-family:Arial,sans-serif;color:#0B2C56;padding:28px;max-width:760px;margin:auto}h1{font-size:20px;margin:0}h2{font-size:14px;border-bottom:2px solid #E1A925;padding-bottom:4px;margin:20px 0 8px}table{width:100%;font-size:13px}td.k{color:#667085;width:190px}td{padding:4px 0;vertical-align:top}</style>
@@ -56,7 +62,10 @@ export async function GET(request: NextRequest) {
   const { data, error } = await query;
   if (error) return new NextResponse(error.message, { status: 500 });
   const rows = (data ?? []) as any[];
-  await supabase.rpc("log_event" as never, { p_action: "export", p_entity_type: "companies", p_summary: `Exported ${rows.length} companies (${format})` } as never);
+  // SF-16: audited before any data leaves the server; no audit record, no export. Filter values are not logged.
+  const auditFormat = format === "excel" ? "excel" : "csv";
+  const audit = await recordCrmAudit({ action: "export", entityType: "companies", summary: `Exported ${rows.length} companies (${auditFormat})`, metadata: { rows: rows.length, format: auditFormat } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   if (format === "excel") {
     const head = COLUMNS.map(([, l]) => `<th>${esc(l)}</th>`).join("");

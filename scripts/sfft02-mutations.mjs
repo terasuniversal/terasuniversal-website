@@ -1,0 +1,53 @@
+// SF-FT02 contract mutation tests: each mutant weakens ONE rule of scripts/sfft02-approved.mts or of the foundation
+// named edit; scripts/sfft02-approved.test.mts must fail. The last mutant drops the layer filter from the foundation
+// contract and must make the real contract report the B1 paths again (Website §62). Every file is restored
+// byte-for-byte; the worktree status is compared at the end.
+//   node scripts/sfft02-mutations.mjs
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const env = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.autocrlf", GIT_CONFIG_VALUE_0: "false" };
+const A = "scripts/sfft02-approved.mts", F = "scripts/public-design-foundation-contract.mts";
+const M = [
+  ["SHA-256 content check removed", A, "return sha256(c) === e.approved_sha256 && gitBlob(c) === e.approved_blob;", "return gitBlob(c) === e.approved_blob || true;"],
+  ["git blob check removed", A, "return sha256(c) === e.approved_sha256 && gitBlob(c) === e.approved_blob;", "return sha256(c) === e.approved_sha256 || e.approved_blob.length === 40;"],
+  ["base blob at pin not checked", A, "    if (blobAt(root, pin, path) !== e.base_blob) return false;\n", ""],
+  ["base blob at contract base not checked", A, "    if (blobAt(root, base, path) !== e.base_blob) return false;\n", ""],
+  ["exact path widened to a prefix match", A, "    const e = sfft02Entries()?.get(path);\n    if (!e || e.path !== path) return false;", "    const e = [...(sfft02Entries()?.values() ?? [])].find((x) => path.startsWith(\"app/admin/(protected)/sales\") || x.path === path);\n    if (!e) return false;"],
+  ["baseline pin check removed", A, "    if (sfft02Baseline(root, pin) !== pin) return false;\n", ""],
+  ["baseline accepts any pin", A, "  if (!HEX40.test(pin)) return null;\n  try { return git(root, [\"rev-parse\", \"--verify\", \"--quiet\", `${pin}^{commit}`]) === pin ? pin : null; } catch { return null; }", "  return pin;"],
+  ["LF normalisation removed", A, "    const c = lf(content);", "    const c = content;"],
+  ["entry table allows wildcards", A, "!/[*?\\\\]|\\.\\.|\\/\\/|\\/$|^\\.\\//.test(e.path)", "true"],
+  ["exception allows everything", A, "  try {\n    if (content === null) return false;", "  return true;\n  try {\n    if (content === null) return false;"],
+  ["revert loses line endings", A, "const eol = (s: string) => (crlf ? s.replace(/\\r?\\n/g, \"\\r\\n\") : s);", "const eol = (s: string) => s;"],
+  ["revert does not fail closed", A, "if (out.split(eol(now)).length !== 2) throw new Error(`SF-FT02: expected edit not found exactly once in ${path}`);", "if (out.split(eol(now)).length < 2) continue;"],
+  ["pin moved to #271 54a76ef1", A, "export const SFFT02_PIN = \"45689a06b9c903eafd09bd13c12ba87dd0534663\";", "export const SFFT02_PIN = \"54a76ef1bfdff6dfd5949826da3e429cf1e776c5\";"],
+  ["foundation filter widened to app/admin", F, "const outsideSf = outsideA1.filter((path) => !sfft02AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE));", "const outsideSf = outsideA1.filter((path) => !path.startsWith(\"app/admin/\"));"],
+  ["new-files assertion also exempted", F, "!W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && ", "!W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && !sfft02AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE) && "],
+  ["foundation filter dropped (import kept)", F, "  const outsideSf = outsideA1.filter((path) => !sfft02AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 exact paths */\n  assert.deepEqual(outsideSf, [], outsideSf.join(\", \"));\n", "  assert.deepEqual(outsideA1, [], outsideA1.join(\", \"));\n"],
+];
+const status0 = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8", env });
+let killed = 0;
+for (const [name, file, from, to] of M) {
+  const orig = readFileSync(file, "utf8");
+  const next = orig.split(from).length === 2 ? orig.replace(from, () => to) : null;
+  if (!next || next === orig) { console.log(`NOT APPLIED - ${name}`); continue; }
+  writeFileSync(file, next);
+  let out = "";
+  try { out = execFileSync("node", ["--experimental-transform-types", "--no-warnings", "--test", "scripts/sfft02-approved.test.mts"], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] }); }
+  catch (e) { out = (e.stdout || "") + (e.stderr || ""); }
+  let contractReports = null;
+  if (name === "foundation filter dropped (import kept)") {
+    let c = "";
+    try { c = execFileSync("node", ["--experimental-transform-types", "--no-warnings", F], { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] }); }
+    catch (e) { c = String(e.stdout || ""); }
+    const line = c.split("\n").find((l) => l.startsWith("GAGAL protected paths have no changes")) ?? "";
+    contractReports = line.includes("app/admin/(protected)/sales/leads/export/route.ts");
+  }
+  writeFileSync(file, orig);
+  const fail = Number((out.match(/ℹ fail (\d+)/) || [])[1] || 0);
+  if (fail > 0) { killed++; console.log(`killed - ${name} (${(out.match(/✖ ([^\n]+)/) || [])[1] || ""})`.slice(0, 200) + (contractReports === null ? "" : ` | foundation contract reports the B1 paths: ${contractReports}`)); }
+  else console.log(`SURVIVED - ${name}`);
+}
+const status1 = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8", env });
+console.log(`# SF-FT02 contract mutations: ${killed}/${M.length} killed; worktree ${status0 === status1 ? "unchanged" : "CHANGED"}`);
