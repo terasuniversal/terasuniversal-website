@@ -32,9 +32,13 @@ delete process.env.VERCEL_ENV;
 delete process.env.VERCEL_TARGET_ENV;
 
 type FetchPlan = { status?: number; body?: string; throws?: Error };
-const net = { plan: { status: 200, body: "{}" } as FetchPlan, requests: [] as { url: string; init: RequestInit }[] };
+const net = { plan: { status: 200, body: "{}" } as FetchPlan, requests: [] as { url: string; init: RequestInit }[],
+  // SF-FT02 W1 B2-INV amendment: the manual payment now reads the bill's transactions after Inactive Bill; that read gets
+  // its own answer (default: none listed).
+  tx: { status: 200, body: "No data found!" } as FetchPlan };
 globalThis.fetch = (async (input: string | URL, init: RequestInit = {}) => {
   net.requests.push({ url: String(input), init });
+  if (String(input).endsWith("/getBillTransactions")) return new Response(net.tx.body ?? "", { status: net.tx.status ?? 200 });
   if (net.plan.throws) throw net.plan.throws;
   return new Response(net.plan.body ?? "", { status: net.plan.status ?? 200 });
 }) as typeof fetch;
@@ -155,7 +159,6 @@ const paymentForm = () => {
 
 for (const [label, plan] of [
   ["pending transaction (documented failed body)", { status: 200, body: PENDING }],
-  ["already inactive (documented failed body)", { status: 200, body: INACTIVE }],
   ["unknown body", { status: 200, body: JSON.stringify({ status: "Success", result: "Bill status changed to inactive" }) }],
   ["HTTP 503", { status: 503, body: "" }],
   ["timeout", { throws: Object.assign(new Error("aborted"), { name: "AbortError" }) }],
@@ -170,8 +173,25 @@ for (const [label, plan] of [
   });
 }
 
+// Amendment (I-2): "already inactive" is accepted only after a fresh transaction read; a listed success stops it (MANPAY-1).
+test("manual payment: already inactive + no transactions -> proceeds (1-arg supersede, then recorded)", async () => {
+  flow.calls = []; flow.rpcArgs = {}; net.plan = { status: 200, body: INACTIVE }; net.tx = { status: 200, body: "No data found!" };
+  const result = await invoiceActions.recordManualPaymentAction(INVOICE, {}, paymentForm());
+  assert.equal(result.payment?.outcome, "recorded");
+  assert.deepEqual(flow.calls, ["get_active_toyyibpay_attempt", "mark_toyyibpay_attempt_superseded", "record_manual_payment"]);
+});
+test("manual payment: already inactive but ToyyibPay lists a successful payment -> NOT recorded, reconciliation_required", async () => {
+  flow.calls = []; flow.rpcArgs = {}; net.plan = { status: 200, body: INACTIVE };
+  net.tx = { status: 200, body: JSON.stringify([{ billpaymentStatus: "1", billpaymentAmount: "100.00", billpaymentInvoiceNo: "TP-SYNTH" }]) };
+  const result = await invoiceActions.recordManualPaymentAction(INVOICE, {}, paymentForm());
+  assert.match(result.message ?? "", /NOT recorded/);
+  assert.deepEqual(flow.calls, ["get_active_toyyibpay_attempt", "log_toyyibpay_conflict"]);
+  assert.deepEqual(flow.rpcArgs.log_toyyibpay_conflict, [{ p_invoice_id: INVOICE, p_attempt_id: ATTEMPT, p_conflict_type: "reconciliation_required" }]);
+  net.tx = { status: 200, body: "No data found!" };
+});
+
 test("manual payment proceeds only after the documented success body", async () => {
-  flow.calls = []; flow.rpcArgs = {}; net.plan = { status: 200, body: SUCCESS };
+  flow.calls = []; flow.rpcArgs = {}; net.plan = { status: 200, body: SUCCESS }; net.tx = { status: 200, body: "No data found!" };
   const result = await invoiceActions.recordManualPaymentAction(INVOICE, {}, paymentForm());
   assert.equal(result.message, undefined);
   assert.equal(result.payment?.outcome, "recorded");
@@ -189,5 +209,7 @@ test("orphan compensation logs 'deactivated' only from result.success; public re
   const compensation = registration.slice(at, registration.indexOf("return NextResponse.json", at));
   assert.doesNotMatch(compensation, /\.success|\.outcome|=\s*await inactivateBill/, "registration compensation does not branch on the result");
   const manual = await read("app/admin/(protected)/invoices/actions.ts");
-  assert.match(manual, /inactivateSucceeded = result\.success;/);
+  // Amendment: the invoice flows classify by outcome (inactivated / already_inactive) and then read the transactions.
+  assert.match(manual, /outcome = \(await inactivateBill\(billcode\)\)\.outcome;/);
+  assert.match(manual, /assessment: assessClosure\(outcome, rows\)/);
 });

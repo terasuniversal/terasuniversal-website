@@ -84,6 +84,7 @@ mock.module(url("lib/supabase/server.ts"), {
         if (name === "mark_toyyibpay_attempt_superseded") return state.supersede;
         if (name === "cancel_invoice") return state.cancel;
         if (name === "log_toyyibpay_conflict") return { data: { logged: true }, error: null };
+        if (name === "record_toyyibpay_bill_inactivation") return { data: { recorded: true }, error: null }; // amendment A evidence
         throw new Error(`unexpected rpc ${name}`);
       },
     }),
@@ -203,8 +204,17 @@ test("D5: already-inactive bill with no transactions is treated as closed", asyn
   assert.deepEqual(await cancel(), {});
   assert.deepEqual(state.rpcArgs.mark_toyyibpay_attempt_superseded, [{ p_attempt_id: ATTEMPT, p_reason: "invoice_cancellation_bill_inactivated" }]);
 });
-for (const [label, rows] of [["a successful payment", [{ providerStatus: "successful" }]], ["a payment in progress", [{ providerStatus: "pending" }]],
-  ["an unrecognised status", [{ providerStatus: "unknown" }]], ["a failed then successful payment", [{ providerStatus: "unsuccessful" }, { providerStatus: "successful" }]]] as const) {
+test("amendment A: inactive bill but ToyyibPay lists only a payment in progress -> NOT cancelled, in_progress, evidence recorded, nothing superseded", async () => {
+  reset(); activeAttempt(); state.txRows = async () => [{ providerStatus: "pending" }] as never;
+  assert.match((await cancel()).message ?? "", /NOT cancelled.*Super Admin can attest-close/);
+  assert.deepEqual(state.rpcArgs.log_toyyibpay_conflict, [{ p_invoice_id: INVOICE, p_attempt_id: ATTEMPT, p_conflict_type: "in_progress" }]);
+  assert.equal(state.rpcArgs.mark_toyyibpay_attempt_superseded, undefined);
+  assert.deepEqual(state.rpcArgs.record_toyyibpay_bill_inactivation, [{ p_attempt_id: ATTEMPT, p_outcome: "inactivated" }]);
+  assert.equal(state.rpcArgs.cancel_invoice, undefined);
+});
+for (const [label, rows] of [["a successful payment", [{ providerStatus: "successful" }]],
+  ["an unrecognised status", [{ providerStatus: "unknown" }]], ["a failed then successful payment", [{ providerStatus: "unsuccessful" }, { providerStatus: "successful" }]],
+  ["an unrecognised status next to a successful payment (S-3)", [{ providerStatus: "unknown" }, { providerStatus: "successful" }]]] as const) {
   test(`D5: inactive bill but ToyyibPay lists ${label} -> NOT cancelled, reconciliation_required, nothing superseded`, async () => {
     reset(); activeAttempt(); state.txRows = async () => rows as never;
     assert.match((await cancel()).message ?? "", /NOT cancelled/);
@@ -235,15 +245,15 @@ test("invalid reason: validation error, no RPC", async () => {
 test("static: manual payment orchestration and other invoice actions are unchanged in shape", async () => {
   const src = await readFile(path.join(root, "app/admin/(protected)/invoices/actions.ts"), "utf8");
   const manual = src.slice(src.indexOf("export async function recordManualPaymentAction"), src.indexOf("export async function generateReceiptAction"));
-  assert.ok(manual.indexOf("inactivateBill(active.billcode)") < manual.indexOf('rpc("mark_toyyibpay_attempt_superseded"'));
+  assert.ok(manual.indexOf("assessBillClosure(active.billcode)") > 0 && manual.indexOf("assessBillClosure(active.billcode)") < manual.indexOf('rpc("mark_toyyibpay_attempt_superseded"'));
   assert.ok(manual.indexOf('rpc("mark_toyyibpay_attempt_superseded"') < manual.indexOf('rpc("record_manual_payment"'));
   const cancelBody = src.slice(src.indexOf("export async function cancelInvoiceAction"), src.indexOf("export async function closeStalePaymentLinkAction"));
   assert.ok(cancelBody.indexOf('select("status, amount_paid') < cancelBody.indexOf('rpc("get_active_toyyibpay_attempt"'), "CAN-ORD: invoice state read before any ToyyibPay step");
-  assert.ok(cancelBody.indexOf("confirmBillClosed(active.billcode)") < cancelBody.indexOf('rpc("mark_toyyibpay_attempt_superseded"'));
+  assert.ok(cancelBody.indexOf("assessBillClosure(active.billcode)") > 0 && cancelBody.indexOf("assessBillClosure(active.billcode)") < cancelBody.indexOf('rpc("mark_toyyibpay_attempt_superseded"'));
   assert.ok(cancelBody.indexOf('rpc("mark_toyyibpay_attempt_superseded"') < cancelBody.indexOf('rpc("cancel_invoice"'));
-  const closer = src.slice(src.indexOf("async function confirmBillClosed"), src.indexOf("export async function createInvoiceFromQuotationAction"));
-  assert.match(closer, /if \(outcome !== "inactivated" && outcome !== "already_inactive"\) return \{ ok: false, reason: "not_inactive" \};/);
-  assert.match(closer, /if \(rows\.some\(\(row\) => row\.providerStatus !== "unsuccessful"\)\) return \{ ok: false, reason: "payment_seen" \};/);
-  assert.ok(closer.indexOf("inactivateBill(billcode)") < closer.indexOf("getBillTransactions(billcode)"), "inactivate first, then confirm no payment");
+  const closer = src.slice(src.indexOf("async function assessBillClosure"), src.indexOf("async function recordInactivationEvidence"));
+  assert.match(closer, /if \(outcome !== "inactivated" && outcome !== "already_inactive"\) return \{ outcome, assessment: assessClosure\(outcome, null\) \};/);
+  assert.match(closer, /rows = null;/, "a failed transaction read is never read as 'no transactions'");
+  assert.ok(closer.indexOf("inactivateBill(billcode)") > 0 && closer.indexOf("inactivateBill(billcode)") < closer.indexOf("getBillTransactions(billcode)"), "inactivate first, then confirm no payment");
   assert.doesNotMatch(src, /createSupabaseServiceClient/, "no service-role client in invoice actions");
 });

@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { requireRole, requireModuleCapability } from "../../../../lib/auth/session";
-import { inactivateBill, getBillTransactions, type InactivateBillOutcome } from "../../../../lib/payments/toyyibpay";
+import { inactivateBill, getBillTransactions, type InactivateBillOutcome, type ProviderBillTransaction } from "../../../../lib/payments/toyyibpay";
+import { assessClosure, type ClosureAssessment } from "../../../../lib/payments/toyyibpay-closure";
 import {
   invoiceDraftEditSchema,
   recordManualPaymentSchema,
   cancelInvoiceSchema,
+  attestCloseSchema,
   fieldErrors,
 } from "../../../../lib/validation/schemas";
 
@@ -42,6 +44,8 @@ export type InvoiceActionState = {
   lookup?: "found" | "not_found" | "failed";
   recordedPayment?: RecordedPayment;
   recordedResult?: ManualPaymentResult;
+  /** SF-FT02 W1 B2-INV amendment: ToyyibPay lists an unfinished transaction; staff must tick the acknowledgement. */
+  needsLinkAck?: boolean;
 };
 
 const IDEMPOTENCY_KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -96,33 +100,63 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   attempt_not_pending: "This ToyyibPay payment link is no longer open. Reload the page to see its latest status.",
   invoice_state_mismatch: "The invoice changed while this action ran. Reload the page and check its status before trying again.",
   invalid_supersede_reason: "Could not complete this action.",
+  invalid_attestation: "Give a reason (at least 10 characters) and an evidence reference.",
+  provider_assessment_not_closable: "ToyyibPay's current status does not allow this link to be closed. Nothing was changed.",
+  attestation_too_early: "This link can be attest-closed only 24 hours after ToyyibPay was first seen to have it inactive. Nothing was changed.",
+  attempt_not_found: "This ToyyibPay payment link was not found. Reload the page.",
 };
 
 /**
- * SF-FT02 W1 B2-INV (CAN-ORD / SF-19): a ToyyibPay bill may be closed locally only when ToyyibPay confirms it can no
- * longer be paid. Both checks are required: the bill is inactive (just inactivated, or already inactive) AND the
- * provider lists no successful or still-pending transaction for it. A failed provider call is never read as "no
- * transactions" — it stops the action, and nothing changes.
+ * SF-FT02 W1 B2-INV amendment (Option A, Website §69/§70): asks ToyyibPay how closed a bill is. Inactive Bill first, then
+ * a fresh Get Bill Transactions read, classified by assessClosure (lib/payments/toyyibpay-closure.ts). A failed provider
+ * call is never read as "no transactions". Each flow maps the result explicitly:
+ *   successful   -> every flow STOPS (reconciliation_required)
+ *   pending_only -> cancel / close STOP (Super Admin attested close after 24 h); a manual payment needs an explicit
+ *                   acknowledgement and a payment reference
+ *   stop         -> every flow STOPS, nothing changes
+ *   clear        -> the flow continues with its existing guards
  */
-type BillClosure = { ok: true } | { ok: false; reason: "provider_unreachable" | "payment_seen" | "not_inactive" };
-async function confirmBillClosed(billcode: string): Promise<BillClosure> {
+type BillClosure = { outcome: InactivateBillOutcome | "error"; assessment: ClosureAssessment };
+async function assessBillClosure(billcode: string): Promise<BillClosure> {
   let outcome: InactivateBillOutcome | "error" = "error";
   try {
     outcome = (await inactivateBill(billcode)).outcome;
   } catch {
     outcome = "error";
   }
-  if (outcome !== "inactivated" && outcome !== "already_inactive") return { ok: false, reason: "not_inactive" };
-  let rows;
+  if (outcome !== "inactivated" && outcome !== "already_inactive") return { outcome, assessment: assessClosure(outcome, null) };
+  let rows: ProviderBillTransaction[] | null = null;
   try {
     rows = await getBillTransactions(billcode);
   } catch {
-    return { ok: false, reason: "provider_unreachable" };
+    rows = null;
   }
-  // Anything but a plainly unsuccessful row (successful, pending, or an unrecognised status) means money may move.
-  if (rows.some((row) => row.providerStatus !== "unsuccessful")) return { ok: false, reason: "payment_seen" };
-  return { ok: true };
+  return { outcome, assessment: assessClosure(outcome, rows) };
 }
+
+/** Evidence for the 24-hour attested-close wait (database clock). Failure to record it never changes money and is logged. */
+async function recordInactivationEvidence(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  attemptId: string,
+  outcome: InactivateBillOutcome | "error",
+): Promise<void> {
+  if (outcome !== "inactivated" && outcome !== "already_inactive") return;
+  const { error } = await supabase.rpc("record_toyyibpay_bill_inactivation", { p_attempt_id: attemptId, p_outcome: outcome });
+  if (error) console.error("ToyyibPay inactivation evidence was not recorded", { code: error.message.split(":")[0].trim() });
+}
+
+/**
+ * Money may have arrived -> reconciliation_required (a completed payment, or a status the CRM cannot read: B2-INV D5).
+ * Nothing finished yet or the provider could not be asked -> in_progress (an unfinished payment goes to the attested
+ * close instead, and is listed for Finance as closure_blocked_pending, not as unbooked money).
+ */
+function conflictTypeFor(assessment: ClosureAssessment): "reconciliation_required" | "in_progress" {
+  return assessment.kind === "successful" || (assessment.kind === "stop" && assessment.reason === "unknown_status") ? "reconciliation_required" : "in_progress";
+}
+
+const PENDING_ONLY_NOTE =
+  "ToyyibPay lists an unfinished payment on this link (it may still complete). The link is now inactive. A Super Admin can attest-close it 24 hours after it was first seen inactive.";
+
 
 function rpcMessage(error: { message: string } | null): string | undefined {
   if (!error) return undefined;
@@ -258,6 +292,7 @@ export async function recordManualPaymentAction(
     payment_reference: formData.get("payment_reference") ?? "",
     notes: formData.get("notes") ?? "",
     idempotency_key: formData.get("idempotency_key") ?? "",
+    link_opened_ack: formData.get("link_opened_ack") === "yes" ? "yes" : undefined,
   });
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const d = parsed.data;
@@ -272,28 +307,40 @@ export async function recordManualPaymentAction(
   const active = activeCheck as { has_active_attempt: boolean; attempt_id?: string; billcode?: string } | null;
 
   if (active?.has_active_attempt && active.attempt_id && active.billcode) {
-    let inactivateSucceeded = false;
-    try {
-      const result = await inactivateBill(active.billcode);
-      inactivateSucceeded = result.success;
-    } catch {
-      inactivateSucceeded = false;
-    }
-
-    if (!inactivateSucceeded) {
+    // MANPAY-1 (probe C): an accepted Inactive Bill does not stop a payment already at the bank, so the transactions are
+    // read again after it. A completed payment stops the manual payment (no double payment); an unfinished one needs an
+    // explicit acknowledgement and a payment reference, and stays visible to Finance as a late-success watch item.
+    const closure = await assessBillClosure(active.billcode);
+    if (closure.assessment.kind === "successful" || closure.assessment.kind === "stop") {
       await supabase.rpc("log_toyyibpay_conflict", {
         p_invoice_id: invoiceId,
         p_attempt_id: active.attempt_id,
-        p_conflict_type: "in_progress",
+        p_conflict_type: conflictTypeFor(closure.assessment),
       });
       return {
-        message: "A ToyyibPay payment link is currently active for this invoice and could not be safely deactivated. The manual payment was NOT recorded — please try again shortly, or reconcile the existing ToyyibPay attempt before retrying.",
+        message: closure.assessment.kind === "successful"
+          ? "ToyyibPay reports a completed online payment on this invoice's payment link. The manual payment was NOT recorded — reconcile the online payment with the Owner first so the customer is not charged twice."
+          : "A ToyyibPay payment link is currently active for this invoice and could not be safely deactivated. The manual payment was NOT recorded — please try again shortly, or reconcile the existing ToyyibPay attempt before retrying.",
       };
     }
+    if (closure.assessment.kind === "pending_only") {
+      await recordInactivationEvidence(supabase, active.attempt_id, closure.outcome);
+      if (d.link_opened_ack !== "yes" || !/[A-Za-z0-9]/.test(d.payment_reference ?? "")) {
+        return {
+          needsLinkAck: true,
+          message: "ToyyibPay lists an unfinished payment on this invoice's payment link, which may still complete. The link is now inactive. To record this payment, enter its payment reference and tick the acknowledgement. Nothing was recorded.",
+        };
+      }
+    }
 
-    const { error: supersedeError } = await supabase.rpc("mark_toyyibpay_attempt_superseded", {
-      p_attempt_id: active.attempt_id,
-    });
+    const { error: supersedeError } = closure.assessment.kind === "pending_only"
+      ? await supabase.rpc("mark_toyyibpay_attempt_superseded", {
+        p_attempt_id: active.attempt_id,
+        p_reason: "manual_payment_open_link_acknowledged",
+      })
+      : await supabase.rpc("mark_toyyibpay_attempt_superseded", {
+        p_attempt_id: active.attempt_id,
+      });
     if (supersedeError) {
       // Provider confirmed deactivation but the local row could not be
       // updated to match -- a real inconsistency, not a retryable "in
@@ -422,7 +469,8 @@ export async function generateReceiptAction(formData: FormData): Promise<never> 
  * SF-FT02 W1 B2-INV (CAN-ORD, S-2): the invoice's own state is read and checked BEFORE any ToyyibPay call, so a
  * direct call on a paid or partially paid invoice can no longer switch off the customer's live payment link and then
  * fail to cancel. The bill counts as closed only when it is inactive AND ToyyibPay lists no successful/pending
- * transaction (confirmBillClosed); the attempt is then superseded with the truthful reason
+ * transaction (assessBillClosure = clear; a listed unfinished payment leads to the Super Admin attested close instead);
+ * the attempt is then superseded with the truthful reason
  * "invoice_cancellation_bill_inactivated". cancel_invoice() stays the final arbiter.
  */
 export async function cancelInvoiceAction(invoiceId: string, _prev: InvoiceActionState, formData: FormData): Promise<InvoiceActionState> {
@@ -453,17 +501,22 @@ export async function cancelInvoiceAction(invoiceId: string, _prev: InvoiceActio
       return { message: "A ToyyibPay payment link is active for this invoice but could not be identified. The invoice was NOT cancelled — please contact an administrator." };
     }
 
-    const closure = await confirmBillClosed(active.billcode);
-    if (!closure.ok) {
+    const closure = await assessBillClosure(active.billcode);
+    if (closure.assessment.kind !== "clear") {
+      if (closure.assessment.kind === "pending_only") await recordInactivationEvidence(supabase, active.attempt_id, closure.outcome);
       await supabase.rpc("log_toyyibpay_conflict", {
         p_invoice_id: invoiceId,
         p_attempt_id: active.attempt_id,
-        p_conflict_type: closure.reason === "payment_seen" ? "reconciliation_required" : "in_progress",
+        p_conflict_type: conflictTypeFor(closure.assessment),
       });
       return {
-        message: closure.reason === "payment_seen"
-          ? "ToyyibPay reports a payment (or a payment in progress) on this invoice's payment link. The invoice was NOT cancelled — refresh the payment status and reconcile it first."
-          : "A ToyyibPay payment link is active for this invoice and could not be safely deactivated. The invoice was NOT cancelled — please try again shortly, or reconcile the ToyyibPay attempt first.",
+        message: closure.assessment.kind === "successful"
+          ? "ToyyibPay reports a completed payment on this invoice's payment link. The invoice was NOT cancelled — reconcile the payment with the Owner first."
+          : closure.assessment.kind === "pending_only"
+            ? `The invoice was NOT cancelled. ${PENDING_ONLY_NOTE}`
+            : closure.assessment.reason === "unknown_status"
+              ? "ToyyibPay returned a payment status the CRM does not recognise. The invoice was NOT cancelled — reconcile the payment link with the Owner first."
+              : "A ToyyibPay payment link is active for this invoice and could not be safely deactivated. The invoice was NOT cancelled — please try again shortly, or reconcile the ToyyibPay attempt first.",
       };
     }
 
@@ -504,7 +557,8 @@ export async function cancelInvoiceAction(invoiceId: string, _prev: InvoiceActio
  * pending by cancellations made before the F-PAY-1 guard). Invoices Admin only (S-A: the same rule as
  * app.can_module('invoices','admin'), which the database re-checks). The attempt is superseded with
  * "invoice_cancelled_bill_inactive" only after ToyyibPay confirms the bill is inactive and lists no successful or
- * pending transaction; any provider failure or payment evidence stops here, is logged, and changes nothing. Never
+ * pending transaction (assessBillClosure = clear); a listed unfinished payment records the inactivation evidence for the
+ * Super Admin attested close; any provider failure or payment evidence stops here, is logged, and changes nothing. Never
  * records, refunds or invents a payment.
  */
 export async function closeStalePaymentLinkAction(invoiceId: string, _prev: InvoiceActionState, _formData: FormData): Promise<InvoiceActionState> {
@@ -526,19 +580,24 @@ export async function closeStalePaymentLinkAction(invoiceId: string, _prev: Invo
   if (!attempt) return { message: "This invoice has no open ToyyibPay payment link." };
   if (!attempt.provider_bill_code) return { message: "This payment link could not be identified. Nothing was changed — please contact a Super Admin." };
 
-  const closure = await confirmBillClosed(attempt.provider_bill_code);
-  if (!closure.ok) {
+  const closure = await assessBillClosure(attempt.provider_bill_code);
+  if (closure.assessment.kind !== "clear") {
+    if (closure.assessment.kind === "pending_only") await recordInactivationEvidence(supabase, attempt.id, closure.outcome);
     await supabase.rpc("log_toyyibpay_conflict", {
       p_invoice_id: invoiceId,
       p_attempt_id: attempt.id,
-      p_conflict_type: closure.reason === "payment_seen" ? "reconciliation_required" : "in_progress",
+      p_conflict_type: conflictTypeFor(closure.assessment),
     });
     return {
-      message: closure.reason === "payment_seen"
-        ? "ToyyibPay reports a payment (or a payment in progress) on this link. Nothing was changed — this needs manual reconciliation by the Owner."
-        : closure.reason === "provider_unreachable"
-          ? "Could not confirm the link's transactions with ToyyibPay. Nothing was changed — please try again shortly."
-          : "ToyyibPay did not confirm that this link is inactive. Nothing was changed — please try again shortly.",
+      message: closure.assessment.kind === "successful"
+        ? "ToyyibPay reports a completed payment on this link. Nothing was changed — this needs manual reconciliation by the Owner."
+        : closure.assessment.kind === "pending_only"
+          ? `Nothing was changed. ${PENDING_ONLY_NOTE}`
+          : closure.assessment.reason === "provider_unreachable"
+            ? "Could not confirm the link's transactions with ToyyibPay. Nothing was changed — please try again shortly."
+            : closure.assessment.reason === "unknown_status"
+              ? "ToyyibPay returned a payment status the CRM does not recognise. Nothing was changed — this needs manual reconciliation by the Owner."
+              : "ToyyibPay did not confirm that this link is inactive. Nothing was changed — please try again shortly.",
     };
   }
 
@@ -550,4 +609,76 @@ export async function closeStalePaymentLinkAction(invoiceId: string, _prev: Invo
 
   revalidateInvoice(invoiceId, invoice.opportunity_id, invoice.quotation_id);
   return { notice: "The stale payment link was confirmed inactive on ToyyibPay and closed. No payment was recorded or changed." };
+}
+
+/**
+ * SF-FT02 W1 B2-INV amendment (D-SBX1-5, Website §69/§70): Super Admin attested close of a ToyyibPay link that ToyyibPay
+ * keeps listing as unfinished (an opened-only payment page never clears). Real Super Admin only. A fresh provider check
+ * runs first: a completed payment or any provider failure stops; the bill must ALREADY have been inactive before this
+ * action (S-1) - if it was still active it is inactivated now, the 24-hour clock restarts and nothing else changes.
+ * The database then requires the reason, the evidence reference, >= 24 hours since the evidence and the attempt still
+ * pending, and records the app-reported assessment (S-2). No payment, amount, refund or history is changed; a later
+ * ToyyibPay success is still caught by the callback as reconciliation_required.
+ */
+export async function attestCloseToyyibpayAttemptAction(invoiceId: string, _prev: InvoiceActionState, formData: FormData): Promise<InvoiceActionState> {
+  await requireRole("super_admin");
+  // Also the Invoices edit capability the conflict log and the closure helpers require (M-S7); a Super Admin always holds it.
+  await requireModuleCapability("invoices", "edit");
+  const parsed = attestCloseSchema.safeParse({ reason: formData.get("reason") ?? "", evidence_ref: formData.get("evidence_ref") ?? "" });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: invoice, error: invoiceError } = await supabase.from("invoices").select("status, opportunity_id, quotation_id").eq("id", invoiceId).maybeSingle();
+  if (invoiceError) return { message: "Could not load this invoice. Nothing was changed." };
+  if (!invoice) return { message: rpcMessage({ message: "invoice_not_found" }) };
+
+  const { data: attempt, error: attemptError } = await supabase
+    .from("invoice_payments")
+    .select("id, provider_bill_code")
+    .eq("invoice_id", invoiceId)
+    .eq("payment_provider", "toyyibpay")
+    .eq("status", "pending")
+    .maybeSingle();
+  if (attemptError) return { message: "Could not load this invoice's payment link. Nothing was changed." };
+  if (!attempt) return { message: "This invoice has no open ToyyibPay payment link." };
+  if (!attempt.provider_bill_code) return { message: "This payment link could not be identified. Nothing was changed." };
+
+  const closure = await assessBillClosure(attempt.provider_bill_code);
+  if (closure.assessment.kind === "successful") {
+    await supabase.rpc("log_toyyibpay_conflict", {
+      p_invoice_id: invoiceId,
+      p_attempt_id: attempt.id,
+      p_conflict_type: "reconciliation_required",
+    });
+    return { message: "ToyyibPay reports a completed payment on this link. Nothing was changed — reconcile the payment with the Owner instead." };
+  }
+  if (closure.assessment.kind === "stop") {
+    return { message: "ToyyibPay's status for this link could not be confirmed. Nothing was changed — please try again shortly." };
+  }
+  if (closure.outcome !== "already_inactive") {
+    await recordInactivationEvidence(supabase, attempt.id, closure.outcome);
+    return { message: "ToyyibPay still had this link active, so it was inactivated now. An attested close is possible 24 hours from now. Nothing else was changed." };
+  }
+
+  const assessment = {
+    kind: closure.assessment.kind,
+    pending: closure.assessment.kind === "pending_only" ? closure.assessment.pending : 0,
+    successful: 0,
+    inactivation_outcome: "already_inactive",
+    assessed_at: new Date().toISOString(),
+  };
+  const { data, error } = await supabase.rpc("attest_close_toyyibpay_attempt", {
+    p_attempt_id: attempt.id,
+    p_reason: parsed.data.reason,
+    p_evidence_ref: parsed.data.evidence_ref,
+    p_assessment: assessment,
+  });
+  if (error) return { message: rpcMessage(error) };
+
+  revalidateInvoice(invoiceId, invoice.opportunity_id, invoice.quotation_id);
+  return {
+    notice: (data as { outcome?: string } | null)?.outcome === "already_closed"
+      ? "This payment link was already closed by attestation. Nothing changed."
+      : "The payment link was closed by Super Admin attestation (based on the CRM's own ToyyibPay check). No payment was recorded or changed; a later ToyyibPay payment would still be flagged for reconciliation.",
+  };
 }

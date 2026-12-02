@@ -93,10 +93,10 @@ test("SF-FT02: exact paths only; no wildcard, directory, prefix, alias, sibling 
 });
 
 test("SF-FT02 named edits: reverting restores every changed script at the pin exactly (LF and CRLF)", () => {
-  assert.deepEqual(SFFT02_CHANGED, ["scripts/certificate-render-assets-contract.mjs", "scripts/f1-s6.test.mts", "scripts/ft1r1-approved.mts", "scripts/ft1r1-foundation.test.mts",
+  assert.deepEqual(SFFT02_CHANGED, ["lib/validation/schemas.ts", "scripts/certificate-render-assets-contract.mjs", "scripts/f1-s6.test.mts", "scripts/ft1r1-approved.mts", "scripts/ft1r1-foundation.test.mts",
     "scripts/inv-a1-foundation.test.mts", "scripts/inv-a1-mutations.mjs", "scripts/public-design-foundation-contract.mts", "scripts/public-first-launch-contract.mts",
-    "scripts/public-registration-kill-switch.test.mts", "scripts/s6-content-contract.mts", "scripts/sales-csv-export-safety-contract.mts", "scripts/w9g3-ebook-contract.mts",
-    "scripts/w9lp-lc.test.mts"]);
+    "scripts/public-registration-kill-switch.test.mts", "scripts/s6-content-contract.mts", "scripts/sales-csv-export-safety-contract.mts", "scripts/w9g1-ebook-lead-contract.mts",
+    "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"]);
   for (const p of SFFT02_CHANGED) {
     const now = read(p);
     assert.equal(revertSfft02(p, now), at(SFFT02_PIN, p), `${p} LF`);
@@ -152,12 +152,13 @@ test("SF-FT02: the real foundation contract exempts the B1 paths only while thei
 
 // ---------------------------------------------------------------------------------------------------------------------
 // W1 B2-INV: s6 protected-area exception (D1) and the NE-B2-1 / NE-B2-2 payment-file edits (N-B2a)
-test("SF-FT02 s6: exactly the 5 B2-INV protected-area paths, each approved only with its exact status line and content", () => {
+test("SF-FT02 s6: exactly the 8 B2-INV protected-area paths, each approved only with its exact status line and content", () => {
   const m = validateSfft02S6Entries(SFFT02_S6_ENTRIES);
   assert.ok(m, "s6 entries well formed");
   assert.deepEqual([...m!.keys()], ["app/api/payments/toyyibpay/callback/route.ts", "lib/payments/toyyibpay-transaction-select.ts",
     "supabase/migrations/20261202110000_invoice_payment_reconciliation.sql", "supabase/tests/crm_rbac/66_sfft02_b2inv.sql",
-    "supabase/tests/crm_rbac/30_checks.sql"]);
+    "supabase/tests/crm_rbac/30_checks.sql", "lib/payments/toyyibpay-closure.ts",
+    "supabase/migrations/20261202120000_invoice_payment_closure_amend.sql", "supabase/tests/crm_rbac/67_sfft02_b2inv_amend.sql"]);
   for (const e of SFFT02_S6_ENTRIES) {
     const line = `${e.status === "A" ? "??" : " M"} ${e.path}`;
     assert.equal(sfft02S6Approved(root, line, SFFT02_PIN), true, line);

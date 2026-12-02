@@ -44,7 +44,9 @@ const LATER_APP_PARAMS: Record<string, string[]> = { record_manual_payment: ["p_
 // 1-argument wrapper (manual_payment_recorded), so p_reason is allowed but not required; when sent, it must be one of
 // the two app-facing reasons (the third, manual_payment_recorded, is only reachable through the 1-argument wrapper).
 const OPTIONAL_LATER_APP_PARAMS: Record<string, string[]> = { mark_toyyibpay_attempt_superseded: ["p_reason"] };
-const SUPERSEDE_APP_REASONS = ["invoice_cancellation_bill_inactivated", "invoice_cancelled_bill_inactive"];
+// SF-FT02 W1 B2-INV amendment (20261202120000): + manual_payment_open_link_acknowledged (manual payment while ToyyibPay lists an
+// unfinished transaction; explicit staff acknowledgement).
+const SUPERSEDE_APP_REASONS = ["invoice_cancellation_bill_inactivated", "invoice_cancelled_bill_inactive", "manual_payment_open_link_acknowledged"];
 
 // ---- 1. Exact file ------------------------------------------------------------------------------------------------
 check("migration is byte-identical to the Production-applied file (sha256 cf9c991f)", () => {
@@ -169,8 +171,10 @@ for (const f of files) {
 }
 // 10 M-S7 call sites + 4 from the F-PAY-1 cancel orchestration in cancelInvoiceAction
 // (get_active_toyyibpay_attempt, mark_toyyibpay_attempt_superseded, log_toyyibpay_conflict x2)
-// + 2 from the SF-FT02 W1 B2-INV closeStalePaymentLinkAction (log_toyyibpay_conflict, mark_toyyibpay_attempt_superseded).
-check("all sixteen known application call sites were found", () => assert.equal(callSites, 16));
+// + 2 from the SF-FT02 W1 B2-INV closeStalePaymentLinkAction (log_toyyibpay_conflict, mark_toyyibpay_attempt_superseded)
+// + 2 from the B2-INV amendment: the acknowledged mark_toyyibpay_attempt_superseded in recordManualPaymentAction and the
+//   log_toyyibpay_conflict in attestCloseToyyibpayAttemptAction (Super Admin, also invoices edit).
+check("all eighteen known application call sites were found", () => assert.equal(callSites, 18));
 
 console.log(failures ? `${failures} check(s) FAILED, ${passed} passed.` : `${passed} check(s) passed.`);
 process.exit(failures ? 1 : 0);

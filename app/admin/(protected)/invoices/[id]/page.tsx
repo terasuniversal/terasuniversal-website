@@ -41,6 +41,19 @@ function taxDisplayLabel(label: string | null, rate: number) {
   return rate > 0 && !/%$/.test(base) ? `${base} (${fmtTaxRate(rate)}%)` : base;
 }
 
+/** Row of get_invoice_reconciliation_items (SF-FT02 W1 B2-INV amendment, R-2). Only these five fields exist. */
+type ReconciliationItem = { item_type: string; attempt_id: string; occurred_at: string | null; amount: number | string | null; next_action: string };
+const RECON_TITLE: Record<string, string> = {
+  open_link_on_cancelled: "Payment link still open on a cancelled invoice",
+  closure_blocked_pending: "Payment link could not be closed (unfinished ToyyibPay payment)",
+  late_success_watch: "Watch: link closed while a payment could still complete",
+  provider_payment_unbooked: "ToyyibPay payment not booked automatically",
+};
+const RECON_TONE: Record<string, string> = {
+  provider_payment_unbooked: "ta-alert-error",
+  late_success_watch: "ta-alert-info",
+};
+
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await requireRole("editor");
   await requireModuleAccess("invoices");
@@ -98,12 +111,17 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   // completes -- no separate client-side sync logic needed.
   const latestToyyibpayAttempt = payments.find((p) => p.payment_provider === "toyyibpay") ?? null;
 
-  // SF-FT02 W1 B2-INV (I-4): a cancelled invoice never offers a payment link, and an attempt still open on it is shown
-  // for reconciliation. Provider events (amount mismatch, several successful payments, a callback the database refused
-  // to book) are recorded in audit_logs, which RLS keeps to audit readers (M-S5d), so this page does not read them.
-  // Read-only: nothing here records, refunds or changes a payment.
+  // SF-FT02 W1 B2-INV amendment (R-2, B2-N1): everything on this invoice that needs reconciliation, from the restricted
+  // read RPC (same rule as reading the invoice; no audit_logs access is granted - M-S5d). Read-only: nothing here
+  // records, refunds or changes a payment. A failed read is shown, never treated as "nothing to reconcile".
   const invoiceCancelled = inv.status === "cancelled";
-  const staleOpenAttempt = invoiceCancelled ? payments.find((p) => p.payment_provider === "toyyibpay" && p.status === "pending") ?? null : null;
+  const { data: reconRows, error: reconError } = await supabase.rpc("get_invoice_reconciliation_items", { p_invoice_id: id });
+  const reconItems = ((reconRows ?? []) as ReconciliationItem[]);
+  // Super Admin attested close (D-SBX1-5): only the real Super Admin role sees the form; the action and the database re-check it.
+  const isSuperAdmin = profile.role === "super_admin" && profile.is_active === true;
+  const attestEvidenceAt = latestToyyibpayAttempt?.status === "pending"
+    ? reconItems.find((item) => item.item_type === "closure_blocked_pending" && item.attempt_id === latestToyyibpayAttempt.id)?.occurred_at ?? null
+    : null;
 
   return (
     <>
@@ -235,14 +253,23 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             </div>
           </Card>
 
-          {staleOpenAttempt && (
+          {(reconError || reconItems.length > 0) && (
             <Card title="Payments needing reconciliation">
               <div className="ta-card-pad" style={{ display: "grid", gap: 8, fontSize: 13 }}>
-                <div className="ta-alert ta-alert-warning" role="status">
-                  A ToyyibPay payment link ({staleOpenAttempt.provider_bill_code ?? "unknown bill"}, {fmt(Number(staleOpenAttempt.amount))}) is still open in the CRM although
-                  this invoice is cancelled. Do not share it. An Invoices Admin can close it once ToyyibPay confirms it is inactive and unpaid.
-                </div>
-                <div style={{ color: "var(--ta-muted)", fontSize: 12 }}>Any provider payment event on this link is recorded in the Audit log. Never record a manual payment or refund for it from this page; reconcile with the Owner first.</div>
+                {reconError && (
+                  <div className="ta-alert ta-alert-error" role="alert">
+                    The reconciliation list could not be loaded. Do not assume there is nothing to reconcile — reload the page or ask the Owner.
+                  </div>
+                )}
+                {reconItems.map((item, index) => (
+                  <div key={`${item.item_type}-${item.attempt_id}-${index}`} className={`ta-alert ${RECON_TONE[item.item_type] ?? "ta-alert-warning"}`} role="status">
+                    <strong>{RECON_TITLE[item.item_type] ?? "Needs reconciliation"}</strong>
+                    {item.amount !== null && <> · {fmt(Number(item.amount))}</>}
+                    {item.occurred_at && <> · {fmtDateTime(item.occurred_at)}</>}
+                    <div>{item.next_action}</div>
+                  </div>
+                ))}
+                <div style={{ color: "var(--ta-muted)", fontSize: 12 }}>Never record a second manual payment or a refund from this page for these items; reconcile with the Owner first.</div>
               </div>
             </Card>
           )}
@@ -329,6 +356,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             invoiceNo={inv.invoice_no}
             initialPaymentKey={crypto.randomUUID()}
             currentUserId={profile.id}
+            isSuperAdmin={isSuperAdmin}
+            attestEvidenceAt={attestEvidenceAt}
           />
         </div>
       </div>

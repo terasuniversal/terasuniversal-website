@@ -35,9 +35,9 @@ export const SFFT02_ENTRIES: readonly Sfft02Entry[] = Object.freeze([
   { bundle: "B1", path: "app/admin/(protected)/sales/leads/export/route.ts", base_blob: "b32f1d5f88c810d6d1e1632ec7df283145e80860", approved_blob: "a81af7f2c667884cb3eab4a35ceeec213e019edf", approved_sha256: "db226e26a5a55edf0fd1f650ba2b88b5032bc9c34132996de9f80cf0e5bd8dd6" },
   { bundle: "B1", path: "app/admin/(protected)/sales/reports/export/route.ts", base_blob: "5040b58d56000dca8ba4333ab18c0b10c62ccc00", approved_blob: "bb1d32f978fcb7628bf62a57bdcce15652153e34", approved_sha256: "0dd704067634d15c186dcdaf9bdbb1063fe2a498ce460623fbd6dd01a13fcb0a" },
   { bundle: "B2-INV", path: "app/admin/(protected)/invoices/toyyibpayActions.ts", base_blob: "c3447ecd8930fdbf3447db66b7fababb80b8540b", approved_blob: "8fc3e3566608f79407236a448dec208318adbfe7", approved_sha256: "e5ed65a1455ed1cf3a9fafd741cc9760ff701452e9027a5ba602470f156d42e1" },
-  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/actions.ts", base_blob: "65a6eca3c352be9fd37e656faba26f95bdbc0edb", approved_blob: "dffe9ec6b596219edd9d36799062ed13059219ae", approved_sha256: "63602b4a3a74840d6aed34ec9e6c400c9e09f199adc39412c526b0c710149e8f" },
-  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/[id]/page.tsx", base_blob: "6118d496fe3b3c11db86497f72803f6b43fae2ad", approved_blob: "c3c77c8c14ee45cffa23e02650a3a4080661c36b", approved_sha256: "4c5a07f77fcdf759547816137a0331e128726d73384dbdaa1f38e364086c8b47" },
-  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/[id]/InvoiceActionsPanel.tsx", base_blob: "2def82f609438a2475de2f4275c1f2d492b4621e", approved_blob: "72b679bce52424e5d7734fef02e3082bd2eb1ae2", approved_sha256: "c329070b1f69b9c93f6aa499967fa1fb32618bab1f059386c3655ee4072b1160" },
+  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/actions.ts", base_blob: "65a6eca3c352be9fd37e656faba26f95bdbc0edb", approved_blob: "958c01a10dea32e6f8eac52cc2ddd529778734ad", approved_sha256: "875442e8b188c58bed7b86274aef7f662d54a6c26ca006069fdd2eda793962f8" },
+  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/[id]/page.tsx", base_blob: "6118d496fe3b3c11db86497f72803f6b43fae2ad", approved_blob: "fc4f040c7cd898aad8878d428e9336af404c8f2e", approved_sha256: "4212477d5237086baa7b1bfcccbcbcf36a9a6491cb5f7609d2eb6016d93b91c2" },
+  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/[id]/InvoiceActionsPanel.tsx", base_blob: "2def82f609438a2475de2f4275c1f2d492b4621e", approved_blob: "788f4459035c278a403555a5ceb9420a337b9ea9", approved_sha256: "cdc3a7149a888fd2750248915e5ee7982a40e439469643edbcac82256606583c" },
   { bundle: "B2-INV", path: "app/api/payments/toyyibpay/callback/route.ts", base_blob: "bac54689e66e65936539e90523a63056d179d8c5", approved_blob: "6ce153448b8e25832c6d4aa290e63f1c53d9ec8a", approved_sha256: "cac145fc38f2cf8ceb766579b92870570531a2ab3c782623bafbeb7628b6b6da" },
 ]);
 const HEX40 = /^[0-9a-f]{40}$/;
@@ -88,6 +88,9 @@ export const SFFT02_S6_ENTRIES: readonly Sfft02S6Entry[] = Object.freeze([
   { bundle: "B2-INV", path: "supabase/migrations/20261202110000_invoice_payment_reconciliation.sql", status: "A", base_blob: null, approved_blob: "22b843a83010afe6a35fe7e2d177603de023eb38", approved_sha256: "bbc18347fd6888acb654ecf9e9d2bac36eb23991a2041d2558708e24fb463646" },
   { bundle: "B2-INV", path: "supabase/tests/crm_rbac/66_sfft02_b2inv.sql", status: "A", base_blob: null, approved_blob: "647a4c5ff37bdf7474ba79627b7454fe3e29761d", approved_sha256: "af820b3a7053b072fded7163beb40dc7251991b9ec13a19b6e4eae27a202c063" },
   { bundle: "B2-INV", path: "supabase/tests/crm_rbac/30_checks.sql", status: "M", base_blob: "46b065486f7ae3a020dcf629286312df35525556", approved_blob: "92a7bdcde6da298b5e80ca2382a1d4d8fecd0920", approved_sha256: "d041833d4f6ce15898f5d9492217bfcd6babafebd2507c5bbe870d3a5e133591" },
+  { bundle: "B2-INV", path: "lib/payments/toyyibpay-closure.ts", status: "A", base_blob: null, approved_blob: "eea5848024a914523486fd9b4d204954780fa5ef", approved_sha256: "28d9ca16a49f4c75f16b460092088be7496efbfcee19bd28df2e8752589c965f" },
+  { bundle: "B2-INV", path: "supabase/migrations/20261202120000_invoice_payment_closure_amend.sql", status: "A", base_blob: null, approved_blob: "ee4174d6c4ac239c0915b38ee347d699c0cb3ccf", approved_sha256: "1fbde606ce8560d1e98a47278f43ddf68ca839e05cb3c89988f1db759e97c9c3" },
+  { bundle: "B2-INV", path: "supabase/tests/crm_rbac/67_sfft02_b2inv_amend.sql", status: "A", base_blob: null, approved_blob: "cd4f48115a4e8cd343810695d576c00637bef6ca", approved_sha256: "2cb9d5bc65ae1c809aae0ebaf6bf594268a511e5f921094d8a66b91776dc7958" },
 ]);
 const S6_AREA = /^(app\/api\/payments\/toyyibpay\/callback\/route\.ts|lib\/payments\/[A-Za-z0-9_.-]+\.ts|supabase\/(migrations|tests\/crm_rbac)\/[A-Za-z0-9_.-]+)$/;
 
@@ -334,6 +337,26 @@ export const SFFT02_EDITS: Record<string, [string, string][]> = {
       "!ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */",
     ],
   ],
+  "lib/validation/schemas.ts": [
+    [
+      "    idempotency_key: z.string().uuid(\"This payment form has expired. Reload the page and try again.\"),\n    // SF-FT02 W1 B2-INV amendment: explicit acknowledgement, required by the action only when ToyyibPay lists an\n    // unfinished transaction on the invoice's payment link.\n    link_opened_ack: z.enum([\"yes\"]).optional(),\n",
+      "    idempotency_key: z.string().uuid(\"This payment form has expired. Reload the page and try again.\"),\n",
+    ],
+    [
+      "export type RecordManualPaymentInput = z.infer<typeof recordManualPaymentSchema>;\n\n/** SF-FT02 W1 B2-INV amendment (D-SBX1-5): Super Admin attested close of a ToyyibPay link. The database re-checks both lengths. */\nexport const attestCloseSchema = z.object({\n  reason: z.string().trim().min(10, \"Give the reason in at least 10 characters\").max(500),\n  evidence_ref: z.string().trim().min(3, \"An evidence reference is required\").max(200),\n});\nexport type AttestCloseInput = z.infer<typeof attestCloseSchema>;\n",
+      "export type RecordManualPaymentInput = z.infer<typeof recordManualPaymentSchema>;\n",
+    ],
+  ],
+  "scripts/w9g1-ebook-lead-contract.mts": [
+    [
+      "import { revertFt1r1Schemas } from \"./ft1r1-approved.mts\"; // F-T1-r1: T1's two schemas.ts named edits, content-gated, undone first\nimport { revertSfft02 } from \"./sfft02-approved.mts\"; // SF-FT02 is later than F-T1-r1: its schemas.ts named edits are undone before it\n",
+      "import { revertFt1r1Schemas } from \"./ft1r1-approved.mts\"; // F-T1-r1: T1's two schemas.ts named edits, content-gated, undone first\n",
+    ],
+    [
+      "  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g1(p, revertW9g3(p, revertFt1r1Schemas(new URL(\"../\", import.meta.url), p, revertSfft02(p, read(p)))))) === hash, p);\n",
+      "  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g1(p, revertW9g3(p, revertFt1r1Schemas(new URL(\"../\", import.meta.url), p, read(p))))) === hash, p);\n",
+    ],
+  ],
   "scripts/f1-s6.test.mts": [
     [
       "import { revertFt1r1 } from \"./ft1r1-approved.mts\"; // F-T1-r1 is later than S6-F1-R1: undone first\nimport { revertSfft02, SFFT02_S6_ENTRIES } from \"./sfft02-approved.mts\"; // SF-FT02 is later than F-T1-r1: undone before it\n",
@@ -363,7 +386,10 @@ export const SFFT02_ADDED = ["lib/audit/crm.ts", "scripts/sfft02-approved.mts", 
   "docs/security/crm-rbac/20261202100000_sales_mark_lead_test_audit.rollback.sql",
   "lib/payments/toyyibpay-transaction-select.ts", "scripts/sfft02-b2inv-approved.mts", "scripts/sfft02-b2inv.test.mts",
   "supabase/migrations/20261202110000_invoice_payment_reconciliation.sql", "supabase/tests/crm_rbac/66_sfft02_b2inv.sql",
-  "docs/security/crm-rbac/20261202110000_invoice_payment_reconciliation.rollback.sql"];
+  "docs/security/crm-rbac/20261202110000_invoice_payment_reconciliation.rollback.sql",
+  "lib/payments/toyyibpay-closure.ts", "scripts/sfft02-b2inv-amend.test.mts",
+  "supabase/migrations/20261202120000_invoice_payment_closure_amend.sql", "supabase/tests/crm_rbac/67_sfft02_b2inv_amend.sql",
+  "docs/security/crm-rbac/20261202120000_invoice_payment_closure_amend.rollback.sql"];
 
 /** Undoes ONLY the SF-FT02 edits of one file (fails closed when an edit is not found exactly once); keeps line endings. */
 export function revertSfft02(path: string, text: string): string {

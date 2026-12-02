@@ -718,6 +718,9 @@ export const recordManualPaymentSchema = z
     payment_reference: z.string().trim().max(200).optional().or(z.literal("")),
     notes: z.string().trim().max(1000).optional().or(z.literal("")),
     idempotency_key: z.string().uuid("This payment form has expired. Reload the page and try again."),
+    // SF-FT02 W1 B2-INV amendment: explicit acknowledgement, required by the action only when ToyyibPay lists an
+    // unfinished transaction on the invoice's payment link.
+    link_opened_ack: z.enum(["yes"]).optional(),
   })
   .superRefine((d, ctx) => {
     if ((d.payment_provider === "bank_transfer" || d.payment_provider === "cheque") && !/[A-Za-z0-9]/.test(d.payment_reference ?? "")) {
@@ -729,6 +732,13 @@ export const recordManualPaymentSchema = z
     }
   });
 export type RecordManualPaymentInput = z.infer<typeof recordManualPaymentSchema>;
+
+/** SF-FT02 W1 B2-INV amendment (D-SBX1-5): Super Admin attested close of a ToyyibPay link. The database re-checks both lengths. */
+export const attestCloseSchema = z.object({
+  reason: z.string().trim().min(10, "Give the reason in at least 10 characters").max(500),
+  evidence_ref: z.string().trim().min(3, "An evidence reference is required").max(200),
+});
+export type AttestCloseInput = z.infer<typeof attestCloseSchema>;
 
 export const recordHrdfPaymentSchema = z.object({
   payment_provider: z.enum(["cash", "bank_transfer", "cheque", "other"]),

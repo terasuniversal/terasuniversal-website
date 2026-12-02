@@ -208,7 +208,14 @@ test("close stale (D4): provider transaction check fails -> STOP, in_progress co
   assert.deepEqual(st.rpcArgs.log_toyyibpay_conflict, [{ p_invoice_id: "i1", p_attempt_id: "a9", p_conflict_type: "in_progress" }]);
   assert.equal(st.rpcArgs.mark_toyyibpay_attempt_superseded, undefined);
 });
-for (const [label, rows] of [["a successful payment", [tx()]], ["a pending payment", [tx({ providerStatus: "pending" })]], ["an unknown status", [tx({ providerStatus: "unknown" })]]] as const) {
+test("close stale (amendment A): ToyyibPay lists only a pending payment -> STOP, in_progress, inactivation evidence recorded, nothing superseded", async () => {
+  reset(); st.transactions = async () => [tx({ providerStatus: "pending" })] as Tx[];
+  assert.match((await closeStale()).message ?? "", /Super Admin can attest-close/);
+  assert.deepEqual(st.rpcArgs.log_toyyibpay_conflict, [{ p_invoice_id: "i1", p_attempt_id: "a9", p_conflict_type: "in_progress" }]);
+  assert.deepEqual(st.rpcArgs.record_toyyibpay_bill_inactivation, [{ p_attempt_id: "a9", p_outcome: "inactivated" }]);
+  assert.equal(st.rpcArgs.mark_toyyibpay_attempt_superseded, undefined);
+});
+for (const [label, rows] of [["a successful payment", [tx()]], ["an unknown status", [tx({ providerStatus: "unknown" })]]] as const) {
   test(`close stale (D4): ToyyibPay lists ${label} -> STOP, reconciliation_required, nothing superseded`, async () => {
     reset(); st.transactions = async () => rows as Tx[];
     assert.match((await closeStale()).message ?? "", /manual reconciliation/);
