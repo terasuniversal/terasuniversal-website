@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordCrmAudit } from "../../../../../lib/audit/crm";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { canViewCertificate } from "../../../../../lib/auth/rbac";
 
@@ -46,7 +48,10 @@ export async function GET(request: NextRequest) {
     status: r.status, issue_date: r.issue_date ?? "", expiry_date: r.expiry_date ?? "", verification_token: r.verification_token ?? "",
   }));
 
-  await supabase.rpc("log_event" as never, { p_action: "export", p_entity_type: "certificates", p_summary: `Exported ${rows.length} certificates (${format})` } as never);
+  // SF-16: audited before any data leaves the server; no audit record, no export. Filter values are not logged.
+  const auditFormat = format === "excel" || format === "register" ? format : "csv";
+  const audit = await recordCrmAudit({ action: "export", entityType: "certificates", summary: `Exported ${rows.length} certificates (${auditFormat})`, metadata: { rows: rows.length, format: auditFormat } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   const stamp = new Date().toISOString().slice(0, 10);
   const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

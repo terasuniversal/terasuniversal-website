@@ -38,7 +38,7 @@ mock.module(url("lib/auth/session.ts"), {
     requireModuleAccess: async (k: string, l: string) => { state.calls.push(`requireModuleAccess:${k}:${l}`); },
   },
 });
-mock.module(url("lib/payments/toyyibpay.ts"), { namedExports: { inactivateBill: async () => { throw new Error("no active bill in these tests"); } } });
+mock.module(url("lib/payments/toyyibpay.ts"), { namedExports: { inactivateBill: async () => { throw new Error("no active bill in these tests"); }, getBillTransactions: async () => { throw new Error("no active bill in these tests"); } } }); // SF-FT02 B2-INV: actions.ts also imports getBillTransactions
 mock.module(url("lib/supabase/server.ts"), {
   namedExports: {
     createSupabaseServerClient: async () => ({

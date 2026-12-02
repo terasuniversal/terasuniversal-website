@@ -9,7 +9,7 @@
  * call to log_event_as_service with the actor taken from the verified session (never from request input).
  *
  * Guarantees:
- *  - only the fixed Training event list below can be written (no generic RPC or free-form action/entity);
+ *  - only the fixed event lists below (Training + CRM) can be written (no generic RPC or free-form action/entity);
  *  - the actor is whatever getActor() returns (the session profile); callers cannot pass an actor;
  *  - summary and metadata are bounded and primitive-only, so no row data or nested objects reach the audit log;
  *  - a failed write is reported to the caller as { ok: false } and logged without PII or the raw error object.
@@ -19,7 +19,32 @@ export const TRAINING_AUDIT_EVENTS = {
   import: ["participants", "attendance"],
 } as const;
 
-export type TrainingAuditAction = keyof typeof TRAINING_AUDIT_EVENTS;
+/**
+ * SF-FT02 W1 B1 (SF-16 / SF-17): the remaining CRM callers that used session `rpc("log_event")` and failed silently
+ * (Sales, Reports, Companies, Certificates, Feedback, Assessors, Automation). Same fixed-list rule: one entry per
+ * real call site, no generic action/entity. Actions are existing `audit_action` enum labels.
+ */
+export const CRM_AUDIT_EVENTS = {
+  export: ["sales_leads", "sales_reports", "reports", "companies", "certificates"],
+  create: ["participant_feedback", "feedback_issues", "feedback_improvement_actions"],
+  update: ["feedback_issues", "feedback_improvement_actions", "site_settings"],
+  assign: ["feedback_improvement_actions"],
+  assessor_created: ["assessors"],
+  assessor_updated: ["assessors"],
+  assessor_activated: ["assessors"],
+  assessor_deactivated: ["assessors"],
+} as const;
+
+type EventList = Record<string, readonly string[]>;
+function mergeEvents(...lists: EventList[]): EventList {
+  const out: Record<string, string[]> = Object.create(null);
+  for (const list of lists) for (const [action, entities] of Object.entries(list)) out[action] = [...(out[action] ?? []), ...entities];
+  return Object.freeze(out);
+}
+/** The one allow-list both entry points validate against (Training events unchanged). */
+export const AUDIT_EVENTS: EventList = mergeEvents(TRAINING_AUDIT_EVENTS, CRM_AUDIT_EVENTS);
+
+export type TrainingAuditAction = keyof typeof TRAINING_AUDIT_EVENTS | keyof typeof CRM_AUDIT_EVENTS;
 export type TrainingAuditEvent = {
   action: TrainingAuditAction;
   entityType: string;
@@ -45,8 +70,8 @@ const MAX_SUMMARY = 300;
 export function validateTrainingAuditEvent(event: unknown): TrainingAuditEvent | null {
   if (!event || typeof event !== "object") return null;
   const e = event as Record<string, unknown>;
-  const allowed = (TRAINING_AUDIT_EVENTS as Record<string, readonly string[]>)[String(e.action)];
-  if (!Object.prototype.hasOwnProperty.call(TRAINING_AUDIT_EVENTS, String(e.action)) || !allowed) return null;
+  const allowed = AUDIT_EVENTS[String(e.action)];
+  if (!Object.prototype.hasOwnProperty.call(AUDIT_EVENTS, String(e.action)) || !allowed) return null;
   if (typeof e.entityType !== "string" || !allowed.includes(e.entityType)) return null;
   if (e.entityId != null && (typeof e.entityId !== "string" || !UUID.test(e.entityId))) return null;
   if (typeof e.summary !== "string") return null;
@@ -115,3 +140,6 @@ export async function recordTrainingAuditWith(deps: TrainingAuditDeps, event: Tr
 
 export const AUDIT_UNAVAILABLE_EXPORT = "Export unavailable: the audit record could not be saved. Nothing was exported. Try again or contact a Super Admin.";
 export const AUDIT_UNAVAILABLE_IMPORT = "Import not started: the audit record could not be saved. Nothing was imported. Try again or contact a Super Admin.";
+export const AUDIT_UNAVAILABLE_SAVE = "Not saved: the audit record could not be written. Nothing was changed. Try again or contact a Super Admin.";
+/** Mutations are already committed when their event is written; a failed event is surfaced, never hidden. */
+export const AUDIT_EVENT_NOT_RECORDED = "Saved, but the audit record could not be written. Please tell a Super Admin.";

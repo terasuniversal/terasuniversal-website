@@ -153,7 +153,13 @@ assert.match(route, /"Content-Type": "text\/csv; charset=utf-8"/, "content type 
 assert.match(route, /\.limit\(5000\)/, "row cap is unchanged");
 assert.match(route, /!isEditor\(profile\.role\)\) return new NextResponse\("Forbidden", \{ status: 403 \}\)/, "editor guard is intact");
 assert.match(route, /hasModuleAccess\("sales_leads"\)/, "module guard is intact");
-assert.match(route, /p_action: "export"/, "the export is still audit-logged");
+// SF-FT02 W1 B1 (SF-16): the session rpc("log_event") call never wrote (authenticated has no EXECUTE on log_event). The
+// export is audited through the server-only CRM entry point (lib/audit/crm -> lib/audit/server), before the CSV is sent,
+// and fails closed.
+assert.match(route, /recordCrmAudit\(\{ action: "export", entityType: "sales_leads"/, "the export is still audit-logged");
+assert.ok(route.includes("if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });"), "no audit record, no export");
+assert.ok(route.indexOf("recordCrmAudit(") < route.indexOf('new NextResponse("﻿" + csv'), "audited before the CSV is sent");
+assert.ok(!route.includes('rpc("log_event"'), "no session log_event call");
 // The date filter belongs to the Malaysia-time slice (sales-date-filter-contract.mts), not to this CSV contract;
 // here it only has to stay a shared helper rather than an inline UTC string.
 assert.match(route, /mytDateFilterBounds\(p\.get\("from"\), p\.get\("to"\)\)/, "the export's date filter uses the shared Malaysia-time helper");

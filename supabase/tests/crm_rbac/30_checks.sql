@@ -74,7 +74,10 @@ begin
     perform rbac_test.ck('m05_no_admin_only_gate_left', v_n = 0, v_n || ' left');
     select count(*) into v_n from pg_proc where pronamespace = 'public'::regnamespace and proname like '%\_unguarded'
       and (length(prosrc) - length(replace(prosrc, 'app.can_module(', ''))) / length('app.can_module(') between 1 and 2;
-    perform rbac_test.ck('m05_gates_use_can_module', v_n = 17, v_n || '/17');
+    -- SF-FT02 B2-INV adds exactly one gate: mark_toyyibpay_attempt_superseded_unguarded checks app.can_module('invoices','admin') (S-A).
+    perform rbac_test.ck('m05_gates_use_can_module',
+      v_n = 17 + (to_regprocedure('public.mark_toyyibpay_attempt_superseded_unguarded(uuid,text)') is not null)::int,
+      v_n || '/' || (17 + (to_regprocedure('public.mark_toyyibpay_attempt_superseded_unguarded(uuid,text)') is not null)::int));
     perform rbac_test.ck('mark_lead_test_super_admin_only_kept',
       (select prosrc ~ 'current_role\(\) <> ''super_admin''' from pg_proc where oid = 'public.mark_lead_test_unguarded(uuid,boolean)'::regprocedure));
   end if;

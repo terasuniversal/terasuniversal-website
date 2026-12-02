@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
+import { recordCrmAudit } from "../../../../../lib/audit/crm";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
 
@@ -39,10 +41,11 @@ export async function GET(request: NextRequest) {
   const stamp = new Date().toISOString().slice(0, 10);
   const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  await supabase.rpc("log_event" as never, { p_action: "export", p_entity_type: "reports", p_summary: `Report export: ${report} (${format})` } as never);
-
   // --- Executive summary (printable / PDF) ---
   if (report === "summary") {
+    // SF-16: audited before the summary is built and sent; no audit record, no export.
+    const summaryAudit = await recordCrmAudit({ action: "export", entityType: "reports", summary: "Report export: summary (print)", metadata: { report: "summary", format: "print" } });
+    if (!summaryAudit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
     const today = new Date().toISOString().slice(0, 10);
     const hc = (t: string, f: (q: any) => any = (q) => q) => f(supabase.from(t).select("*", { count: "exact", head: true }).is("deleted_at", null));
     const [participants, companies, courses, schedules, trainers, certs, upcoming] = await Promise.all([
@@ -71,6 +74,10 @@ export async function GET(request: NextRequest) {
       }))
     : await supabase.from(def.table).select(select).is("deleted_at", null).order(def.order);
   if (error) return new NextResponse(error.message, { status: 500 });
+  // SF-16: report is a fixed REPORTS key here; format is normalised. Audited before any data leaves the server.
+  const auditFormat = format === "excel" ? "excel" : "csv";
+  const audit = await recordCrmAudit({ action: "export", entityType: "reports", summary: `Report export: ${report} (${auditFormat})`, metadata: { report, format: auditFormat, rows: (data ?? []).length } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
   // Flatten any embedded relation (only schedules carries one today) so column
   // keys like course_name resolve to the related course value; missing/null
   // relations degrade to an empty string rather than breaking the export.

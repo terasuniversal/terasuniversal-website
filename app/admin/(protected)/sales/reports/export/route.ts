@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../../lib/supabase/server";
+import { recordCrmAudit } from "../../../../../../lib/audit/crm";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../../lib/auth/session";
 import { isEditor } from "../../../../../../lib/auth/rbac";
 import { resolveReportDateRange, buildMonthlyTrend, REPORT_RANGE_KEYS, type ReportRangeKey } from "../../../../../../lib/sales/reports";
@@ -88,12 +90,10 @@ export async function GET(request: NextRequest) {
     accepted,
   });
 
-  const { error: auditError } = await supabase.rpc("log_event" as never, {
-    p_action: "export",
-    p_entity_type: "sales_reports",
-    p_summary: `Exported Sales Reports monthly summary (${range.startDateLabel} to ${range.endDateLabel})`,
-  } as never);
-  if (auditError) return new NextResponse("Sales report export unavailable", { status: 500 });
+  // SF-17: the session log_event call could never succeed (authenticated has no EXECUTE), so this fail-closed export
+  // always returned 500. Audited through the server-only entry point before the CSV is sent; no audit, no export.
+  const audit = await recordCrmAudit({ action: "export", entityType: "sales_reports", summary: `Exported Sales Reports monthly summary (${range.startDateLabel} to ${range.endDateLabel})`, metadata: { rows: rows.length, format: "csv", range: rangeKey } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   const esc = (v: unknown) => {
     const s = v == null ? "" : String(v);

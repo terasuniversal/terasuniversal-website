@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "../../../../../../lib/supabase/server";
+import { recordCrmAudit } from "../../../../../../lib/audit/crm";
+import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../../lib/auth/session";
 import { isEditor } from "../../../../../../lib/auth/rbac";
 import { SOURCE_LABELS, sanitizeSearchTerm, type SalesLeadInboxRow } from "../../../../../../lib/sales/crm";
@@ -55,11 +57,9 @@ export async function GET(request: NextRequest) {
   if (error) return new NextResponse(error.message, { status: 500 });
   const rows = (data ?? []) as SalesLeadInboxRow[];
 
-  await supabase.rpc("log_event" as never, {
-    p_action: "export",
-    p_entity_type: "sales_leads",
-    p_summary: `Exported ${rows.length} sales leads (CSV)`,
-  } as never);
+  // SF-16: audited before any data leaves the server; no audit record, no export. Filter values are not logged.
+  const audit = await recordCrmAudit({ action: "export", entityType: "sales_leads", summary: `Exported ${rows.length} sales leads (CSV)`, metadata: { rows: rows.length, format: "csv" } });
+  if (!audit.ok) return new NextResponse(AUDIT_UNAVAILABLE_EXPORT, { status: 503 });
 
   const csv = [
     COLUMNS.map(([label]) => label).join(","),

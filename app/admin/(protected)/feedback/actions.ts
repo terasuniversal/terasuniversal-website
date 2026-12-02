@@ -14,6 +14,13 @@ import {
   feedbackActionAssignSchema,
   fieldErrors,
 } from "../../../../lib/validation/schemas";
+import { recordCrmAudit } from "../../../../lib/audit/crm";
+import { AUDIT_EVENT_NOT_RECORDED } from "../../../../lib/audit/training-audit-core";
+
+/** Audit summaries are bounded (300); free-text titles are clipped so a long title never voids the audit event. */
+function clip(value: string, max = 120): string {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
 
 export interface FeedbackActionState {
   errors?: Record<string, string>;
@@ -72,12 +79,8 @@ export async function generateFeedbackLinks(
   }
 
   const created = Number((data as any)?.[0]?.created_count ?? 0);
-  await supabase.rpc("log_event" as never, {
-    p_action: "create",
-    p_entity_type: "participant_feedback",
-    p_entity_id: scheduleId,
-    p_summary: `Generated ${created} participant feedback link(s)`,
-  } as never);
+  // SF-16: links are already created (row-audited by trg_participant_feedback_audit); a failed event is surfaced.
+  const audit = await recordCrmAudit({ action: "create", entityType: "participant_feedback", entityId: parsed.data.schedule_id, summary: `Generated ${created} participant feedback link(s)`, metadata: { created } });
 
   revalidatePath(`/admin/feedback/${scheduleId}`);
   revalidatePath(`/admin/schedules/${scheduleId}`);
@@ -85,7 +88,7 @@ export async function generateFeedbackLinks(
   const message = created > 0
     ? `${created} feedback link${created === 1 ? "" : "s"} generated successfully.`
     : "All eligible participants already have a feedback link.";
-  return { ok: true, createdCount: created, message };
+  return { ok: true, createdCount: created, message: audit.ok ? message : `${message} ${AUDIT_EVENT_NOT_RECORDED}` };
 }
 
 /** Create a single opaque, revocable class-feedback entry link. The row is
@@ -187,16 +190,11 @@ export async function createIssue(_prev: FeedbackActionState, formData: FormData
     .single();
   if (error) return { message: "Could not create the issue." };
 
-  await supabase.rpc("log_event" as never, {
-    p_action: "create",
-    p_entity_type: "feedback_issues",
-    p_entity_id: (data as any)?.id,
-    p_summary: `Created feedback issue: ${parsed.data.title}`,
-  } as never);
+  const audit = await recordCrmAudit({ action: "create", entityType: "feedback_issues", entityId: (data as any)?.id ?? null, summary: `Created feedback issue: ${clip(parsed.data.title)}` });
 
   revalidatePath("/admin/feedback/issues");
   revalidatePath("/admin/feedback");
-  return { message: "Issue created." };
+  return { message: audit.ok ? "Issue created." : `Issue created. ${AUDIT_EVENT_NOT_RECORDED}` };
 }
 
 /** Update an issue's status. */
@@ -213,13 +211,9 @@ export async function updateIssueStatus(issueId: string, formData: FormData): Pr
   const { error } = await supabase.from("feedback_issues").update({ status } as never).eq("id", issueId);
   if (error) return;
 
-  await supabase.rpc("log_event" as never, {
-    p_action: "update",
-    p_entity_type: "feedback_issues",
-    p_entity_id: issueId,
-    p_summary: `Feedback issue transitioned from ${(current as any).status} to ${status}`,
-    p_metadata: { previous_status: (current as any).status, new_status: status },
-  } as never);
+  // No return channel (void form action): a failed event is logged without PII by the audit core; the row change
+  // itself is row-audited by trg_feedback_issues_audit.
+  await recordCrmAudit({ action: "update", entityType: "feedback_issues", entityId: issueId, summary: `Feedback issue transitioned from ${(current as any).status} to ${status}`, metadata: { previous_status: (current as any).status, new_status: status } });
 
   revalidatePath("/admin/feedback/issues");
 }
@@ -259,26 +253,16 @@ export async function createAction(_prev: FeedbackActionState, formData: FormDat
     .single();
   if (error) return { message: "Could not create the improvement action." };
 
-  await supabase.rpc("log_event" as never, {
-    p_action: "create",
-    p_entity_type: "feedback_improvement_actions",
-    p_entity_id: (data as any)?.id,
-    p_summary: `Created improvement action: ${parsed.data.title}`,
-  } as never);
-
+  const createdId = (data as any)?.id ?? null;
+  let auditOk = (await recordCrmAudit({ action: "create", entityType: "feedback_improvement_actions", entityId: createdId, summary: `Created improvement action: ${clip(parsed.data.title)}` })).ok;
   if (parsed.data.assigned_to) {
-    await supabase.rpc("log_event" as never, {
-      p_action: "assign",
-      p_entity_type: "feedback_improvement_actions",
-      p_entity_id: (data as any)?.id,
-      p_summary: "Assigned improvement action on creation",
-      p_metadata: { assigned_to: parsed.data.assigned_to },
-    } as never);
+    const assigned = await recordCrmAudit({ action: "assign", entityType: "feedback_improvement_actions", entityId: createdId, summary: "Assigned improvement action on creation", metadata: { assigned: true } });
+    auditOk = auditOk && assigned.ok;
   }
 
   revalidatePath("/admin/feedback/actions");
   revalidatePath("/admin/feedback");
-  return { message: "Improvement action created." };
+  return { message: auditOk ? "Improvement action created." : `Improvement action created. ${AUDIT_EVENT_NOT_RECORDED}` };
 }
 
 /** Transition an improvement action, enforcing the workflow in the app layer
@@ -320,16 +304,11 @@ export async function transitionAction(
   const { error } = await supabase.from("feedback_improvement_actions").update(patch as never).eq("id", parsed.data.action_id);
   if (error) return { message: error.message ?? "Could not update the improvement action." };
 
-  await supabase.rpc("log_event" as never, {
-    p_action: "update",
-    p_entity_type: "feedback_improvement_actions",
-    p_entity_id: parsed.data.action_id,
-    p_summary: `Improvement action transitioned to ${parsed.data.status}`,
-    p_metadata: { previous_status: (current as any).status, new_status: parsed.data.status },
-  } as never);
+  const audit = await recordCrmAudit({ action: "update", entityType: "feedback_improvement_actions", entityId: parsed.data.action_id, summary: `Improvement action transitioned to ${parsed.data.status}`, metadata: { previous_status: (current as any).status, new_status: parsed.data.status } });
 
   revalidatePath("/admin/feedback/actions");
-  return { message: `Action moved to ${parsed.data.status.replace(/_/g, " ")}.` };
+  const moved = `Action moved to ${parsed.data.status.replace(/_/g, " ")}.`;
+  return { message: audit.ok ? moved : `${moved} ${AUDIT_EVENT_NOT_RECORDED}` };
 }
 
 /** Assign an improvement action to a staff member. */
@@ -349,13 +328,8 @@ export async function assignAction(actionId: string, _prev: FeedbackActionState,
     .eq("id", parsed.data.action_id);
   if (error) return { message: "Could not assign the improvement action." };
 
-  await supabase.rpc("log_event" as never, {
-    p_action: "assign",
-    p_entity_type: "feedback_improvement_actions",
-    p_entity_id: parsed.data.action_id,
-    p_summary: parsed.data.assigned_to ? "Assigned improvement action" : "Cleared improvement action assignment",
-  } as never);
+  const audit = await recordCrmAudit({ action: "assign", entityType: "feedback_improvement_actions", entityId: parsed.data.action_id, summary: parsed.data.assigned_to ? "Assigned improvement action" : "Cleared improvement action assignment", metadata: { assigned: !!parsed.data.assigned_to } });
 
   revalidatePath("/admin/feedback/actions");
-  return {};
+  return audit.ok ? {} : { message: AUDIT_EVENT_NOT_RECORDED };
 }

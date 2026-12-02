@@ -29,11 +29,14 @@ process.env.TOYYIBPAY_CATEGORY_CODE = "synthcat";
 for (const k of Object.keys(process.env)) if (/^VERCEL|SUPABASE/.test(k)) delete process.env[k];
 
 type Plan = { status?: number; body?: string; throws?: Error };
-const net = { plan: { status: 200, body: "{}" } as Plan, urls: [] as string[] };
+// SF-FT02 B2-INV (D5): inactiveBill answers from net.plan, getBillTransactions from net.tx (default: none listed).
+const NO_TX: Plan = { status: 200, body: "No data found!" };
+const net = { plan: { status: 200, body: "{}" } as Plan, tx: NO_TX, urls: [] as string[] };
 globalThis.fetch = (async (input: string | URL) => {
   net.urls.push(String(input));
-  if (net.plan.throws) throw net.plan.throws;
-  return new Response(net.plan.body ?? "", { status: net.plan.status ?? 200 });
+  const p = String(input).endsWith("/getBillTransactions") ? net.tx : net.plan;
+  if (p.throws) throw p.throws;
+  return new Response(p.body ?? "", { status: p.status ?? 200 });
 }) as typeof fetch;
 
 const INVOICE = "44444444-4444-4444-8444-444444444444";
@@ -43,7 +46,7 @@ mock.module(url("node_modules/next/cache.js"), { namedExports: { revalidatePath:
 mock.module(url("node_modules/next/navigation.js"), { namedExports: { redirect: () => { throw new Error("unexpected redirect"); } } });
 mock.module(url("lib/auth/session.ts"), { namedExports: { requireRole: async () => ({ id: "admin" }), requireModuleAccess: async () => {}, requireModuleCapability: async () => ({ id: "admin" }) } });
 const client = {
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { opportunity_id: null, quotation_id: null }, error: null }) }) }) }),
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { status: "issued", amount_paid: "0.00", opportunity_id: null, quotation_id: null }, error: null }) }) }) }),
   rpc: async (name: string, args: unknown) => {
     flow.calls.push(name);
     if (name === "get_active_toyyibpay_attempt") return { data: { has_active_attempt: true, attempt_id: ATTEMPT, billcode: "synthcancel01" }, error: null };
@@ -60,10 +63,25 @@ test("cancel proceeds only after the documented success body (as live S1)", asyn
   flow.calls = []; flow.conflict = []; flow.supersedeFails = false; net.urls = []; net.plan = { status: 200, body: JSON.stringify({ status: "success", result: "Bill status changed to inactive" }) };
   await actions.cancelInvoiceAction(INVOICE, {}, form()).catch((e: Error) => { if (!/redirect/.test(e.message)) throw e; });
   assert.deepEqual(flow.calls, ["get_active_toyyibpay_attempt", "mark_toyyibpay_attempt_superseded", "cancel_invoice"]);
-  assert.deepEqual(net.urls, ["https://dev.toyyibpay.com/index.php/api/inactiveBill"]);
+  assert.deepEqual(net.urls, ["https://dev.toyyibpay.com/index.php/api/inactiveBill", "https://dev.toyyibpay.com/index.php/api/getBillTransactions"]);
+});
+// D5 (Website §61 S-2/§65): "Bill is inactive" now proceeds ONLY when ToyyibPay lists no successful/pending transaction.
+test("already inactive (as live S2) + no transactions listed -> cancels", async () => {
+  flow.calls = []; flow.conflict = []; flow.supersedeFails = false; net.urls = []; net.tx = NO_TX; net.plan = { status: 200, body: JSON.stringify({ status: "failed", result: "Bill is inactive" }) };
+  await actions.cancelInvoiceAction(INVOICE, {}, form()).catch((e: Error) => { if (!/redirect/.test(e.message)) throw e; });
+  assert.deepEqual(flow.calls, ["get_active_toyyibpay_attempt", "mark_toyyibpay_attempt_superseded", "cancel_invoice"]);
+});
+test("already inactive (as live S2) + a successful transaction listed -> NOT cancelled, reconciliation_required", async () => {
+  flow.calls = []; flow.conflict = []; flow.supersedeFails = false; net.urls = [];
+  net.plan = { status: 200, body: JSON.stringify({ status: "failed", result: "Bill is inactive" }) };
+  net.tx = { status: 200, body: JSON.stringify([{ billpaymentStatus: "1", billpaymentAmount: "1800.00", billpaymentInvoiceNo: "TP1", billCode: "synthcancel01" }]) };
+  const r = await actions.cancelInvoiceAction(INVOICE, {}, form());
+  assert.match(r.message ?? "", /NOT cancelled/);
+  assert.deepEqual(flow.calls, ["get_active_toyyibpay_attempt", "log_toyyibpay_conflict"]);
+  assert.equal((flow.conflict[0] as { p_conflict_type: string }).p_conflict_type, "reconciliation_required");
+  net.tx = NO_TX;
 });
 for (const [label, plan] of [
-  ["already inactive (as live S2)", { status: 200, body: JSON.stringify({ status: "failed", result: "Bill is inactive" }) }],
   ["pending transaction (mock)", { status: 200, body: JSON.stringify({ status: "failed", result: "Bill has pending transaction process" }) }],
   ["unknown body (mock)", { status: 200, body: JSON.stringify({ status: "ok" }) }],
   ["HTTP 500 (mock)", { status: 500, body: "" }],

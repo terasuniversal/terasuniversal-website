@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyCallbackHash, getBillTransactions, parseToyyibpayTransactionDate } from "../../../../../lib/payments/toyyibpay";
+import { amountMatchesAttempt, selectVerifiedTransaction } from "../../../../../lib/payments/toyyibpay-transaction-select";
 import { createSupabaseServiceClient } from "../../../../../lib/supabase/server";
 import { blockedCallbackBody, isPreviewIsolationError } from "../../../../../lib/preview-isolation";
 
@@ -70,7 +71,8 @@ type SupabaseServiceClient = ReturnType<typeof createSupabaseServiceClient>;
 async function logCallbackEvent(
   supabase: SupabaseServiceClient,
   attemptId: string | null,
-  eventType: "invalid_hash" | "missing_fields" | "unknown_billcode_or_order_id" | "billcode_mismatch" | "verification_failed" | "no_matching_transaction",
+  eventType: "invalid_hash" | "missing_fields" | "unknown_billcode_or_order_id" | "billcode_mismatch" | "verification_failed" | "no_matching_transaction"
+    | "provider_unsuccessful" | "amount_mismatch" | "multiple_successful" | "refno_mismatch",
   detail: Record<string, unknown>
 ) {
   const { error } = await supabase.rpc("log_toyyibpay_callback_event", {
@@ -180,7 +182,7 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
   // callback at all, only ever derived server-side from this row.
   const { data: attempt, error: attemptLookupError } = await supabase
     .from("invoice_payments")
-    .select("id, invoice_id, provider_bill_code, status")
+    .select("id, invoice_id, provider_bill_code, status, amount")
     .eq("id", fields.orderId)
     .eq("payment_provider", "toyyibpay")
     .maybeSingle();
@@ -212,18 +214,33 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
     return genericResponse();
   }
 
-  const tx = transactions.find((t) => t.billCode === fields.billcode) ?? transactions[0];
-  if (!tx) {
+  // SF-18 (SF-FT02 W1 B2-INV): act on the one successful row, wherever it is; never on the first row by position.
+  if (transactions.length === 0) {
     await logCallbackEvent(supabase, attempt.id, "no_matching_transaction", { billcode: fields.billcode });
     return genericResponse();
   }
-
-  if (tx.providerStatus === "successful") {
-    if (!tx.providerTransactionId || !tx.amount) {
+  const selection = selectVerifiedTransaction(transactions, fields.billcode, fields.refno);
+  if (selection.kind === "reconciliation_required") {
+    if (selection.reason === "multiple_successful") {
+      await logCallbackEvent(supabase, attempt.id, "multiple_successful", { billcode: fields.billcode, reason: "reconciliation_required" });
+    } else {
       await logCallbackEvent(supabase, attempt.id, "verification_failed", {
         billcode: fields.billcode,
         reason: "successful status but missing transaction id or amount",
       });
+    }
+    return genericResponse();
+  }
+
+  if (selection.kind === "successful") {
+    const tx = selection.tx;
+    if (selection.refnoMismatch) {
+      await logCallbackEvent(supabase, attempt.id, "refno_mismatch", { billcode: fields.billcode });
+    }
+    // The provider-confirmed amount must equal this attempt's amount to the sen; otherwise nothing is finalized and the
+    // attempt is listed for reconciliation (money may have been received).
+    if (!amountMatchesAttempt(tx.amount, attempt.amount)) {
+      await logCallbackEvent(supabase, attempt.id, "amount_mismatch", { billcode: fields.billcode, reason: "reconciliation_required" });
       return genericResponse();
     }
 
@@ -264,20 +281,10 @@ async function handleCallback(req: NextRequest): Promise<NextResponse> {
     return genericResponse();
   }
 
-  if (tx.providerStatus === "unsuccessful") {
-    const { error: markFailedError } = await supabase.rpc("mark_toyyibpay_attempt_failed_from_callback", {
-      p_attempt_id: attempt.id,
-      p_billcode: fields.billcode,
-      p_callback_received_at: callbackReceivedAt,
-      p_reason: fields.reason ?? "provider reported unsuccessful",
-    });
-    if (markFailedError) {
-      console.error("[toyyibpay-callback] mark_toyyibpay_attempt_failed_from_callback failed", { attemptId: attempt.id, message: markFailedError.message });
-      await logCallbackEvent(supabase, attempt.id, "verification_failed", {
-        billcode: fields.billcode,
-        reason: "mark_failed_rpc_error",
-      });
-    }
+  if (selection.kind === "unsuccessful") {
+    // S-1: an unsuccessful payment leaves the bill payable, so the attempt stays pending (a retry on the same bill must
+    // still finalize). Only a staff action that first inactivates the bill may close it. Logged, never marked failed.
+    await logCallbackEvent(supabase, attempt.id, "provider_unsuccessful", { billcode: fields.billcode, rows: selection.rows });
     return genericResponse();
   }
 

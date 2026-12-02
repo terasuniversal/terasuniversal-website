@@ -22,9 +22,9 @@ const M = [
   ["revert does not fail closed", A, "if (out.split(eol(now)).length !== 2) throw new Error(`INV-A1: expected edit not found exactly once in ${path}`);", "if (out.split(eol(now)).length < 2) continue;"],
   ["pin moved to main be7cfd29", A, "export const INV_A1_PIN = \"54a76ef1bfdff6dfd5949826da3e429cf1e776c5\";", "export const INV_A1_PIN = \"be7cfd29008d0664b0334ec38ceb9fc401521773\";"],
   ["foundation filter widened to app/admin", F, "const outsideA1 = outsideT1.filter((path) => !invA1Approved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE));", "const outsideA1 = outsideT1.filter((path) => !path.startsWith(\"app/admin/\"));"],
-  ["foundation assertion skips the A1 filter", F, "  assert.deepEqual(outsideA1, [], outsideA1.join(\", \"));\n", "  assert.deepEqual(outsideT1.filter((p) => !p.includes(\"x\")), outsideT1.filter((p) => !p.includes(\"x\")));\n"],
+  ["foundation assertion skips the A1 filter", F, "  const outsideSf = outsideA1.filter(", "  const outsideSf = outsideT1.filter("], // SF-FT02 W1 B1: anchor moved (the assertion now reads the SF-FT02 filter)
   ["new-files assertion also exempted", F, "!W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && ", "!W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && !invA1Approved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE) && "],
-  ["foundation filter dropped (import kept)", F, "  const outsideA1 = outsideT1.filter((path) => !invA1Approved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE)); /* INV-A1 exact path */\n  assert.deepEqual(outsideA1, [], outsideA1.join(\", \"));\n", "  assert.deepEqual(outsideT1, [], outsideT1.join(\", \"));\n"],
+  ["foundation filter dropped (import kept)", F, "  const outsideA1 = outsideT1.filter((path) => !invA1Approved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE)); /* INV-A1 exact path */\n  const outsideSf = outsideA1.filter(", "  const outsideSf = outsideT1.filter("], // SF-FT02 W1 B1: anchor moved
 ];
 // N-2 (Website review, GO-INVOICE-A1): the two ft1r1-foundation named edits sit on base lines 63 and 131 of 54a76ef1.
 // The same statements also occur on base lines 71 and 75 (fail-closed tests). Moving an edit to that wrong occurrence
@@ -32,13 +32,13 @@ const M = [
 {
   const T = "scripts/ft1r1-foundation.test.mts", t0 = readFileSync(T, "utf8").replace(/\r\n/g, "\n");
   const A1 = " // INV-A1: undo A1 first (fails closed)";
-  const at63 = "    const now = revertInvA1(p, read(p));" + A1 + "\n    assert.equal(revertFt1r1(p, now), atPin(p), `${p} LF`);";
+  const at63 = "    const now = revertInvA1(p, revertSfft02(p, read(p)));" + A1 + /* SF-FT02 W1 B1 anchor */ "\n    assert.equal(revertFt1r1(p, now), atPin(p), `${p} LF`);";
   const at71 = "    const now = read(p);\n    assert.throws(() => revertFt1r1(p, atPin(p)), /not found exactly once/, `${p} missing`);";
-  const at131 = "  const f = revertInvA1(W10UX_FOUNDATION, read(W10UX_FOUNDATION));" + A1 + "\n  assert.equal((f.match(/ft1r1AdminApproved/g) || []).length, 2, \"import + one filter\");";
+  const at131 = "  const f = revertInvA1(W10UX_FOUNDATION, revertSfft02(W10UX_FOUNDATION, read(W10UX_FOUNDATION)));" + A1 + /* SF-FT02 W1 B1 anchor */ "\n  assert.equal((f.match(/ft1r1AdminApproved/g) || []).length, 2, \"import + one filter\");";
   const at75 = "  const f = read(W10UX_FOUNDATION);\n  assert.throws(() => revertFt1r1(W10UX_FOUNDATION, f.replace(";
   const one = (t, a, b) => { if (t.split(a).length !== 2) throw new Error(`N-2 anchor not exactly once: ${a.slice(0, 60)}`); return t.replace(a, () => b); };
-  const moved71 = one(one(t0, at63, at63.replace("revertInvA1(p, read(p));" + A1, "read(p);")), at71, at71.replace("const now = read(p);", "const now = revertInvA1(p, read(p));" + A1));
-  const moved75 = one(one(t0, at131, at131.replace("revertInvA1(W10UX_FOUNDATION, read(W10UX_FOUNDATION));" + A1, "read(W10UX_FOUNDATION);")), at75, at75.replace("const f = read(W10UX_FOUNDATION);", "const f = revertInvA1(W10UX_FOUNDATION, read(W10UX_FOUNDATION));" + A1));
+  const moved71 = one(one(t0, at63, at63.replace("revertInvA1(p, revertSfft02(p, read(p)));" + A1, "read(p);")), at71, at71.replace("const now = read(p);", "const now = revertInvA1(p, revertSfft02(p, read(p)));" + A1));
+  const moved75 = one(one(t0, at131, at131.replace("revertInvA1(W10UX_FOUNDATION, revertSfft02(W10UX_FOUNDATION, read(W10UX_FOUNDATION)));" + A1, "read(W10UX_FOUNDATION);")), at75, at75.replace("const f = read(W10UX_FOUNDATION);", "const f = revertInvA1(W10UX_FOUNDATION, revertSfft02(W10UX_FOUNDATION, read(W10UX_FOUNDATION)));" + A1));
   M.push(["ft1r1 edit moved to the wrong occurrence (base line 71)", T, t0, moved71]);
   M.push(["ft1r1 edit moved to the wrong occurrence (base line 75)", T, t0, moved75]);
 }

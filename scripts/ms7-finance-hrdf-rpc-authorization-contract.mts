@@ -40,6 +40,13 @@ const RPCS: Record<string, { sig: string; params: string[]; modules: string[]; r
 // application call-site check accepts (and requires) these. G1 (20261129120000) adds the 8-argument record_manual_payment
 // with p_idempotency_key and revokes the 7-argument wrapper from authenticated, so every app call must send the key.
 const LATER_APP_PARAMS: Record<string, string[]> = { record_manual_payment: ["p_idempotency_key"] };
+// SF-FT02 W1 B2-INV (20261202110000) adds the 2-argument mark_toyyibpay_attempt_superseded(uuid, text) and keeps the
+// 1-argument wrapper (manual_payment_recorded), so p_reason is allowed but not required; when sent, it must be one of
+// the two app-facing reasons (the third, manual_payment_recorded, is only reachable through the 1-argument wrapper).
+const OPTIONAL_LATER_APP_PARAMS: Record<string, string[]> = { mark_toyyibpay_attempt_superseded: ["p_reason"] };
+// SF-FT02 W1 B2-INV amendment (20261202120000): + manual_payment_open_link_acknowledged (manual payment while ToyyibPay lists an
+// unfinished transaction; explicit staff acknowledgement).
+const SUPERSEDE_APP_REASONS = ["invoice_cancellation_bill_inactivated", "invoice_cancelled_bill_inactive", "manual_payment_open_link_acknowledged"];
 
 // ---- 1. Exact file ------------------------------------------------------------------------------------------------
 check("migration is byte-identical to the Production-applied file (sha256 cf9c991f)", () => {
@@ -136,14 +143,20 @@ for (const f of files) {
       check(`${rel}: ${fn} call uses only wrapper parameter names and supplies every required one`, () => {
         const keys = [...m[1].matchAll(/\b(p_[a-z_]+)\s*:/g)].map((k) => k[1]);
         const later = LATER_APP_PARAMS[fn] ?? [];
-        for (const k of keys) assert.ok(RPCS[fn].params.includes(k) || later.includes(k), `unknown parameter ${k}`);
+        const optional = OPTIONAL_LATER_APP_PARAMS[fn] ?? [];
+        for (const k of keys) assert.ok(RPCS[fn].params.includes(k) || later.includes(k) || optional.includes(k), `unknown parameter ${k}`);
+        if (keys.includes("p_reason")) {
+          const reason = /\bp_reason\s*:\s*"([a-z_]+)"/.exec(m[1])?.[1];
+          assert.ok(reason !== undefined && SUPERSEDE_APP_REASONS.includes(reason), `p_reason must be a literal app-facing reason (got ${reason ?? "a non-literal"})`);
+        }
         const required = [...RPCS[fn].params.filter((p) => !(fn === "transition_hrdf_claim" && p === "p_payload")), ...later];
         for (const p of required) assert.ok(keys.includes(p), `missing ${p}`);
       });
       check(`${rel}: ${fn} caller holds the same edit guards as the wrapper`, () => {
         const at = m.index ?? 0;
         const body = t.slice(t.lastIndexOf("\nexport ", at), at);
-        const guards = new Set([...body.matchAll(/requireModule(?:Access|Capability)\("([a-z_]+)", "edit"\)/g)].map((g) => g[1]));
+        // "admin" is at or above "edit" in has_module_access_level, so an admin guard also holds the edit guard (B2-INV).
+        const guards = new Set([...body.matchAll(/requireModule(?:Access|Capability)\("([a-z_]+)", "(?:edit|admin)"\)/g)].map((g) => g[1]));
         for (const mod of RPCS[fn].modules) assert.ok(guards.has(mod), `missing requireModuleAccess/requireModuleCapability("${mod}", "edit")`);
       });
     }
@@ -157,8 +170,11 @@ for (const f of files) {
   });
 }
 // 10 M-S7 call sites + 4 from the F-PAY-1 cancel orchestration in cancelInvoiceAction
-// (get_active_toyyibpay_attempt, mark_toyyibpay_attempt_superseded, log_toyyibpay_conflict x2).
-check("all fourteen known application call sites were found", () => assert.equal(callSites, 14));
+// (get_active_toyyibpay_attempt, mark_toyyibpay_attempt_superseded, log_toyyibpay_conflict x2)
+// + 2 from the SF-FT02 W1 B2-INV closeStalePaymentLinkAction (log_toyyibpay_conflict, mark_toyyibpay_attempt_superseded)
+// + 2 from the B2-INV amendment: the acknowledged mark_toyyibpay_attempt_superseded in recordManualPaymentAction and the
+//   log_toyyibpay_conflict in attestCloseToyyibpayAttemptAction (Super Admin, also invoices edit).
+check("all eighteen known application call sites were found", () => assert.equal(callSites, 18));
 
 console.log(failures ? `${failures} check(s) FAILED, ${passed} passed.` : `${passed} check(s) passed.`);
 process.exit(failures ? 1 : 0);

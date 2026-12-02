@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { requireModuleCapability } from "../../../../lib/auth/session";
 import { assessorSchema, fieldErrors } from "../../../../lib/validation/schemas";
+import { recordCrmAudit } from "../../../../lib/audit/crm";
 
 export type AssessorFormState = { errors?: Record<string, string>; message?: string };
 
@@ -49,6 +50,11 @@ function mapErr(error: { code?: string; message: string }): AssessorFormState {
   return { message: error.message };
 }
 
+/** Audit summaries are bounded (300); free-text names are clipped so a long name never voids the audit event. */
+function clip(value: string, max = 120): string {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
+
 async function guard() {
   // T1: Admin, or an Editor with Custom access + Assessors Edit (Training Ops Staff).
   // Mirrors the RLS write policies (app.can_manage_assessors = app.can_module('assessors', 'edit')).
@@ -56,7 +62,7 @@ async function guard() {
 }
 
 export async function createAssessor(_prev: AssessorFormState, formData: FormData): Promise<AssessorFormState> {
-  const profile = await guard();
+  await guard();
   const parsed = assessorSchema.safeParse(readForm(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
@@ -68,20 +74,16 @@ export async function createAssessor(_prev: AssessorFormState, formData: FormDat
     .single();
   if (error) return mapErr(error);
 
-  await supabase.rpc("log_event", {
-    p_action: "assessor_created",
-    p_entity_type: "assessors",
-    p_entity_id: created.id,
-    p_summary: `Assessor ${created.full_name} created`,
-    p_metadata: { assessor_id: created.id, full_name: created.full_name, actor_id: profile.id },
-  });
+  // SF-16: the row is already saved (and row-audited by trg_assessors_audit); the event is written with the verified
+  // session actor. A failed event is logged without PII by the audit core and does not undo the saved row.
+  await recordCrmAudit({ action: "assessor_created", entityType: "assessors", entityId: created.id, summary: `Assessor ${clip(created.full_name)} created`, metadata: { is_active: true } });
 
   revalidatePath("/admin/assessors");
   redirect("/admin/assessors");
 }
 
 export async function updateAssessor(id: string, _prev: AssessorFormState, formData: FormData): Promise<AssessorFormState> {
-  const profile = await guard();
+  await guard();
   const parsed = assessorSchema.safeParse(readForm(formData));
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
@@ -94,16 +96,10 @@ export async function updateAssessor(id: string, _prev: AssessorFormState, formD
 
   const wasActive = !!current.is_active;
   const nowActive = parsed.data.status === "active";
-  let action = "assessor_updated";
+  let action: "assessor_updated" | "assessor_activated" | "assessor_deactivated" = "assessor_updated";
   if (wasActive !== nowActive) action = nowActive ? "assessor_activated" : "assessor_deactivated";
 
-  await supabase.rpc("log_event", {
-    p_action: action,
-    p_entity_type: "assessors",
-    p_entity_id: id,
-    p_summary: `Assessor ${current.full_name} ${action.replace("assessor_", "")}`,
-    p_metadata: { assessor_id: id, full_name: current.full_name, is_active: nowActive, actor_id: profile.id },
-  });
+  await recordCrmAudit({ action, entityType: "assessors", entityId: id, summary: `Assessor ${clip(current.full_name)} ${action.replace("assessor_", "")}`, metadata: { is_active: nowActive } });
 
   revalidatePath("/admin/assessors");
   revalidatePath(`/admin/assessors/${id}`);
@@ -114,7 +110,7 @@ export async function updateAssessor(id: string, _prev: AssessorFormState, formD
  *  approved replacement for hard delete; a deactivated assessor keeps its
  *  historical schedule assignments. */
 export async function setAssessorActive(id: string, active: boolean) {
-  const profile = await guard();
+  await guard();
   const supabase = await createSupabaseServerClient();
   const { data: row } = await supabase.from("assessors").select("id, full_name, is_active").eq("id", id).single();
   if (!row || !!row.is_active === active) return;
@@ -123,13 +119,7 @@ export async function setAssessorActive(id: string, active: boolean) {
   if (error) return;
 
   const action = active ? "assessor_activated" : "assessor_deactivated";
-  await supabase.rpc("log_event", {
-    p_action: action,
-    p_entity_type: "assessors",
-    p_entity_id: id,
-    p_summary: `Assessor ${row.full_name} ${action.replace("assessor_", "")}`,
-    p_metadata: { assessor_id: id, full_name: row.full_name, is_active: active, actor_id: profile.id },
-  });
+  await recordCrmAudit({ action, entityType: "assessors", entityId: id, summary: `Assessor ${clip(row.full_name)} ${action.replace("assessor_", "")}`, metadata: { is_active: active } });
 
   revalidatePath("/admin/assessors");
   revalidatePath(`/admin/assessors/${id}`);

@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { revertPublicFirst, PF_CHANGED, PF_ADDED, PF_WITHHELD } from "./public-first-approved.mts";
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
 import { revertToyyibpayInactiveBill, revertToyyibpayInactiveBillInBase } from "./toyyibpay-inactivebill-approved.mts";
+import { revertSfft02B2inv, revertSfft02B2invInBase } from "./sfft02-b2inv-approved.mts"; // SF-FT02 W1 B2-INV: NE-B2-1 / NE-B2-2, content-gated
 import { revertW6a2 } from "./w6a2-approved.mts";
 import { revertW9g1 } from "./w9g1-approved.mts";
 import { revertW9g3 } from "./w9g3-approved.mts";
@@ -161,7 +162,7 @@ check("untouched: legal drafts and their markers, eBook gate, articles, certific
     const base = execFileSync("git", ["show", `${CONTRACT_BASE}:${path}`], { cwd: rootPath, encoding: "utf8", maxBuffer: 1 << 26 }).replace(/\r\n/g, "\n");
     // CRM F-PAY-1 NE-1 (owner-approved): only the Inactive Bill classifier edit is undone, on both sides, before comparing.
     if (path === "lib/payments/toyyibpay.ts") assert.equal(revertToyyibpayInactiveBill(path, current), revertToyyibpayInactiveBillInBase(path, base), `${path} must equal the release base`);
-    else assert.equal(current, base, `${path} must equal the release base`);
+    else assert.equal(revertSfft02B2inv(path, current), revertSfft02B2invInBase(path, base), `${path} must equal the release base`); /* SF-FT02 W1 B2-INV: NE-B2-1 / NE-B2-2 undone on both sides; identity elsewhere */
   }
   assert.equal(existsSync(new URL("lib/payments/toyyibpay-decision.ts", root)), false, "R2 decision module is not part of this release");
   assert.match(text("app/insights/[slug]/page.js"), /robots: \{ index: false, follow: true \}/, "articles stay noindex");
