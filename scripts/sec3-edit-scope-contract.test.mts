@@ -61,6 +61,7 @@ const UNLISTED = new Set([
   "sales/opportunities/actions.ts#searchCompaniesForLink", // read-only search, needs View only
   "invoices/actions.ts#checkManualPaymentAttemptAction", // read-only status check after an unconfirmed payment
   "invoices/toyyibpayActions.ts#refreshToyyibpayStatusAction", // covered by the ToyyibPay entry
+  "invoices/actions.ts#closeStalePaymentLinkAction", // SF-FT02 B2-INV: Invoices ADMIN only (S-A), not an Edit item; guard checked by sfft02-b2inv.test
 ]);
 
 function runAll(src: Sources, table: Table): string[] {

@@ -9,7 +9,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { revertSfft02, revertSfft02Foundation, SFFT02_CHANGED, SFFT02_ENTRIES, SFFT02_PIN, sfft02AdminApproved, sfft02Baseline, sfft02ContentApproved, sfft02Entries, validateSfft02Entries } from "./sfft02-approved.mts";
+import { revertSfft02, revertSfft02Foundation, SFFT02_CHANGED, SFFT02_ENTRIES, SFFT02_PIN, SFFT02_S6_ENTRIES, sfft02AdminApproved, sfft02Baseline, sfft02ContentApproved, sfft02Entries, sfft02S6Approved, sfft02S6ContentApproved, validateSfft02Entries, validateSfft02S6Entries } from "./sfft02-approved.mts";
+import { revertSfft02B2inv, revertSfft02B2invInBase, SFFT02_B2INV_CHANGED } from "./sfft02-b2inv-approved.mts";
 import { INV_A1_PATH, INV_A1_PIN, invA1Approved, revertInvA1Foundation } from "./inv-a1-approved.mts";
 import { FT1R1_PIN } from "./ft1r1-approved.mts";
 import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
@@ -26,10 +27,14 @@ test("SF-FT02: the pinned baseline is one full commit and fails closed otherwise
   for (const bad of ["HEAD", SFFT02_PIN.slice(0, 8), "0".repeat(40), SFFT02_PIN.replace(/.$/, "0"), "", SFFT02_PIN.toUpperCase()]) assert.equal(sfft02Baseline(root, bad), null, bad);
 });
 
-test("SF-FT02: exactly the 9 W1 B1 admin paths, status M, base blob = file at the pin", () => {
+test("SF-FT02: exactly the 9 W1 B1 + 5 W1 B2-INV paths, status M, base blob = file at the pin", () => {
   const m = sfft02Entries();
   assert.ok(m, "entries well formed");
-  assert.equal(m!.size, 9);
+  assert.equal(m!.size, 14);
+  assert.deepEqual(SFFT02_ENTRIES.filter((e) => e.bundle === "B2-INV").map((e) => e.path), [
+    "app/admin/(protected)/invoices/toyyibpayActions.ts", "app/admin/(protected)/invoices/actions.ts",
+    "app/admin/(protected)/invoices/[id]/page.tsx", "app/admin/(protected)/invoices/[id]/InvoiceActionsPanel.tsx",
+    "app/api/payments/toyyibpay/callback/route.ts"]);
   assert.deepEqual(B1, [
     "app/admin/(protected)/assessors/actions.ts", "app/admin/(protected)/automation/actions.ts",
     "app/admin/(protected)/certificates/download-zip/route.ts", "app/admin/(protected)/certificates/export/route.ts",
@@ -58,7 +63,7 @@ test("SF-FT02: a malformed entry table is refused as a whole (fail closed)", () 
 });
 
 test("SF-FT02: approved content is exempt; one changed byte, a missing file, a wrong base or a wrong pin is not", () => {
-  for (const p of B1) {
+  for (const p of SFFT02_ENTRIES.map((e) => e.path)) { // B1 and B2-INV admin entries
     const text = read(p);
     assert.equal(sfft02AdminApproved(root, p, SFFT02_PIN), true, `${p} approved at the pin`);
     assert.equal(sfft02ContentApproved(root, p, SFFT02_PIN, text.replace(/\n/g, "\r\n")), true, `${p} CRLF normalised`);
@@ -78,7 +83,9 @@ test("SF-FT02: approved content is exempt; one changed byte, a missing file, a w
 test("SF-FT02: exact paths only; no wildcard, directory, prefix, alias, sibling or other bundle's path", () => {
   for (const p of ["app/admin/(protected)/sales/leads/export/route.ts/", "./app/admin/(protected)/sales/leads/export/route.ts", "app/admin/(protected)/sales/leads/export",
     "app/admin/(protected)/sales/*/export/route.ts", "app/admin/(protected)/sales/**", "app/admin/(protected)", "app/admin/(protected)/Sales/leads/export/route.ts",
-    "app/admin/(protected)/sales/leads/export/route.ts.bak", "app/admin/(protected)/sales/leads/page.tsx", "app/admin/(protected)/invoices/actions.ts",
+    "app/admin/(protected)/sales/leads/export/route.ts.bak", "app/admin/(protected)/sales/leads/page.tsx", "app/admin/(protected)/invoices/page.tsx",
+    "app/api/payments/toyyibpay/registration-callback/route.ts", "app/api/registration/payment/route.ts", "app/api/payments/toyyibpay/callback/route.ts/",
+    "app/api/payments/toyyibpay/callback", "lib/payments/toyyibpay.ts",
     "app/admin/(protected)/trainers/export/route.ts", INV_A1_PATH, "lib/audit/crm.ts", "lib/audit/server.ts", "app\\admin\\(protected)\\sales\\leads\\export\\route.ts"]) {
     assert.equal(sfft02AdminApproved(root, p, SFFT02_PIN), false, p);
   }
@@ -86,8 +93,10 @@ test("SF-FT02: exact paths only; no wildcard, directory, prefix, alias, sibling 
 });
 
 test("SF-FT02 named edits: reverting restores every changed script at the pin exactly (LF and CRLF)", () => {
-  assert.deepEqual(SFFT02_CHANGED, ["scripts/certificate-render-assets-contract.mjs", "scripts/ft1r1-approved.mts", "scripts/ft1r1-foundation.test.mts", "scripts/inv-a1-foundation.test.mts",
-    "scripts/inv-a1-mutations.mjs", "scripts/public-design-foundation-contract.mts", "scripts/sales-csv-export-safety-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"]);
+  assert.deepEqual(SFFT02_CHANGED, ["scripts/certificate-render-assets-contract.mjs", "scripts/f1-s6.test.mts", "scripts/ft1r1-approved.mts", "scripts/ft1r1-foundation.test.mts",
+    "scripts/inv-a1-foundation.test.mts", "scripts/inv-a1-mutations.mjs", "scripts/public-design-foundation-contract.mts", "scripts/public-first-launch-contract.mts",
+    "scripts/public-registration-kill-switch.test.mts", "scripts/s6-content-contract.mts", "scripts/sales-csv-export-safety-contract.mts", "scripts/w9g3-ebook-contract.mts",
+    "scripts/w9lp-lc.test.mts"]);
   for (const p of SFFT02_CHANGED) {
     const now = read(p);
     assert.equal(revertSfft02(p, now), at(SFFT02_PIN, p), `${p} LF`);
@@ -139,4 +148,67 @@ test("SF-FT02: the real foundation contract exempts the B1 paths only while thei
     if (baseBlob === entry.base_blob) assert.equal(reported.includes(p), changed && !sfft02AdminApproved(root, p, base), `${p} @ ${base}`);
     else if (changed) assert.equal(reported.includes(p), true, `${p}: base ${base} holds a different original; never hidden`);
   }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// W1 B2-INV: s6 protected-area exception (D1) and the NE-B2-1 / NE-B2-2 payment-file edits (N-B2a)
+test("SF-FT02 s6: exactly the 5 B2-INV protected-area paths, each approved only with its exact status line and content", () => {
+  const m = validateSfft02S6Entries(SFFT02_S6_ENTRIES);
+  assert.ok(m, "s6 entries well formed");
+  assert.deepEqual([...m!.keys()], ["app/api/payments/toyyibpay/callback/route.ts", "lib/payments/toyyibpay-transaction-select.ts",
+    "supabase/migrations/20261202110000_invoice_payment_reconciliation.sql", "supabase/tests/crm_rbac/66_sfft02_b2inv.sql",
+    "supabase/tests/crm_rbac/30_checks.sql"]);
+  for (const e of SFFT02_S6_ENTRIES) {
+    const line = `${e.status === "A" ? "??" : " M"} ${e.path}`;
+    assert.equal(sfft02S6Approved(root, line, SFFT02_PIN), true, line);
+    assert.equal(sfft02S6Approved(root, `${e.status === "A" ? " M" : "??"} ${e.path}`, SFFT02_PIN), false, `${e.path} wrong status`);
+    assert.equal(sfft02S6Approved(root, line, SFFT02_PIN, "0".repeat(40)), false, `${e.path} missing pin`);
+    if (e.status === "M") assert.equal(sfft02S6Approved(root, line, "0".repeat(40)), false, `${e.path}: a contract base without the declared original is never exempt`);
+    const text = read(e.path);
+    assert.equal(sfft02S6ContentApproved(root, line, SFFT02_PIN, text.replace(/\n/g, "\r\n")), true, `${e.path} CRLF normalised`);
+    assert.equal(sfft02S6ContentApproved(root, line, SFFT02_PIN, text + " "), false, `${e.path} one byte appended`);
+    assert.equal(sfft02S6ContentApproved(root, line, SFFT02_PIN, null), false, `${e.path} missing`);
+  }
+  for (const line of [" M lib/payments/toyyibpay.ts", " M app/api/payments/toyyibpay/registration-callback/route.ts", " M app/api/registration/payment/route.ts",
+    "?? supabase/migrations/20261202110000_invoice_payment_reconciliation.sql.bak", "?? lib/payments/toyyibpay-decision.ts", "M  app/api/payments/toyyibpay/callback/route.ts", ""]) {
+    assert.equal(sfft02S6Approved(root, line, SFFT02_PIN), false, line);
+  }
+  const good = SFFT02_S6_ENTRIES[1];
+  for (const bad of [{ ...good, path: "lib/payments/../supabase/x.ts" }, { ...good, path: "app/api/registration/payment/route.ts" }, { ...good, status: "M" as const },
+    { ...good, base_blob: "0".repeat(40) }, { ...good, bundle: "B9" }, { ...good, path: "lib/payments/*.ts" }]) assert.equal(validateSfft02S6Entries([bad]), null, JSON.stringify(bad).slice(0, 80));
+  assert.equal(validateSfft02S6Entries([good, { ...good }]), null, "duplicate");
+  // D1: the foundation table admits the ONE exact callback path and no other app/api path
+  const cb = SFFT02_ENTRIES.find((e) => e.path === "app/api/payments/toyyibpay/callback/route.ts")!;
+  assert.ok(validateSfft02Entries([cb]), "exact callback path");
+  for (const p of ["app/api/payments/toyyibpay/registration-callback/route.ts", "app/api/registration/payment/route.ts", "app/api/payments/toyyibpay/callback/other.ts", "app/api/x.ts"]) {
+    assert.equal(validateSfft02Entries([{ ...cb, path: p }]), null, p);
+  }
+});
+
+test("NE-B2: exactly the two payment files; reverting restores them at the pin (LF and CRLF); fails closed", () => {
+  assert.deepEqual(SFFT02_B2INV_CHANGED, ["app/admin/(protected)/invoices/toyyibpayActions.ts", "app/api/payments/toyyibpay/callback/route.ts"]);
+  for (const p of SFFT02_B2INV_CHANGED) {
+    assert.equal(revertSfft02B2inv(p, read(p)), at(SFFT02_PIN, p), `${p} LF`);
+    assert.equal(revertSfft02B2inv(p, read(p).replace(/\n/g, "\r\n")), at(SFFT02_PIN, p).replace(/\n/g, "\r\n"), `${p} CRLF`);
+    assert.equal(revertSfft02B2invInBase(p, at(SFFT02_PIN, p)), at(SFFT02_PIN, p), `${p} an older base is left as it is`);
+    assert.equal(revertSfft02B2invInBase(p, read(p)), at(SFFT02_PIN, p), `${p} a base carrying the edits is reverted`);
+    assert.throws(() => revertSfft02B2inv(p, at(SFFT02_PIN, p)), /exactly once/, `${p} missing`);
+    assert.throws(() => revertSfft02B2inv(p, read(p) + read(p)), /exactly once/, `${p} doubled`);
+    assert.throws(() => revertSfft02B2inv(p, read(p) + at(SFFT02_PIN, p)), /pre-edit text is still present/, `${p} old text alongside the new`);
+    assert.throws(() => revertSfft02B2inv(p, read(p).replace("selectVerifiedTransaction(transactions", "selectVerifiedTransaction( transactions")), /exactly once/, `${p} altered`);
+  }
+  for (const p of ["lib/payments/toyyibpay.ts", "app/api/payments/toyyibpay/registration-callback/route.ts", "app/api/registration/payment/route.ts", "app/api/registration/status/route.ts"]) {
+    assert.equal(revertSfft02B2inv(p, read(p)), read(p), `${p} untouched (identity)`);
+    assert.equal(read(p), at(SFFT02_PIN, p), `${p} not modified by B2-INV`);
+  }
+});
+
+test("K8 / public-first keep K7 and the decision-module check; the only change is the two-sided NE-B2 revert", () => {
+  const k8 = read("scripts/public-registration-kill-switch.test.mts");
+  assert.ok(k8.includes("else assert.equal(revertSfft02B2inv(file, current), revertSfft02B2invInBase(file, atBase(file)), file);"));
+  assert.ok(k8.includes('assert.equal(existsSync(path.join(root, "lib/payments/toyyibpay-decision.ts")), false'));
+  assert.ok(k8.includes('scenario("K7"'));
+  const pf = read("scripts/public-first-launch-contract.mts");
+  assert.ok(pf.includes("else assert.equal(revertSfft02B2inv(path, current), revertSfft02B2invInBase(path, base), `${path} must equal the release base`);"));
+  assert.ok(pf.includes('assert.equal(existsSync(new URL("lib/payments/toyyibpay-decision.ts", root)), false'));
 });

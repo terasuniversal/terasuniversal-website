@@ -49,6 +49,10 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const canEditInvoices = await hasModuleAccess("invoices", "edit");
   // Same rule as app.can_module('invoices', 'edit'): admin, or an Editor with Custom Module Access, plus Invoices edit.
   const canManage = isCapabilityRoleEligible(profile) && canEditInvoices;
+  // SF-FT02 W1 B2-INV (S-A): Invoices Admin = app.can_module('invoices','admin') — admin role, or an Editor with Custom
+  // Module Access AND an explicit invoices=admin grant. Only used to show the stale-link action; the action and the
+  // database re-check it.
+  const canAdminInvoices = isCapabilityRoleEligible(profile) && (await hasModuleAccess("invoices", "admin"));
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
 
@@ -93,6 +97,13 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   // Server Action) refreshes this prop automatically once an action
   // completes -- no separate client-side sync logic needed.
   const latestToyyibpayAttempt = payments.find((p) => p.payment_provider === "toyyibpay") ?? null;
+
+  // SF-FT02 W1 B2-INV (I-4): a cancelled invoice never offers a payment link, and an attempt still open on it is shown
+  // for reconciliation. Provider events (amount mismatch, several successful payments, a callback the database refused
+  // to book) are recorded in audit_logs, which RLS keeps to audit readers (M-S5d), so this page does not read them.
+  // Read-only: nothing here records, refunds or changes a payment.
+  const invoiceCancelled = inv.status === "cancelled";
+  const staleOpenAttempt = invoiceCancelled ? payments.find((p) => p.payment_provider === "toyyibpay" && p.status === "pending") ?? null : null;
 
   return (
     <>
@@ -224,6 +235,18 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             </div>
           </Card>
 
+          {staleOpenAttempt && (
+            <Card title="Payments needing reconciliation">
+              <div className="ta-card-pad" style={{ display: "grid", gap: 8, fontSize: 13 }}>
+                <div className="ta-alert ta-alert-warning" role="status">
+                  A ToyyibPay payment link ({staleOpenAttempt.provider_bill_code ?? "unknown bill"}, {fmt(Number(staleOpenAttempt.amount))}) is still open in the CRM although
+                  this invoice is cancelled. Do not share it. An Invoices Admin can close it once ToyyibPay confirms it is inactive and unpaid.
+                </div>
+                <div style={{ color: "var(--ta-muted)", fontSize: 12 }}>Any provider payment event on this link is recorded in the Audit log. Never record a manual payment or refund for it from this page; reconcile with the Owner first.</div>
+              </div>
+            </Card>
+          )}
+
           <Card title="Payment History">
             {payments.length > 0 ? (
               <>
@@ -240,7 +263,10 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
                           {p.payment_provider === "toyyibpay" && p.status === "successful"
                             ? (p.provider_transaction_id ?? p.provider_bill_code ?? "—")
                             : (p.payment_reference ?? p.provider_bill_code ?? "—")}
-                          {p.payment_provider === "toyyibpay" && p.status === "pending" && p.payment_url && (
+                          {p.payment_provider === "toyyibpay" && p.status === "pending" && invoiceCancelled && (
+                            <div style={{ fontSize: 11, color: "var(--ta-muted)" }}>Payment link closed — invoice cancelled; reconciliation required</div>
+                          )}
+                          {p.payment_provider === "toyyibpay" && p.status === "pending" && p.payment_url && !invoiceCancelled && (
                             <>
                               {" "}
                               <a href={p.payment_url} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>
@@ -296,6 +322,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             balanceDue={Number(inv.balance_due)}
             amountPaid={Number(inv.amount_paid)}
             canManage={canManage}
+            canAdminInvoices={canAdminInvoices}
             toyyibpayEnabled={toyyibpayEnabled}
             toyyibpayIsSandbox={toyyibpayIsSandbox}
             latestToyyibpayAttempt={latestToyyibpayAttempt}

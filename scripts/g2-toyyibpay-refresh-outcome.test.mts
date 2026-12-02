@@ -31,7 +31,8 @@ const BILL = "synthbill01";
 const state = {
   calls: [] as string[],
   rpcArgs: {} as Record<string, unknown[]>,
-  attempt: { data: { id: ATTEMPT, invoice_id: INVOICE, status: "pending", provider_bill_code: BILL }, error: null } as Rpc,
+  attempt: { data: { id: ATTEMPT, invoice_id: INVOICE, status: "pending", provider_bill_code: BILL, amount: "1800.00" }, error: null } as Rpc,
+  log: { data: { logged: true }, error: null } as Rpc,
   transactions: async (): Promise<Tx[]> => [],
   finalize: { data: { outcome: "finalized" }, error: null } as Rpc,
   markFailed: { data: { outcome: "marked_failed" }, error: null } as Rpc,
@@ -45,7 +46,8 @@ const tx = (over: Partial<Tx> = {}): Tx => ({
 function reset() {
   state.calls = [];
   state.rpcArgs = {};
-  state.attempt = { data: { id: ATTEMPT, invoice_id: INVOICE, status: "pending", provider_bill_code: BILL }, error: null };
+  state.attempt = { data: { id: ATTEMPT, invoice_id: INVOICE, status: "pending", provider_bill_code: BILL, amount: "1800.00" }, error: null };
+  state.log = { data: { logged: true }, error: null };
   state.transactions = async () => [];
   state.finalize = { data: { outcome: "finalized" }, error: null };
   state.markFailed = { data: { outcome: "marked_failed" }, error: null };
@@ -65,7 +67,8 @@ mock.module(url("lib/payments/toyyibpay.ts"), {
   namedExports: {
     createBill: async () => { throw new Error("createBill must not be called"); },
     inactivateBill: async () => { throw new Error("inactivateBill must not be called"); },
-    ringgitStringToSen: () => 0,
+    // SF-FT02 B2-INV (D2): the shared selector compares amounts in sen, so the mock must convert faithfully (was () => 0).
+    ringgitStringToSen: (v: string) => { const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(v.trim()); if (!m) throw new Error(`bad amount ${v}`); return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")); },
     getBillTransactions: async (billcode: string) => { state.calls.push(`getBillTransactions:${billcode}`); return state.transactions(); },
     parseToyyibpayTransactionDate: () => null,
   },
@@ -76,6 +79,7 @@ const rpc = async (name: string, args: unknown) => {
   (state.rpcArgs[name] ??= []).push(args);
   if (name === "finalize_toyyibpay_payment_from_callback") return state.finalize;
   if (name === "mark_toyyibpay_attempt_failed_from_callback") return state.markFailed;
+  if (name === "log_toyyibpay_callback_event") return state.log;
   throw new Error(`unexpected rpc ${name}`);
 };
 mock.module(url("lib/supabase/server.ts"), {
@@ -232,11 +236,12 @@ test("finalize reconciliation_required -> warning with amount and admin escalati
 
 test("finalize amount_exceeds_balance -> warning, left pending", async () => {
   reset();
-  state.transactions = async () => [tx({ amount: "2000.00" })];
+  // D2: the provider amount equals the attempt amount; the balance itself dropped since the link was created.
+  state.transactions = async () => [tx()];
   state.finalize = { data: { outcome: "amount_exceeds_balance", attempt_id: ATTEMPT }, error: null };
   const r = await refresh();
   assert.equal(r.tone, "warning");
-  assert.match(r.message!, /RM 2,000\.00/);
+  assert.match(r.message!, /RM 1,800\.00/);
   assert.match(r.message!, /left pending/);
   assertNotSuccess(r);
 });
@@ -274,44 +279,77 @@ test("finalize other exception -> generic error, reload advice, no internals lea
   assertNotSuccess(r);
 });
 
-test("provider unsuccessful + marked_failed -> warning, link closed", async () => {
+// SF-FT02 W1 B2-INV S-1 (Website §60/§61/§65 D6): an unsuccessful payment leaves the bill payable, so the attempt is NO
+// LONGER marked failed by a refresh. It stays pending, the event is logged, and a later retry on the same bill settles.
+test("S-1: provider unsuccessful -> info, attempt stays pending, provider_unsuccessful logged, mark_failed NOT called", async () => {
   reset();
   state.transactions = async () => [tx({ providerStatus: "unsuccessful" })];
   const r = await refresh();
-  assert.equal(r.tone, "warning");
+  assert.equal(r.tone, "info");
   assert.match(r.message!, /unsuccessful/);
+  assert.match(r.message!, /still active/);
   assertNotSuccess(r);
-  assert.deepEqual(rpcCalls(), ["rpc:mark_toyyibpay_attempt_failed_from_callback"]);
-  const args = state.rpcArgs.mark_toyyibpay_attempt_failed_from_callback[0] as Record<string, unknown>;
-  assert.deepEqual(args, { p_attempt_id: ATTEMPT, p_billcode: BILL, p_callback_received_at: null, p_reason: "confirmed unsuccessful via admin-triggered status refresh" });
+  assert.deepEqual(rpcCalls(), ["rpc:log_toyyibpay_callback_event"]);
+  assert.deepEqual(state.rpcArgs.log_toyyibpay_callback_event[0], { p_attempt_id: ATTEMPT, p_event_type: "provider_unsuccessful", p_detail: { billcode: BILL, rows: 1, source: "admin_refresh" } });
+  assert.equal(state.rpcArgs.mark_toyyibpay_attempt_failed_from_callback, undefined, "never marked failed while the bill is payable");
 });
 
-test("mark_failed duplicate_ignored -> info", async () => {
+test("S-1: a log failure on an unsuccessful refresh still changes nothing and never claims success", async () => {
   reset();
-  state.transactions = async () => [tx({ providerStatus: "unsuccessful" })];
-  state.markFailed = { data: { outcome: "duplicate_ignored" }, error: null };
+  state.transactions = async () => [tx({ providerStatus: "unsuccessful" }), tx({ providerStatus: "unsuccessful", providerTransactionId: "TP-REF-2" })];
+  state.log = { data: null, error: { message: "boom" } };
   const r = await refresh();
   assert.equal(r.tone, "info");
   assertNotSuccess(r);
+  assert.equal(state.rpcArgs.mark_toyyibpay_attempt_failed_from_callback, undefined);
+  assert.equal(state.rpcArgs.finalize_toyyibpay_payment_from_callback, undefined);
 });
 
-test("mark_failed unknown outcome -> warning, fail closed", async () => {
+test("SF-18: failed then successful on the same bill -> finalizes on the SUCCESSFUL row (not the first row)", async () => {
   reset();
-  state.transactions = async () => [tx({ providerStatus: "unsuccessful" })];
-  state.markFailed = { data: {}, error: null };
+  state.transactions = async () => [tx({ providerStatus: "unsuccessful", providerTransactionId: "TP-FAIL-1" }), tx({ providerTransactionId: "TP-OK-2" })];
+  const r = await refresh();
+  assert.equal(r.tone, "success");
+  assert.equal((state.rpcArgs.finalize_toyyibpay_payment_from_callback[0] as Record<string, unknown>).p_provider_transaction_id, "TP-OK-2");
+  assert.equal(state.rpcArgs.mark_toyyibpay_attempt_failed_from_callback, undefined);
+});
+
+test("SF-18: two successful rows -> warning, nothing finalized (reconciliation)", async () => {
+  reset();
+  state.transactions = async () => [tx({ providerTransactionId: "TP-A" }), tx({ providerTransactionId: "TP-B" })];
   const r = await refresh();
   assert.equal(r.tone, "warning");
+  assert.match(r.message!, /more than one successful payment/);
   assertNotSuccess(r);
+  assert.deepEqual(rpcCalls(), []);
 });
 
-test("mark_failed exception -> error", async () => {
+test("SF-18: a row of another bill is never used", async () => {
   reset();
-  state.transactions = async () => [tx({ providerStatus: "unsuccessful" })];
-  state.markFailed = { data: null, error: { message: "attempt_not_found" } };
+  state.transactions = async () => [tx({ billCode: "otherbill99", providerTransactionId: "TP-OTHER" })];
   const r = await refresh();
-  assert.equal(r.tone, "error");
   assertNotSuccess(r);
+  assert.equal(state.rpcArgs.finalize_toyyibpay_payment_from_callback, undefined);
 });
+
+for (const [label, amount] of [["one sen more", "1800.01"], ["one sen less", "1799.99"], ["unparseable", "1.800,00"], ["missing", null]] as const) {
+  test(`D2: provider amount ${label} -> no finalize${amount === null ? "" : ", amount_mismatch logged"}`, async () => {
+    reset();
+    state.transactions = async () => [tx({ amount })];
+    const r = await refresh();
+    assert.equal(r.tone, "warning");
+    assertNotSuccess(r);
+    assert.equal(state.rpcArgs.finalize_toyyibpay_payment_from_callback, undefined);
+    if (amount !== null) assert.equal((state.rpcArgs.log_toyyibpay_callback_event[0] as Record<string, unknown>).p_event_type, "amount_mismatch");
+  });
+}
+for (const amount of ["1800", "1800.0", "1,800.00"]) {
+  test(`D2: provider amount "${amount}" equals RM 1800.00 to the sen -> finalizes`, async () => {
+    reset();
+    state.transactions = async () => [tx({ amount })];
+    assert.equal((await refresh()).tone, "success");
+  });
+}
 
 test("retry after an error is safe: second refresh re-reads state and repeats the same RPC call", async () => {
   reset();

@@ -34,10 +34,17 @@ export const SFFT02_ENTRIES: readonly Sfft02Entry[] = Object.freeze([
   { bundle: "B1", path: "app/admin/(protected)/reports/export/route.ts", base_blob: "ef6e17686c747a8d1b34ac40a8e944363ab5eb72", approved_blob: "8b0717ca0b5ff9538afb231814f036a3c6b79e06", approved_sha256: "2dc1df8204fd58d091b1777f93d917968d9f3567bf0b750522387012787b68a0" },
   { bundle: "B1", path: "app/admin/(protected)/sales/leads/export/route.ts", base_blob: "b32f1d5f88c810d6d1e1632ec7df283145e80860", approved_blob: "a81af7f2c667884cb3eab4a35ceeec213e019edf", approved_sha256: "db226e26a5a55edf0fd1f650ba2b88b5032bc9c34132996de9f80cf0e5bd8dd6" },
   { bundle: "B1", path: "app/admin/(protected)/sales/reports/export/route.ts", base_blob: "5040b58d56000dca8ba4333ab18c0b10c62ccc00", approved_blob: "bb1d32f978fcb7628bf62a57bdcce15652153e34", approved_sha256: "0dd704067634d15c186dcdaf9bdbb1063fe2a498ce460623fbd6dd01a13fcb0a" },
+  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/toyyibpayActions.ts", base_blob: "c3447ecd8930fdbf3447db66b7fababb80b8540b", approved_blob: "8fc3e3566608f79407236a448dec208318adbfe7", approved_sha256: "e5ed65a1455ed1cf3a9fafd741cc9760ff701452e9027a5ba602470f156d42e1" },
+  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/actions.ts", base_blob: "65a6eca3c352be9fd37e656faba26f95bdbc0edb", approved_blob: "dffe9ec6b596219edd9d36799062ed13059219ae", approved_sha256: "63602b4a3a74840d6aed34ec9e6c400c9e09f199adc39412c526b0c710149e8f" },
+  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/[id]/page.tsx", base_blob: "6118d496fe3b3c11db86497f72803f6b43fae2ad", approved_blob: "c3c77c8c14ee45cffa23e02650a3a4080661c36b", approved_sha256: "4c5a07f77fcdf759547816137a0331e128726d73384dbdaa1f38e364086c8b47" },
+  { bundle: "B2-INV", path: "app/admin/(protected)/invoices/[id]/InvoiceActionsPanel.tsx", base_blob: "2def82f609438a2475de2f4275c1f2d492b4621e", approved_blob: "72b679bce52424e5d7734fef02e3082bd2eb1ae2", approved_sha256: "c329070b1f69b9c93f6aa499967fa1fb32618bab1f059386c3655ee4072b1160" },
+  { bundle: "B2-INV", path: "app/api/payments/toyyibpay/callback/route.ts", base_blob: "bac54689e66e65936539e90523a63056d179d8c5", approved_blob: "6ce153448b8e25832c6d4aa290e63f1c53d9ec8a", approved_sha256: "cac145fc38f2cf8ceb766579b92870570531a2ab3c782623bafbeb7628b6b6da" },
 ]);
 const HEX40 = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const PREFIX = "app/admin/(protected)/";
+// D1 (Website §65): the ONE exact app/api path an entry may name; no other app/api path, no prefix.
+const EXACT_API_PATH = "app/api/payments/toyyibpay/callback/route.ts";
 
 const lf = (s: string) => s.replace(/\r\n/g, "\n");
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -60,7 +67,7 @@ export function sfft02Baseline(root: URL, pin: string = SFFT02_PIN): string | nu
 export function validateSfft02Entries(list: readonly Sfft02Entry[]): Map<string, Sfft02Entry> | null {
   const out = new Map<string, Sfft02Entry>();
   for (const e of list) {
-    const ok = typeof e.path === "string" && e.path.startsWith(PREFIX) && !/[*?\\]|\.\.|\/\/|\/$|^\.\//.test(e.path)
+    const ok = typeof e.path === "string" && (e.path.startsWith(PREFIX) || e.path === EXACT_API_PATH) && !/[*?\\]|\.\.|\/\/|\/$|^\.\//.test(e.path)
       && /^(B1|B2-INV|B3|B4|B5|B6|B7)$/.test(e.bundle) && HEX40.test(e.base_blob) && HEX40.test(e.approved_blob)
       && HEX64.test(e.approved_sha256) && e.base_blob !== e.approved_blob && !out.has(e.path);
     if (!ok) return null;
@@ -68,6 +75,60 @@ export function validateSfft02Entries(list: readonly Sfft02Entry[]): Map<string,
   }
   return out;
 }
+/**
+ * D1 (Website §65): s6-content-contract protected areas (app/api, lib/payments, supabase, ...). Same rule shape as
+ * ft1r1S6Approved: a git-status line " M <path>" needs the declared base blob at the pin AND at the contract base; a line
+ * "?? <path>" is a new file that must be absent at both; in every case the content must hash (LF) to the approved
+ * SHA-256 and blob. Exact paths only; anything else fails closed (the line stays rejected).
+ */
+export type Sfft02S6Entry = { bundle: string; path: string; status: "A" | "M"; base_blob: string | null; approved_blob: string; approved_sha256: string };
+export const SFFT02_S6_ENTRIES: readonly Sfft02S6Entry[] = Object.freeze([
+  { bundle: "B2-INV", path: "app/api/payments/toyyibpay/callback/route.ts", status: "M", base_blob: "bac54689e66e65936539e90523a63056d179d8c5", approved_blob: "6ce153448b8e25832c6d4aa290e63f1c53d9ec8a", approved_sha256: "cac145fc38f2cf8ceb766579b92870570531a2ab3c782623bafbeb7628b6b6da" },
+  { bundle: "B2-INV", path: "lib/payments/toyyibpay-transaction-select.ts", status: "A", base_blob: null, approved_blob: "c80232da3724f27351dcd24b30522922608c6dea", approved_sha256: "95a0f8c24e262fe6ee9efdcef9ae4f97a364b8f4a82a6bbc2deb31660ad899ab" },
+  { bundle: "B2-INV", path: "supabase/migrations/20261202110000_invoice_payment_reconciliation.sql", status: "A", base_blob: null, approved_blob: "22b843a83010afe6a35fe7e2d177603de023eb38", approved_sha256: "bbc18347fd6888acb654ecf9e9d2bac36eb23991a2041d2558708e24fb463646" },
+  { bundle: "B2-INV", path: "supabase/tests/crm_rbac/66_sfft02_b2inv.sql", status: "A", base_blob: null, approved_blob: "647a4c5ff37bdf7474ba79627b7454fe3e29761d", approved_sha256: "af820b3a7053b072fded7163beb40dc7251991b9ec13a19b6e4eae27a202c063" },
+  { bundle: "B2-INV", path: "supabase/tests/crm_rbac/30_checks.sql", status: "M", base_blob: "46b065486f7ae3a020dcf629286312df35525556", approved_blob: "92a7bdcde6da298b5e80ca2382a1d4d8fecd0920", approved_sha256: "d041833d4f6ce15898f5d9492217bfcd6babafebd2507c5bbe870d3a5e133591" },
+]);
+const S6_AREA = /^(app\/api\/payments\/toyyibpay\/callback\/route\.ts|lib\/payments\/[A-Za-z0-9_.-]+\.ts|supabase\/(migrations|tests\/crm_rbac)\/[A-Za-z0-9_.-]+)$/;
+
+/** An s6 entry table must be well formed (exact paths in the allowed areas, unique, consistent status/base); else null. */
+export function validateSfft02S6Entries(list: readonly Sfft02S6Entry[]): Map<string, Sfft02S6Entry> | null {
+  const out = new Map<string, Sfft02S6Entry>();
+  for (const e of list) {
+    const ok = typeof e.path === "string" && S6_AREA.test(e.path) && /^(B1|B2-INV|B3|B4|B5|B6|B7)$/.test(e.bundle)
+      && (e.status === "A" ? e.base_blob === null : e.status === "M" && HEX40.test(e.base_blob ?? "") && e.base_blob !== e.approved_blob)
+      && HEX40.test(e.approved_blob) && HEX64.test(e.approved_sha256) && !out.has(e.path);
+    if (!ok) return null;
+    out.set(e.path, e);
+  }
+  return out;
+}
+
+/** The s6 exception rule for given content; sfft02S6Approved() supplies the file on disk. Every failure is false. */
+export function sfft02S6ContentApproved(root: URL, line: string, base: string, content: string | null, pin: string = SFFT02_PIN): boolean {
+  try {
+    if (content === null) return false;
+    const m = /^( M|\?\?) (.+)$/.exec(line);
+    if (!m) return false;
+    const e = validateSfft02S6Entries(SFFT02_S6_ENTRIES)?.get(m[2]);
+    if (!e || e.path !== m[2]) return false;
+    if ((e.status === "A" ? "??" : " M") !== m[1]) return false;
+    if (sfft02Baseline(root, pin) === null) return false;
+    if (blobAt(root, pin, e.path) !== e.base_blob || blobAt(root, base, e.path) !== e.base_blob) return false;
+    const text = lf(content);
+    return sha256(text) === e.approved_sha256 && gitBlob(text) === e.approved_blob;
+  } catch { return false; }
+}
+
+/** True only for an approved s6 status line whose file is exactly the approved bundle content. Every failure is false. */
+export function sfft02S6Approved(root: URL, line: string, base: string, pin: string = SFFT02_PIN): boolean {
+  try {
+    const path = line.slice(3);
+    const file = join(fileURLToPath(root), path);
+    return sfft02S6ContentApproved(root, line, base, path && existsSync(file) ? readFileSync(file, "utf8") : null, pin);
+  } catch { return false; }
+}
+
 /** The approved table, validated (fail closed). */
 export const sfft02Entries = (): Map<string, Sfft02Entry> | null => validateSfft02Entries(SFFT02_ENTRIES);
 
@@ -243,11 +304,66 @@ export const SFFT02_EDITS: Record<string, [string, string][]> = {
       "test(\"CE-1 named edits fail closed: missing, doubled or altered edits are refused\", () => {\n  const now = revertFt1r1Foundation(revertInvA1Foundation(read(W10UX_FOUNDATION)));\n",
     ],
   ],
+  "scripts/public-first-launch-contract.mts": [
+    [
+      "import { revertToyyibpayInactiveBill, revertToyyibpayInactiveBillInBase } from \"./toyyibpay-inactivebill-approved.mts\";\nimport { revertSfft02B2inv, revertSfft02B2invInBase } from \"./sfft02-b2inv-approved.mts\"; // SF-FT02 W1 B2-INV: NE-B2-1 / NE-B2-2, content-gated\n",
+      "import { revertToyyibpayInactiveBill, revertToyyibpayInactiveBillInBase } from \"./toyyibpay-inactivebill-approved.mts\";\n",
+    ],
+    [
+      "    else assert.equal(revertSfft02B2inv(path, current), revertSfft02B2invInBase(path, base), `${path} must equal the release base`); /* SF-FT02 W1 B2-INV: NE-B2-1 / NE-B2-2 undone on both sides; identity elsewhere */\n",
+      "    else assert.equal(current, base, `${path} must equal the release base`);\n",
+    ],
+  ],
+  "scripts/public-registration-kill-switch.test.mts": [
+    [
+      "import { CONTRACT_BASE } from \"./contract-base.mts\";\nimport { revertSfft02B2inv, revertSfft02B2invInBase } from \"./sfft02-b2inv-approved.mts\"; // SF-FT02 W1 B2-INV: NE-B2-1 / NE-B2-2, content-gated\n",
+      "import { CONTRACT_BASE } from \"./contract-base.mts\";\n",
+    ],
+    [
+      "    else assert.equal(revertSfft02B2inv(file, current), revertSfft02B2invInBase(file, atBase(file)), file); /* SF-FT02 W1 B2-INV: NE-B2-1 undone on both sides; identity elsewhere */\n",
+      "    else assert.equal(current, atBase(file), file);\n",
+    ],
+  ],
+  "scripts/s6-content-contract.mts": [
+    [
+      "import { ft1r1S6Approved } from \"./ft1r1-approved.mts\"; // F-T1-r1: the 11 exact T1 supabase/ paths, content-gated\nimport { sfft02S6Approved } from \"./sfft02-approved.mts\"; // SF-FT02: exact per-bundle protected-area paths (W1 B2-INV), content-gated\n",
+      "import { ft1r1S6Approved } from \"./ft1r1-approved.mts\"; // F-T1-r1: the 11 exact T1 supabase/ paths, content-gated\n",
+    ],
+    [
+      "!ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */ && !sfft02S6Approved(root, line, CONTRACT_BASE) /* SF-FT02 exact paths */",
+      "!ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */",
+    ],
+  ],
+  "scripts/f1-s6.test.mts": [
+    [
+      "import { revertFt1r1 } from \"./ft1r1-approved.mts\"; // F-T1-r1 is later than S6-F1-R1: undone first\nimport { revertSfft02, SFFT02_S6_ENTRIES } from \"./sfft02-approved.mts\"; // SF-FT02 is later than F-T1-r1: undone before it\n",
+      "import { revertFt1r1 } from \"./ft1r1-approved.mts\"; // F-T1-r1 is later than S6-F1-R1: undone first\n",
+    ],
+    [
+      "  const read = (p: string) => revertFt1r1(p, revertSfft02(p, lf(readFileSync(join(rootPath, p), \"utf8\")))); // F-T1-r1: undo T1 first (fails closed); SF-FT02 before it\n",
+      "  const read = (p: string) => revertFt1r1(p, lf(readFileSync(join(rootPath, p), \"utf8\"))); // F-T1-r1: undo T1 first (fails closed)\n",
+    ],
+    [
+      "// SF-FT02 W1 B2-INV modifies 30_checks.sql, which also changed between F1_PIN and the SF-FT02 base (45689a06). The\n// SF-FT02 s6 exception therefore (correctly, fail closed) never exempts it while the contract base is F1_PIN, as these\n// probes pin it. Exactly that line is filtered from every S6 result here; the last test proves it is the only one.\nconst SFFT02_AT_F1 = [\" M supabase/tests/crm_rbac/30_checks.sql\"];\n/** The S6 protected-areas result line from the real contract, with the list of rejected lines it reports. */\n",
+      "/** The S6 protected-areas result line from the real contract, with the list of rejected lines it reports. */\n",
+    ],
+    [
+      "  const list = line.includes(\" -> \") ? line.split(\" -> \")[1] : \"\";\n  const rejected = list.split(\", \").filter(Boolean).filter((l) => !SFFT02_AT_F1.includes(l));\n  return { pass: line !== \"\" && rejected.length === 0, rejected };\n",
+      "  const list = line.includes(\" -> \") ? line.split(\" -> \")[1] : \"\";\n  return { pass: false, rejected: list.split(\", \").filter(Boolean) };\n",
+    ],
+    [
+      "});\n\ntest(\"SF-FT02 W1 B2-INV at F1_PIN: the only filtered line is an SF-FT02 M entry whose F1_PIN blob is not its declared base\", () => {\n  const atF1 = SFFT02_S6_ENTRIES.filter((e) => e.status === \"M\" && git([\"rev-parse\", `${F1_PIN}:${e.path}`]) !== e.base_blob)\n    .map((e) => ` M ${e.path}`);\n  assert.deepEqual(atF1, SFFT02_AT_F1);\n  for (const e of SFFT02_S6_ENTRIES.filter((x) => !SFFT02_AT_F1.includes(` M ${x.path}`) && x.status === \"M\"))\n    assert.equal(git([\"rev-parse\", `${F1_PIN}:${e.path}`]), e.base_blob, `${e.path} is exempt at F1_PIN too`);\n});\n",
+      "});\n",
+    ],
+  ],
 };
 export const SFFT02_CHANGED = Object.keys(SFFT02_EDITS).sort();
 export const SFFT02_ADDED = ["lib/audit/crm.ts", "scripts/sfft02-approved.mts", "scripts/sfft02-approved.test.mts", "scripts/sfft02-b1-audit.test.mts", "scripts/sfft02-mutations.mjs",
   "supabase/migrations/20261202100000_sales_mark_lead_test_audit.sql", "supabase/tests/crm_rbac/65_sfft02_b1.sql",
-  "docs/security/crm-rbac/20261202100000_sales_mark_lead_test_audit.rollback.sql"];
+  "docs/security/crm-rbac/20261202100000_sales_mark_lead_test_audit.rollback.sql",
+  "lib/payments/toyyibpay-transaction-select.ts", "scripts/sfft02-b2inv-approved.mts", "scripts/sfft02-b2inv.test.mts",
+  "supabase/migrations/20261202110000_invoice_payment_reconciliation.sql", "supabase/tests/crm_rbac/66_sfft02_b2inv.sql",
+  "docs/security/crm-rbac/20261202110000_invoice_payment_reconciliation.rollback.sql"];
 
 /** Undoes ONLY the SF-FT02 edits of one file (fails closed when an edit is not found exactly once); keeps line endings. */
 export function revertSfft02(path: string, text: string): string {

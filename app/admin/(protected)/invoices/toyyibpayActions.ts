@@ -5,10 +5,10 @@ import { createSupabaseServerClient, createSupabaseServiceClient } from "../../.
 import { requireRole, requireModuleCapability } from "../../../../lib/auth/session";
 import { createBill, inactivateBill, ringgitStringToSen, getBillTransactions, parseToyyibpayTransactionDate } from "../../../../lib/payments/toyyibpay";
 import { canonicalSiteOrigin } from "../../../../lib/site-origin";
+import { amountMatchesAttempt, selectVerifiedTransaction } from "../../../../lib/payments/toyyibpay-transaction-select";
 import {
   attemptNotPendingResult,
   finalizeOutcomeResult,
-  markFailedOutcomeResult,
   providerPendingResult,
   providerUnknownResult,
   rpcErrorResult,
@@ -205,7 +205,7 @@ export async function refreshToyyibpayStatusAction(
   const supabase = await createSupabaseServerClient();
   const { data: attempt, error: attemptError } = await supabase
     .from("invoice_payments")
-    .select("id, invoice_id, status, provider_bill_code")
+    .select("id, invoice_id, status, provider_bill_code, amount")
     .eq("id", attemptId)
     .eq("payment_provider", "toyyibpay")
     .maybeSingle();
@@ -223,22 +223,45 @@ export async function refreshToyyibpayStatusAction(
   } catch {
     return { tone: "error", message: "Could not reach ToyyibPay to check this payment's status. Nothing was changed — please try again shortly." };
   }
-  const tx = transactions.find((t) => t.billCode === attempt.provider_bill_code) ?? transactions[0];
-  if (!tx || tx.providerStatus === "pending") {
+  // SF-18 (SF-FT02 W1 B2-INV): the same row selection as the callback; never the first row by position.
+  const selection = selectVerifiedTransaction(transactions, attempt.provider_bill_code);
+  if (selection.kind === "pending") {
     revalidatePath(`/admin/invoices/${attempt.invoice_id}`);
-    return providerPendingResult();
+    return transactions.some((t) => t.providerStatus === "unknown") ? providerUnknownResult() : providerPendingResult();
   }
-  if (tx.providerStatus !== "successful" && tx.providerStatus !== "unsuccessful") {
-    revalidatePath(`/admin/invoices/${attempt.invoice_id}`);
-    return providerUnknownResult();
+  if (selection.kind === "reconciliation_required") {
+    if (selection.reason === "multiple_successful") {
+      return { tone: "warning", message: "ToyyibPay reports more than one successful payment for this bill. Nothing was changed — this needs manual reconciliation; do not record a manual payment." };
+    }
+    return { tone: "warning", message: "ToyyibPay reports this payment as successful but did not return a transaction reference. Nothing was changed — please try again shortly." };
   }
 
   const service = createSupabaseServiceClient();
   let result: ToyyibpayRefreshState;
 
-  if (tx.providerStatus === "successful") {
-    if (!tx.providerTransactionId || !tx.amount) {
-      return { tone: "warning", message: "ToyyibPay reports this payment as successful but did not return a transaction reference. Nothing was changed — please try again shortly." };
+  if (selection.kind === "unsuccessful") {
+    // S-1: the bill is still payable, so the attempt stays pending and a retry on the same link still settles. Logged.
+    const { error: logError } = await service.rpc("log_toyyibpay_callback_event", {
+      p_attempt_id: attempt.id,
+      p_event_type: "provider_unsuccessful",
+      p_detail: { billcode: attempt.provider_bill_code, rows: selection.rows, source: "admin_refresh" },
+    });
+    if (logError) console.error("[toyyibpay-refresh] provider_unsuccessful log failed", { attemptId: attempt.id, code: logError.code });
+    revalidatePath(`/admin/invoices/${attempt.invoice_id}`);
+    return { tone: "info", message: "The last ToyyibPay attempt was unsuccessful. The payment link is still active and the customer can try again; nothing was changed." };
+  }
+
+  {
+    const tx = selection.tx;
+    if (!amountMatchesAttempt(tx.amount, attempt.amount)) {
+      const { error: logError } = await service.rpc("log_toyyibpay_callback_event", {
+        p_attempt_id: attempt.id,
+        p_event_type: "amount_mismatch",
+        p_detail: { billcode: attempt.provider_bill_code, reason: "reconciliation_required", source: "admin_refresh" },
+      });
+      if (logError) console.error("[toyyibpay-refresh] amount_mismatch log failed", { attemptId: attempt.id, code: logError.code });
+      revalidatePath(`/admin/invoices/${attempt.invoice_id}`);
+      return { tone: "warning", message: "ToyyibPay confirms a payment whose amount does not match this payment link. Nothing was changed — this needs manual reconciliation; do not record a manual payment." };
     }
     const parsedTime = tx.transactionTime ? parseToyyibpayTransactionDate(tx.transactionTime) : null;
     const rawResponseWithEvidence = {
@@ -256,15 +279,6 @@ export async function refreshToyyibpayStatusAction(
     });
     if (finalizeError) return rpcErrorResult(finalizeError, "Could not confirm this payment. Reload the page to check its latest status before trying again.");
     result = finalizeOutcomeResult(finalizeData, tx.amount);
-  } else {
-    const { data: markFailedData, error: markFailedError } = await service.rpc("mark_toyyibpay_attempt_failed_from_callback", {
-      p_attempt_id: attempt.id,
-      p_billcode: attempt.provider_bill_code,
-      p_callback_received_at: null,
-      p_reason: "confirmed unsuccessful via admin-triggered status refresh",
-    });
-    if (markFailedError) return rpcErrorResult(markFailedError, "Could not update this payment's status. Reload the page to check its latest status before trying again.");
-    result = markFailedOutcomeResult(markFailedData);
   }
 
   revalidatePath(`/admin/invoices/${attempt.invoice_id}`);

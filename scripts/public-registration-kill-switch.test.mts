@@ -14,6 +14,7 @@ import { registerHooks } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { CONTRACT_BASE } from "./contract-base.mts";
+import { revertSfft02B2inv, revertSfft02B2invInBase } from "./sfft02-b2inv-approved.mts"; // SF-FT02 W1 B2-INV: NE-B2-1 / NE-B2-2, content-gated
 import { revertToyyibpayInactiveBill, revertToyyibpayInactiveBillInBase } from "./toyyibpay-inactivebill-approved.mts";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -158,7 +159,7 @@ await scenario("K8", "Existing obligations: ToyyibPay callbacks, the status rout
     const current = readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
     // CRM F-PAY-1 NE-1 (owner-approved): only the Inactive Bill classifier edit is undone, on both sides, before comparing.
     if (file === "lib/payments/toyyibpay.ts") assert.equal(revertToyyibpayInactiveBill(file, current), revertToyyibpayInactiveBillInBase(file, atBase(file)), file);
-    else assert.equal(current, atBase(file), file);
+    else assert.equal(revertSfft02B2inv(file, current), revertSfft02B2invInBase(file, atBase(file)), file); /* SF-FT02 W1 B2-INV: NE-B2-1 undone on both sides; identity elsewhere */
   }
   assert.equal(existsSync(path.join(root, "lib/payments/toyyibpay-decision.ts")), false, "the R2 decision module is not part of this release");
   assert.equal(outbound.length, 0);

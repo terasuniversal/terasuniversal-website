@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Field, Badge } from "../../../../../components/admin/ui";
-import { issueInvoiceAction, recordManualPaymentAction, cancelInvoiceAction, checkManualPaymentAttemptAction, type InvoiceActionState } from "../actions";
+import { issueInvoiceAction, recordManualPaymentAction, cancelInvoiceAction, checkManualPaymentAttemptAction, closeStalePaymentLinkAction, type InvoiceActionState } from "../actions";
 import { generateToyyibpayPaymentLinkAction, refreshToyyibpayStatusAction, type ToyyibpayLinkState, type ToyyibpayRefreshState } from "../toyyibpayActions";
 import { MANUAL_PAYMENT_PROVIDERS, PAYMENT_PROVIDER_LABELS, type InvoiceStatus, type InvoicePaymentRow } from "../../../../../lib/sales/invoices";
 import {
@@ -68,6 +68,7 @@ export function InvoiceActionsPanel({
   balanceDue,
   amountPaid,
   canManage,
+  canAdminInvoices,
   toyyibpayEnabled,
   toyyibpayIsSandbox,
   latestToyyibpayAttempt,
@@ -80,6 +81,8 @@ export function InvoiceActionsPanel({
   balanceDue: number;
   amountPaid: number;
   canManage: boolean;
+  /** SF-FT02 W1 B2-INV (S-A): Invoices Admin (app.can_module('invoices','admin')); only shows the stale-link action. */
+  canAdminInvoices: boolean;
   /** Server-derived capability flag (TOYYIBPAY_ENV is "sandbox" or "production") -- never a raw env var or secret, just this one boolean. A deployment with TOYYIBPAY_ENV unset/invalid renders no ToyyibPay card at all. */
   toyyibpayEnabled: boolean;
   /** Server-derived, from the same capability check -- true only when TOYYIBPAY_ENV === "sandbox". Controls the SANDBOX/TEST PAYMENT badge and copy only; never the actual request routing (that's lib/payments/toyyibpay.ts's own resolver). */
@@ -94,6 +97,7 @@ export function InvoiceActionsPanel({
   const [issueState, issueAction, issuePending] = useActionState(issueInvoiceAction.bind(null, invoiceId), INITIAL);
   const [paymentState, paymentAction, paymentPending] = useActionState(recordManualPaymentSafely.bind(null, invoiceId), INITIAL);
   const [cancelState, cancelAction, cancelPending] = useActionState(cancelInvoiceAction.bind(null, invoiceId), INITIAL);
+  const [closeStaleState, closeStaleAction, closeStalePending] = useActionState(closeStalePaymentLinkAction.bind(null, invoiceId), INITIAL);
   const [toyyibpayState, toyyibpayAction, toyyibpayPending] = useActionState(
     generateToyyibpayPaymentLinkAction.bind(null, invoiceId),
     TOYYIBPAY_INITIAL
@@ -719,6 +723,25 @@ export function InvoiceActionsPanel({
       {status === "cancelled" && (
         <Card title="Status">
           <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>This invoice was cancelled.</div>
+          {latestToyyibpayAttempt?.status === "pending" && (
+            <div className="ta-card-pad" style={{ display: "grid", gap: 8, fontSize: 13 }}>
+              <div className="ta-alert ta-alert-warning" role="status">
+                A ToyyibPay payment link is still open in the CRM for this cancelled invoice. It is not shown or shared. It can be closed once
+                ToyyibPay confirms it is inactive and has no payment.
+              </div>
+              {canAdminInvoices ? (
+                <form action={closeStaleAction}>
+                  <button type="submit" className="ta-btn ta-btn-outline ta-btn-sm" disabled={closeStalePending}>
+                    {closeStalePending ? "Checking with ToyyibPay…" : "Close stale payment link"}
+                  </button>
+                </form>
+              ) : (
+                <div style={{ color: "var(--ta-muted)", fontSize: 12 }}>Only an Invoices Admin can close it.</div>
+              )}
+              {closeStaleState.message && <div className="ta-alert ta-alert-error" role="alert">{closeStaleState.message}</div>}
+              {closeStaleState.notice && <div className="ta-alert ta-alert-success" role="status">{closeStaleState.notice}</div>}
+            </div>
+          )}
         </Card>
       )}
       {status === "issued" && amountPaid > 0 && (
