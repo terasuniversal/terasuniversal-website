@@ -218,11 +218,14 @@ export async function updateInvoiceDraft(
   const d = parsed.data;
 
   const supabase = await createSupabaseServerClient();
-  const { data: existing } = await supabase.from("invoices").select("status, opportunity_id, quotation_id").eq("id", invoiceId).maybeSingle();
+  const { data: existing, error: readError } = await supabase.from("invoices").select("status, opportunity_id, quotation_id").eq("id", invoiceId).maybeSingle();
+  if (readError) return { message: "Could not load this invoice. Nothing was changed — please try again." };
   if (!existing) return { message: "Invoice not found." };
   if (existing.status !== "draft") return { message: "Only a draft invoice can be edited." };
 
-  const { error } = await supabase
+  // SF-FT02 W2 (INV-DRAFT): the write itself only matches a draft, so an invoice issued after the read above is never
+  // changed; zero rows updated is reported, not treated as saved.
+  const { data: updated, error } = await supabase
     .from("invoices")
     .update({
       invoice_date: d.invoice_date,
@@ -237,8 +240,14 @@ export async function updateInvoiceDraft(
       payment_terms: d.payment_terms || null,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", invoiceId);
-  if (error) return { message: error.message };
+    .eq("id", invoiceId)
+    .eq("status", "draft")
+    .select("id");
+  if (error) {
+    console.error("invoice draft update failed", { code: error.code ?? null });
+    return { message: "The invoice could not be saved. Reload the page and try again." };
+  }
+  if (!updated || updated.length === 0) return { message: "This invoice is no longer a draft, so it was not changed. Reload the page." };
 
   revalidateInvoice(invoiceId, existing.opportunity_id, existing.quotation_id);
   return {};

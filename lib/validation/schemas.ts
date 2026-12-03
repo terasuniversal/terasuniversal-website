@@ -714,6 +714,12 @@ export const invoiceDraftEditSchema = z.object({
   billing_phone: z.string().trim().max(50).optional().or(z.literal("")),
   notes: z.string().trim().max(3000).optional().or(z.literal("")),
   payment_terms: z.string().trim().max(3000).optional().or(z.literal("")),
+}).superRefine((d, ctx) => {
+  // SF-FT02 W2 (B5-APP INV-DRAFT): both are date inputs (YYYY-MM-DD), so string order is date order.
+  const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (isDate(d.invoice_date) && isDate(d.due_date) && d.due_date < d.invoice_date) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["due_date"], message: "Due date cannot be before the invoice date" });
+  }
 });
 export type InvoiceDraftEditInput = z.infer<typeof invoiceDraftEditSchema>;
 

@@ -284,11 +284,23 @@ export async function setTaskStatus(
 
 /** Soft-delete. Admin with Tasks edit (as before) or sales_tasks at Admin level; Sales Staff (Edit) cannot delete
  * tasks - they cancel them. Prefer cancelling a task over deleting it; this exists for genuine mistakes. */
-export async function deleteTask(taskId: string): Promise<void> {
+export async function deleteTask(taskId: string): Promise<{ message?: string }> {
   const profile = await requireRole("editor");
   await requireModuleAccess("sales_tasks", "edit");
   if (!(isAdmin(profile.role) || (await hasModuleCapability("sales_tasks", "admin", profile)))) redirect("/admin/no-access");
   const supabase = await createSupabaseServerClient();
-  await supabase.from("sales_tasks").update({ deleted_at: new Date().toISOString() }).eq("id", taskId);
+  // SF-FT02 W2 (B5-APP): the result is checked; a task that is already deleted, missing or hidden by RLS is reported.
+  const { data: deleted, error } = await supabase
+    .from("sales_tasks")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", taskId)
+    .is("deleted_at", null)
+    .select("id");
+  if (error) {
+    console.error("sales task delete failed", { code: error.code ?? null });
+    return { message: "Unable to delete the task. Try again." };
+  }
+  if (!deleted || deleted.length === 0) return { message: "This task was not deleted. It may already be deleted or you may not have access. Reload the page." };
   revalidateTasks();
+  return {};
 }

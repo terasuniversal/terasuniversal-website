@@ -112,6 +112,10 @@ function revalidateLead(id: string) {
 // The change itself is already committed when the timeline write runs (separate statements, no
 // transaction), so a failed activity insert is reported as a partial success, never retried here.
 const ACTIVITY_NOT_RECORDED = "Saved, but the timeline entry could not be recorded. Refresh to check before trying again.";
+// SF-FT02 W2 (B5-APP): an update that matched no row (removed, or hidden by RLS) is reported, never followed by a
+// timeline entry; database error text is never shown.
+const LEAD_NOT_UPDATED = "This lead was not changed. It may have been removed or you may not have access. Reload the page.";
+const LEAD_UPDATE_FAILED = "Unable to update the lead. Try again.";
 
 async function logActivity(
   supabase: any,
@@ -185,11 +189,13 @@ export async function assignLead(
   const assignedTo = parsed.data.assigned_to || null;
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("sales_lead_metadata")
     .update({ assigned_to: assignedTo, updated_at: new Date().toISOString() })
-    .eq("id", leadMetadataId);
-  if (error) return { message: error.message };
+    .eq("id", leadMetadataId)
+    .select("id");
+  if (error) return { message: LEAD_UPDATE_FAILED };
+  if (!updated || updated.length === 0) return { message: LEAD_NOT_UPDATED };
 
   let assigneeName = "Unassigned";
   if (assignedTo) {
@@ -220,11 +226,14 @@ export async function setLeadFollowUp(
   const followUpAt = dateResult.value;
 
   const supabase = await createSupabaseServerClient();
-  const { data: existing } = await supabase.from("sales_lead_metadata").select("priority").eq("id", leadMetadataId).maybeSingle();
+  const { data: existing, error: readError } = await supabase.from("sales_lead_metadata").select("priority").eq("id", leadMetadataId).maybeSingle();
+  if (readError) return { message: "Unable to load the lead. Try again.", status: "error" };
+  if (!existing) return { message: LEAD_NOT_UPDATED, status: "error" };
   const patch: Record<string, unknown> = { follow_up_at: followUpAt, updated_at: new Date().toISOString() };
   if (parsed.data.priority) patch.priority = parsed.data.priority;
-  const { error } = await supabase.from("sales_lead_metadata").update(patch).eq("id", leadMetadataId);
+  const { data: updated, error } = await supabase.from("sales_lead_metadata").update(patch).eq("id", leadMetadataId).select("id");
   if (error) return { message: "Unable to update the follow-up. Try again.", status: "error" };
+  if (!updated || updated.length === 0) return { message: LEAD_NOT_UPDATED, status: "error" };
 
   let logged = true;
   if (followUpAt) {
@@ -272,7 +281,8 @@ export async function updateLeadQualification(
 
   const supabase = await createSupabaseServerClient();
   const { data: current, error: readError } = await supabase.from("sales_lead_metadata").select("qualification_status, qualification_reason, disqualification_reason").eq("id", leadMetadataId).maybeSingle();
-  if (readError || !current) return { message: readError?.message ?? "Lead not found." };
+  if (readError) return { message: "Unable to load the lead. Try again." };
+  if (!current) return { message: "Lead not found." };
   if (current.qualification_status === qualification_status && (current.qualification_reason ?? current.disqualification_reason ?? null) === (reasonValue || null)) return {};
 
   const patch = {
@@ -283,8 +293,9 @@ export async function updateLeadQualification(
     qualification_changed_by: profile.id,
     updated_at: new Date().toISOString(),
   };
-  const { error } = await supabase.from("sales_lead_metadata").update(patch).eq("id", leadMetadataId);
-  if (error) return { message: error.message };
+  const { data: updated, error } = await supabase.from("sales_lead_metadata").update(patch).eq("id", leadMetadataId).select("id");
+  if (error) return { message: LEAD_UPDATE_FAILED };
+  if (!updated || updated.length === 0) return { message: LEAD_NOT_UPDATED };
   const oldValue = current.qualification_status;
   const label = qualification_status === "qualified" ? QUALIFICATION_REASON_LABELS[reasonValue as keyof typeof QUALIFICATION_REASON_LABELS] : qualification_status === "unqualified" ? DISQUALIFICATION_REASON_LABELS[reasonValue as keyof typeof DISQUALIFICATION_REASON_LABELS] : null;
   const logged = await logActivity(supabase, leadMetadataId, "qualification_changed", `Qualification changed to ${qualification_status}${label ? ` — ${label}` : ""}`, profile.id, { old_value: oldValue, new_value: qualification_status, reason: reasonValue || null });
@@ -304,10 +315,12 @@ export async function updateLeadTemperature(
   const nextTemperature = parsed.data.temperature || null;
   const supabase = await createSupabaseServerClient();
   const { data: current, error: readError } = await supabase.from("sales_lead_metadata").select("temperature").eq("id", leadMetadataId).maybeSingle();
-  if (readError || !current) return { message: readError?.message ?? "Lead not found." };
+  if (readError) return { message: "Unable to load the lead. Try again." };
+  if (!current) return { message: "Lead not found." };
   if ((current.temperature ?? null) === nextTemperature) return {};
-  const { error } = await supabase.from("sales_lead_metadata").update({ temperature: nextTemperature, updated_at: new Date().toISOString() }).eq("id", leadMetadataId);
-  if (error) return { message: error.message };
+  const { data: updated, error } = await supabase.from("sales_lead_metadata").update({ temperature: nextTemperature, updated_at: new Date().toISOString() }).eq("id", leadMetadataId).select("id");
+  if (error) return { message: LEAD_UPDATE_FAILED };
+  if (!updated || updated.length === 0) return { message: LEAD_NOT_UPDATED };
   const logged = await logActivity(supabase, leadMetadataId, "temperature_changed", `Temperature changed to ${nextTemperature ?? "Not set"}`, profile.id, { old_value: current.temperature, new_value: nextTemperature });
   revalidateLead(leadMetadataId);
   if (!logged) return { message: ACTIVITY_NOT_RECORDED, status: "error" };
