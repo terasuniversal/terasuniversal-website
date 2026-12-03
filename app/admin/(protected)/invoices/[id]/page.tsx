@@ -16,6 +16,7 @@ import { getToyyibpayCapability } from "../../../../../lib/payments/toyyibpay";
 import { InvoiceDraftForm } from "./InvoiceDraftForm";
 import { InvoiceActionsPanel } from "./InvoiceActionsPanel";
 import { HrdfClaimCard } from "./HrdfClaimCard";
+import { formatMalaysiaShortDate, formatMalaysiaShortDateTime } from "../../../../../lib/date-time";
 import type { HrdfClaim } from "../../../../../lib/supabase/database.types";
 
 export const metadata = { title: "Invoice Detail — TERAS UNIVERSAL Admin" };
@@ -24,13 +25,18 @@ export const dynamic = "force-dynamic";
 function fmt(n: number) {
   return `RM ${Number(n).toLocaleString("en-MY", { minimumFractionDigits: 2 })}`;
 }
+// SF-FT02 W3 B4: dates and times in Malaysia, whatever the server's own timezone.
 function fmtDate(d: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" });
+  return formatMalaysiaShortDate(d);
 }
 function fmtDateTime(d: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return formatMalaysiaShortDateTime(d);
+}
+
+/** SF-FT02 W3 (INV-DET): a failed read must not render as an empty or partial invoice; the detail goes to the server log only. */
+function readFailed(step: string, invoiceId: string, error: { code?: string } | null): never {
+  console.error("Invoice detail read failed", { step, invoiceId, code: error?.code ?? null });
+  throw new Error("The invoice could not be loaded. Reload the page and try again.");
 }
 
 function fmtTaxRate(rate: number) {
@@ -84,24 +90,31 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const toyyibpayEnabled = toyyibpayCapability.enabled;
   const toyyibpayIsSandbox = toyyibpayCapability.isSandbox;
 
-  const { data: invoice } = await supabase.from("invoices").select("*").eq("id", id).maybeSingle();
+  const { data: invoice, error: invoiceError } = await supabase.from("invoices").select("*").eq("id", id).maybeSingle();
+  if (invoiceError) readFailed("invoice", id, invoiceError);
   if (!invoice) notFound();
   const inv = invoice as InvoiceRow;
   const showTax = inv.sst_applicable === true || (inv.sst_applicable === null && Number(inv.tax_amount) > 0);
   const taxLabel = taxDisplayLabel(inv.tax_label_snapshot, Number(inv.tax_rate));
 
-  const { data: quotation } = await supabase.from("sales_quotations").select("id, quotation_no").eq("id", inv.quotation_id).maybeSingle();
-  const { data: opportunity } = await supabase.from("sales_opportunities").select("id, opportunity_no, company_name").eq("id", inv.opportunity_id).maybeSingle();
-  const { data: itemRows } = await supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order");
+  const { data: quotation, error: quotationError } = await supabase.from("sales_quotations").select("id, quotation_no").eq("id", inv.quotation_id).maybeSingle();
+  if (quotationError) readFailed("quotation", id, quotationError);
+  const { data: opportunity, error: opportunityError } = await supabase.from("sales_opportunities").select("id, opportunity_no, company_name").eq("id", inv.opportunity_id).maybeSingle();
+  if (opportunityError) readFailed("opportunity", id, opportunityError);
+  const { data: itemRows, error: itemsError } = await supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order");
+  if (itemsError) readFailed("items", id, itemsError);
   const items = (itemRows ?? []) as InvoiceItemRow[];
-  const { data: claimRow } = await (supabase.from("hrdf_claims") as any).select("*").eq("invoice_id", id).maybeSingle();
+  const { data: claimRow, error: claimError } = await (supabase.from("hrdf_claims") as any).select("*").eq("invoice_id", id).maybeSingle();
+  if (claimError) readFailed("hrdf_claim", id, claimError);
   const hrdfClaim = (claimRow ?? null) as HrdfClaim | null;
-  const { data: paymentRows } = await supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: false });
+  const { data: paymentRows, error: paymentsError } = await supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: false });
+  if (paymentsError) readFailed("payments", id, paymentsError);
   const payments = (paymentRows ?? []) as InvoicePaymentRow[];
   const successfulPaymentIds = payments.filter((payment) => payment.status === "successful").map((payment) => payment.id);
-  const { data: receiptRows } = successfulPaymentIds.length > 0
+  const { data: receiptRows, error: receiptsError } = successfulPaymentIds.length > 0
     ? await supabase.from("receipts").select("*").in("invoice_payment_id", successfulPaymentIds)
-    : { data: [] as ReceiptRow[] };
+    : { data: [] as ReceiptRow[], error: null };
+  if (receiptsError) readFailed("receipts", id, receiptsError);
   const receiptsByPaymentId = new Map(((receiptRows ?? []) as ReceiptRow[]).map((receipt) => [receipt.invoice_payment_id, receipt]));
   // Most recent row already first (query is ordered desc) -- the ToyyibPay
   // card reflects this persisted state directly rather than re-deriving it,

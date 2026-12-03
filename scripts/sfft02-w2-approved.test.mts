@@ -17,12 +17,15 @@ import {
 import { revertSfft02Foundation, SFFT02_ENTRIES, SFFT02_PIN, SFFT02_S6_ENTRIES, sfft02AdminApproved } from "./sfft02-approved.mts";
 import { INV_A1_PIN, revertInvA1Foundation } from "./inv-a1-approved.mts";
 import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
+import { revertSfft02W3, SFFT02_W3_ADMIN_ENTRIES, SFFT02_W3_CHANGED, SFFT02_W3_LIB, SFFT02_W3_PIN } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than W2: undone first, in read()
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const env = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.autocrlf", GIT_CONFIG_VALUE_0: "false" };
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8", env });
-const read = (p: string) => readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n");
+// SF-FT02 W3: the W3 named edits are undone first, so every check below sees exactly the W2-release form (identity for
+// a file W3 does not edit); the W3 layer itself is tested in scripts/sfft02-w3-approved.test.mts.
+const read = (p: string) => revertSfft02W3(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const blobAt = (rev: string, p: string) => { try { return sh(["rev-parse", "--verify", "--quiet", `${rev}:${p}`]).trim(); } catch { return ""; } };
 const S6 = "scripts/s6-content-contract.mts";
@@ -95,9 +98,11 @@ test("W2: a malformed foundation table is refused as a whole (fail closed)", () 
 });
 
 test("W2: approved content is exempt; one changed byte, the W1 original, a missing file, a wrong base or a wrong pin is not", () => {
+  const laterW3 = new Set(SFFT02_W3_ADMIN_ENTRIES.map((e) => e.path)); // SF-FT02 W3 changes these again: W2 form = W2 release
   for (const p of ADMIN_PATHS) {
-    const text = read(p);
-    assert.equal(sfft02W2AdminApproved(root, p, SFFT02_W2_PIN), true, `${p} approved`);
+    const text = laterW3.has(p) ? at(SFFT02_W3_PIN, p) : read(p);
+    assert.equal(laterW3.has(p) ? sfft02W2ContentApproved(root, p, SFFT02_W2_PIN, text) : sfft02W2AdminApproved(root, p, SFFT02_W2_PIN), true, `${p} approved`);
+    if (laterW3.has(p)) assert.equal(sfft02W2AdminApproved(root, p, SFFT02_W2_PIN), false, `${p}: the W3 content is never W2-approved`);
     assert.equal(sfft02W2ContentApproved(root, p, SFFT02_W2_PIN, text.replace(/\n/g, "\r\n")), true, `${p} CRLF normalised`);
     assert.equal(sfft02W2ContentApproved(root, p, SFFT02_W2_PIN, text + " "), false, `${p} one byte appended`);
     assert.equal(sfft02W2ContentApproved(root, p, SFFT02_W2_PIN, at(SFFT02_W2_PIN, p)), false, `${p} released W1 original`);
@@ -172,7 +177,10 @@ test("W2 named edits: exactly the listed files; reverting restores each at the W
   // Every other modified file in the worktree is either a content-gated entry above or an approved added file.
   const modified = sh(["diff", "--name-only", SFFT02_W2_PIN]).trim().split("\n").filter(Boolean);
   const gated = new Set([...SFFT02_W2_CHANGED, ...SFFT02_W2_ADMIN_ENTRIES.map((e) => e.path), ...SFFT02_W2_S6_ENTRIES.map((e) => e.path),
-    "lib/sales/quotation-revision.ts", "lib/sales/quotation-workflow.ts"]);
+    "lib/sales/quotation-revision.ts", "lib/sales/quotation-workflow.ts",
+    // SF-FT02 W3 (N117-9): W3 exempts only a path whose W3-release content equals its W2-release content (the change is W3's
+    // alone); a path already changed between the two releases is still reported exactly as before W3. Fails closed.
+    ...[...SFFT02_W3_CHANGED, ...SFFT02_W3_ADMIN_ENTRIES.map((e) => e.path), ...SFFT02_W3_LIB].filter((p) => { try { return at(SFFT02_W3_PIN, p) === at(SFFT02_W2_PIN, p); } catch { return false; } })]);
   assert.deepEqual(modified.filter((p) => !gated.has(p)), [], "no unlisted modified file");
 });
 
@@ -214,7 +222,11 @@ test("W2: the real foundation and s6 contracts accept the W2 bundle only through
     catch (e) { return String((e as { stdout?: string }).stdout ?? ""); }
   };
   const fo = run(W10UX_FOUNDATION, SFFT02_W2_PIN).split("\n").find((l) => l.includes("protected paths have no changes")) ?? "";
-  assert.ok(fo.startsWith("LULUS"), fo.slice(0, 300));
+  // SF-FT02 W3: a W2 file that W3 changes again holds W3 content, which only the W3 layer exempts and only on the W2
+  // release as contract base; on this W1-release base it is reported, and it is the only report.
+  const againW3 = ADMIN_PATHS.filter((p) => SFFT02_W3_ADMIN_ENTRIES.some((e) => e.path === p));
+  if (againW3.length === 0) assert.ok(fo.startsWith("LULUS"), fo.slice(0, 300));
+  else assert.equal(fo, `GAGAL protected paths have no changes against the contract base except the S5B-1B Round 1 approved files -> ${againW3.join(", ")}`);
   const s6 = run(S6, SFFT02_W2_PIN).split("\n").find((l) => l.includes("protected areas untouched by S6")) ?? "";
   assert.ok(s6.startsWith("LULUS"), s6.slice(0, 300));
 });

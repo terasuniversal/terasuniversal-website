@@ -15,13 +15,14 @@ import { FT1R1_PIN, ft1r1AdminApproved, revertFt1r1Foundation } from "./ft1r1-ap
 import { revertW10uxFoundation, W10UX_ADMIN, W10UX_FOUNDATION } from "./w10ux-approved.mts";
 import { revertSfft02, revertSfft02Foundation } from "./sfft02-approved.mts"; // SF-FT02 is later than INV-A1: undone first
 import { revertSfft02W2 } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than SF-FT02: undone before it, in read()
+import { revertSfft02W3, sfft02W3AdminApproved } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than SF-FT02 W2: undone before it
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8" });
 // SF-FT02 W2 (R1-4): the W2 named edits are undone first, so every check below sees exactly the W1-release form
 // (identity for a file W2 does not edit); the W2 layer itself is tested in scripts/sfft02-w2-approved.test.mts.
-const read = (p: string) => revertSfft02W2(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"));
+const read = (p: string) => revertSfft02W2(p, revertSfft02W3(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n")));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const PRE_W10UX = "08721bd5f617c65ecd30bf20bc435dfeb06f4565"; // the CE-1 / L-C lane pin (scripts/w9lp-lc.test.mts)
@@ -128,5 +129,6 @@ test("INV-A1: the foundation contract exempts the invoice page only when its con
   const reported = (line.split(" -> ")[1] ?? "").split(", ").includes(INV_A1_PATH);
   const pageChanged = baseBlob !== "" && sh(["hash-object", "--", INV_A1_PATH]).trim() !== baseBlob;
   if (baseBlob === INV_A1_BASE_BLOB) assert.equal(reported, pageChanged && !isApproved(), `base ${base}: approved A1 content exempt, anything else reported`);
-  else if (pageChanged) assert.equal(reported, true, `base ${base} holds a different original: the change is never hidden`);
+  // SF-FT02 W3: the later W3 layer may exempt the page, but only through its own exact content gate on the W2 release.
+  else if (pageChanged) assert.equal(reported, !sfft02W3AdminApproved(root, INV_A1_PATH, base), `base ${base} holds a different original: never hidden unless the W3 content gate exempts it`);
 });

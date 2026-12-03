@@ -5,7 +5,7 @@ import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../../lib/audit/training-a
 import { getCurrentProfile, hasModuleAccess } from "../../../../../../lib/auth/session";
 import { isEditor } from "../../../../../../lib/auth/rbac";
 import { SOURCE_LABELS, sanitizeSearchTerm, type SalesLeadInboxRow } from "../../../../../../lib/sales/crm";
-import { formatMalaysiaDateTime } from "../../../../../../lib/date-time";
+import { formatMalaysiaDateTime, malaysiaTodayIso } from "../../../../../../lib/date-time";
 import { csvCell } from "../../../../../../lib/csv";
 import { mytDateFilterBounds } from "../../../../../../lib/sales/reports";
 
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     ...rows.map((r) => COLUMNS.map(([label, get]) => csvCell(get(r, staffNames), { phone: label === "Phone" })).join(",")),
   ].join("\n");
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = malaysiaTodayIso(); // SF-FT02 W3 B4: the file is named for the Malaysia day it was exported
   return new NextResponse("﻿" + csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

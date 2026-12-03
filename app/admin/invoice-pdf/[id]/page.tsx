@@ -7,6 +7,8 @@ import { DocumentFooter, DocumentHeader } from "../../../../components/admin/doc
 import { COMPANY_DOCUMENT_CONFIG, invoicePaymentTerms, paymentInstructions } from "../../../../lib/documents/company";
 import { parseQuotationTrainingDetails } from "../../../../lib/documents/quotation-training-details";
 import { INVOICE_LINE, layoutInvoicePages, type InvoiceFinalBlock } from "../../../../lib/documents/invoice-layout";
+import { INVOICE_SETTLED_TERMS, invoicePaymentMode } from "../../../../lib/documents/invoice-payment-mode";
+import { formatMalaysiaShortDate } from "../../../../lib/date-time";
 
 export const metadata = { title: "Invoice PDF — TERAS UNIVERSAL", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -16,9 +18,16 @@ const SANS = "Montserrat, Poppins, Inter, 'Helvetica Neue', Helvetica, Arial, sa
 function fmt(n: number) {
   return `RM ${Number(n).toLocaleString("en-MY", { minimumFractionDigits: 2 })}`;
 }
+// SF-FT02 W3 B4: Malaysia calendar day (the old toLocaleDateString had no timeZone, so a payment made after midnight
+// in Malaysia printed the previous UTC day).
 function fmtDate(d: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" });
+  return formatMalaysiaShortDate(d);
+}
+
+/** SF-FT02 W3 (N-5): a failed read must not render as a blank or partial invoice; the detail goes to the server log only. */
+function readFailed(step: string, invoiceId: string, error: { code?: string } | null): never {
+  console.error("Invoice PDF read failed", { step, invoiceId, code: error?.code ?? null });
+  throw new Error("The invoice could not be loaded. Reload the page and try again.");
 }
 
 function taxDisplayLabel(label: string | null, rate: number) {
@@ -60,18 +69,22 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
 
-  const { data: invoice } = await supabase.from("invoices").select("*").eq("id", id).maybeSingle();
+  const { data: invoice, error: invoiceError } = await supabase.from("invoices").select("*").eq("id", id).maybeSingle();
+  if (invoiceError) readFailed("invoice", id, invoiceError);
   if (!invoice) notFound();
   const inv = invoice as InvoiceRow;
   if (inv.status === "draft") notFound();
 
-  const { data: quotation } = await supabase.from("sales_quotations").select("*").eq("id", inv.quotation_id).maybeSingle();
+  const { data: quotation, error: quotationError } = await supabase.from("sales_quotations").select("*").eq("id", inv.quotation_id).maybeSingle();
+  if (quotationError) readFailed("quotation", id, quotationError);
   const training = parseQuotationTrainingDetails((quotation as { training_details?: unknown } | null)?.training_details);
   const showTax = inv.sst_applicable === true || (inv.sst_applicable === null && Number(inv.tax_amount) > 0);
   const taxLabel = taxDisplayLabel(inv.tax_label_snapshot, Number(inv.tax_rate));
-  const { data: itemRows } = await supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order");
+  const { data: itemRows, error: itemsError } = await supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order");
+  if (itemsError) readFailed("items", id, itemsError);
   const items = (itemRows ?? []) as InvoiceItemRow[];
-  const { data: paymentRows } = await supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: true });
+  const { data: paymentRows, error: paymentsError } = await supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: true });
+  if (paymentsError) readFailed("payments", id, paymentsError);
   // "Payments Received" must only ever list successful payments -- a
   // pending ToyyibPay attempt (paid_at is null, per Phase 2A's corrected
   // semantics) has not been received and must never appear on a printed
@@ -80,7 +93,14 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
 
   // DOC-3: papers are laid out from calibrated, conservative heights (lib/documents/invoice-layout.ts), so the
   // number of printed A4 sheets equals pageCount and "Page X of Y". Terms and notes flow across papers line by line.
-  const termsText = [invoicePaymentTerms(inv.due_date, fmtDate), inv.payment_terms?.trim() ?? ""].filter(Boolean).join("\n");
+  // SF-FT02 W3 B3: the payment block and the payment term follow the invoice state (lib/documents/invoice-payment-mode.ts).
+  // Only a payable invoice carries the QR, the bank details and "Payment is due by"; a paid, cancelled or inconsistent
+  // invoice carries a status sentence instead, and its free-text payment terms (which can hold bank details) are left
+  // off, while every amount, the payment history and the notes stay as they were.
+  const paymentMode = invoicePaymentMode(inv);
+  const termsText = paymentMode === "payable"
+    ? [invoicePaymentTerms(inv.due_date, fmtDate), inv.payment_terms?.trim() ?? ""].filter(Boolean).join("\n")
+    : paymentMode === "withheld" ? paymentInstructions(inv.invoice_no) : INVOICE_SETTLED_TERMS[paymentMode];
   const pages = layoutInvoicePages({
     items,
     billTo: [inv.billing_name, inv.billing_company, inv.billing_registration_no ? `Reg. No. ${inv.billing_registration_no}` : null, inv.billing_address, inv.training_service_address_snapshot ? `Training / Service Address: ${inv.training_service_address_snapshot}` : null, inv.billing_email, inv.billing_phone],
@@ -167,9 +187,29 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
         .inv-pdf-closing { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; break-inside: avoid; page-break-inside: avoid; }
         .inv-pdf-closing-totals { display: flex; justify-content: flex-end; }
         .inv-pdf-payment-instructions { display: grid; grid-template-columns: 38mm 1fr; gap: 12px; align-items: center; break-inside: avoid; page-break-inside: avoid; color: #1a2233; }
-        .inv-pdf-payment-qr-column { display: grid; justify-items: center; gap: 5px; }
-        .inv-pdf-payment-qr { display: block; width: 36mm; height: 36mm; max-width: 100%; object-fit: contain; }
-        .inv-pdf-payment-qr-label { color: #0B3A63; font-size: 9px; font-weight: 700; text-align: center; }
+        .inv-pdf-payment-qr-column { display: grid; justify-items: center; gap: 4px; }
+        /* SF-FT02 W3 B3: the ORIGINAL ruby payment QR asset, unchanged (700 x 699 px, symbol 604 px wide). 32.45mm of image =
+           a 28mm printed symbol (module ~0.76mm); the height keeps the asset's own ratio. The 1mm white padding takes the
+           quiet zone from ~3 to ~4 modules; the gold corners sit outside it. Smaller than the former 36mm image, so the
+           196px closing reservation in lib/documents/invoice-layout.ts still holds. */
+        .inv-pdf-payment-qr-frame { position: relative; display: block; margin-top: 6px; line-height: 0; }
+        .inv-pdf-payment-qr { display: block; box-sizing: content-box; width: 32.45mm; height: auto; aspect-ratio: 700 / 699; padding: 1mm; background: #fff; }
+        .inv-pdf-payment-qr-corner { position: absolute; width: 3.2mm; height: 3.2mm; border: 0 solid #D4AF37; }
+        .inv-pdf-payment-qr-corner.tl { left: -0.7mm; top: -0.7mm; border-left-width: 0.5mm; border-top-width: 0.5mm; }
+        .inv-pdf-payment-qr-corner.tr { right: -0.7mm; top: -0.7mm; border-right-width: 0.5mm; border-top-width: 0.5mm; }
+        .inv-pdf-payment-qr-corner.bl { left: -0.7mm; bottom: -0.7mm; border-left-width: 0.5mm; border-bottom-width: 0.5mm; }
+        .inv-pdf-payment-qr-corner.br { right: -0.7mm; bottom: -0.7mm; border-right-width: 0.5mm; border-bottom-width: 0.5mm; }
+        .inv-pdf-payment-qr-label { display: grid; justify-items: center; gap: 1px; line-height: 1.15; text-align: center; }
+        .inv-pdf-payment-qr-scan { color: #0B3A63; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+        .inv-pdf-payment-qr-brand { color: #667085; font-size: 7.5px; font-weight: 600; }
+        .inv-pdf-settled { display: grid; gap: 6px; padding: 12px 14px; border-left: 4px solid #D4AF37; background: #f5f8fb; color: #1a2233; font-size: 11.5px; line-height: 1.45; }
+        .inv-pdf-settled-mark { justify-self: start; padding: 3px 10px; border: 1.5px solid currentColor; border-radius: 3px; font-size: 12px; font-weight: 800; letter-spacing: .12em; color: #0B3A63; }
+        .inv-pdf-settled-cancelled { border-left-color: #B42318; background: #fdf3f2; }
+        .inv-pdf-settled-cancelled .inv-pdf-settled-mark { color: #B42318; }
+        .inv-pdf-settled-withheld { border-left-color: #98A2B3; }
+        .inv-pdf-page[data-payment-mode="cancelled"] .teras-document-title::after { content: "CANCELLED"; display: inline-block; margin-left: 10px; padding: 2px 8px; border: 1.5px solid #B42318; border-radius: 3px; color: #B42318; font-size: 12px; font-weight: 800; letter-spacing: .14em; vertical-align: middle; }
+        .inv-pdf-balance-void { background: #f2f4f7; border-left-color: #98A2B3; color: #475467; }
+        .inv-pdf-balance-void span:last-child { white-space: nowrap; }
         .inv-pdf-payment-details { display: grid; gap: 9px; font-size: 11.5px; line-height: 15px; }
         .inv-pdf-payment-details small { display: block; margin-bottom: 2px; color: #667085; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; }
         .inv-pdf-payment-reference { margin-top: 3px; color: #0B3A63; font-weight: 700; }
@@ -196,7 +236,7 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
         const isFirstPage = pageIndex === 0;
         const isLastPage = pageIndex === pageCount - 1;
         return (
-          <div key={pageIndex} className="inv-pdf-page" style={{ width: 794, minHeight: 1123, margin: "0 auto", background: "#fff", boxShadow: "0 0 0 1px rgba(0,0,0,.06)", padding: "48px 56px 72px", boxSizing: "border-box", color: "#1a2233", position: "relative", breakAfter: isLastPage ? "auto" : "page", pageBreakAfter: isLastPage ? "auto" : "always" }}>
+          <div key={pageIndex} className="inv-pdf-page" data-payment-mode={paymentMode} style={{ width: 794, minHeight: 1123, margin: "0 auto", background: "#fff", boxShadow: "0 0 0 1px rgba(0,0,0,.06)", padding: "48px 56px 72px", boxSizing: "border-box", color: "#1a2233", position: "relative", breakAfter: isLastPage ? "auto" : "page", pageBreakAfter: isLastPage ? "auto" : "always" }}>
             {isFirstPage && <>
               <DocumentHeader type="INVOICE" identity={[{ label: "Invoice No.", value: inv.invoice_no }, { label: "Invoice Date", value: fmtDate(inv.invoice_date) }, { label: "Due Date", value: fmtDate(inv.due_date) }, { label: "Quotation Ref.", value: quotation?.quotation_no ?? "—" }]} />
             </>}
@@ -226,13 +266,21 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
             {pageItems.length > 0 && renderItems(pageItems)}
             {page.final.map((block: InvoiceFinalBlock, blockIndex) => {
               switch (block.kind) {
-                case "closing": return <section key={blockIndex} className="inv-pdf-section inv-pdf-closing"><div><h2 className="inv-pdf-section-title">Payment Instructions</h2><div className="inv-pdf-payment-instructions"><div className="inv-pdf-payment-qr-column"><img className="inv-pdf-payment-qr" src={COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.assetPath} alt="Official TERAS Universal DuitNow QR for customer payment" /><div className="inv-pdf-payment-qr-label">DuitNow QR<br />Scan to Pay</div></div><div className="inv-pdf-payment-details"><div><small>Bank</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.bankLabel}</strong></div><div><small>Account Name</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.accountHolder}</strong></div><div className="inv-pdf-payment-reference"><small>Payment Reference</small>Please use Invoice No. {inv.invoice_no} as your payment reference.</div></div></div></div><div className="inv-pdf-closing-totals"><table style={{ fontSize: 12.5, minWidth: 260 }}><tbody>
+                case "closing": return <section key={blockIndex} className="inv-pdf-section inv-pdf-closing">{paymentMode === "payable"
+                ? <div><h2 className="inv-pdf-section-title">Payment Instructions</h2><div className="inv-pdf-payment-instructions"><div className="inv-pdf-payment-qr-column"><span className="inv-pdf-payment-qr-frame"><img className="inv-pdf-payment-qr" src={COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.assetPath} alt="Official TERAS Universal DuitNow QR for customer payment" /><i className="inv-pdf-payment-qr-corner tl" /><i className="inv-pdf-payment-qr-corner tr" /><i className="inv-pdf-payment-qr-corner bl" /><i className="inv-pdf-payment-qr-corner br" /></span><div className="inv-pdf-payment-qr-label"><span className="inv-pdf-payment-qr-scan">Scan to Pay</span><span className="inv-pdf-payment-qr-brand">{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.qrLabel}</span></div></div><div className="inv-pdf-payment-details"><div><small>Bank</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.bankLabel}</strong></div><div><small>Account Name</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.accountHolder}</strong></div><div className="inv-pdf-payment-reference"><small>Payment Reference</small>Please use Invoice No. {inv.invoice_no} as your payment reference.</div></div></div></div>
+                : <div><h2 className="inv-pdf-section-title">Payment Status</h2>{paymentMode === "paid"
+                  ? <div className="inv-pdf-settled"><span className="inv-pdf-settled-mark">PAID IN FULL</span><div>This invoice has been paid in full. No further payment is required. Thank you.</div></div>
+                  : paymentMode === "cancelled"
+                    ? <div className="inv-pdf-settled inv-pdf-settled-cancelled"><span className="inv-pdf-settled-mark">CANCELLED</span><div>This invoice has been cancelled and is <strong>not payable</strong>. Do not make any payment against this invoice.</div></div>
+                    : <div className="inv-pdf-settled inv-pdf-settled-withheld"><span className="inv-pdf-settled-mark">CONTACT TERAS</span><div>Payment details are not shown for this invoice. Please contact {COMPANY_DOCUMENT_CONFIG.legalName} before making any payment.</div></div>}</div>}<div className="inv-pdf-closing-totals"><table style={{ fontSize: 12.5, minWidth: 260 }}><tbody>
                 <tr><td style={{ padding: "3px 0", color: "#667085" }}>Subtotal</td><td style={{ padding: "3px 0", textAlign: "right" }}>{fmt(inv.subtotal)}</td></tr>
                 <tr><td style={{ padding: "3px 0", color: "#667085" }}>Discount</td><td style={{ padding: "3px 0", textAlign: "right" }}>− {fmt(inv.discount_amount)}</td></tr>
                 {showTax && <tr><td style={{ padding: "3px 0", color: "#667085" }}>{taxLabel}</td><td style={{ padding: "3px 0", textAlign: "right" }}>{fmt(inv.tax_amount)}</td></tr>}
                 <tr className="inv-pdf-total"><td style={{ padding: "6px 0", fontWeight: 800 }}>Grand Total</td><td style={{ padding: "6px 0", textAlign: "right", fontWeight: 800 }}>{fmt(inv.grand_total)}</td></tr>
                 <tr><td style={{ padding: "3px 0", color: "#667085" }}>Amount Paid</td><td style={{ padding: "3px 0", textAlign: "right" }}>{fmt(inv.amount_paid)}</td></tr>
-                <tr><td colSpan={2}><div className="inv-pdf-balance"><span>Balance Due</span><span>{fmt(inv.balance_due)}</span></div></td></tr>
+                <tr><td colSpan={2}>{paymentMode === "cancelled"
+                  ? <div className="inv-pdf-balance inv-pdf-balance-void"><span>Balance Due</span><span>Not payable</span></div>
+                  : <div className="inv-pdf-balance"><span>Balance Due</span><span>{fmt(inv.balance_due)}</span></div>}</td></tr>
               </tbody></table></div></section>;
                 case "payments": return <div key={blockIndex}><div style={{ marginBottom: 12 }}><div style={{ fontSize: 11, color: "#667085", textTransform: "uppercase", marginBottom: 6 }}>Payments Received</div><table style={{ width: "100%", fontSize: 11.5, borderCollapse: "collapse" }}><tbody>{payments.map((p) => <tr key={p.id} style={{ borderBottom: "1px solid #eef1f6" }}><td style={{ padding: "4px 0" }}>{fmtDate(p.paid_at)}</td><td style={{ padding: "4px 0" }}>{PAYMENT_PROVIDER_LABELS[p.payment_provider]}{p.payment_reference ? ` (${p.payment_reference})` : ""}</td><td style={{ padding: "4px 0", textAlign: "right" }}>{fmt(receivedAmount(p))}</td></tr>)}</tbody></table></div></div>;
                 case "terms": return block.first

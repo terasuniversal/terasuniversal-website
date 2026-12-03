@@ -6,6 +6,7 @@ import { getCurrentProfile, hasModuleAccess } from "../../../../../../lib/auth/s
 import { isEditor } from "../../../../../../lib/auth/rbac";
 import { resolveReportDateRange, buildMonthlyTrend, REPORT_RANGE_KEYS, type ReportRangeKey } from "../../../../../../lib/sales/reports";
 import { qualifiedNowLeadIds } from "../../../../../../lib/sales/active-state";
+import { malaysiaTodayIso } from "../../../../../../lib/date-time";
 
 /**
  * Exports the Monthly Trend summary for the selected date range as CSV.
@@ -105,7 +106,7 @@ export async function GET(request: NextRequest) {
     ...rows.map((r) => [r.month, r.leads, r.qualified, r.opportunities, r.quotationsSent, r.won, r.lost, r.acceptedQuotationValue.toFixed(2)].map(esc).join(",")),
   ].join("\n");
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = malaysiaTodayIso(); // SF-FT02 W3 B4: the file is named for the Malaysia day it was exported
   return new NextResponse("﻿" + csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

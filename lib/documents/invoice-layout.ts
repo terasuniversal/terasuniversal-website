@@ -58,7 +58,8 @@ const SUMMARY_GAP = 8;
 const SECTION_CHROME = 11 + 11 + 6 + 1 + 13 + 8; // margins, padding, border, title + its margin
 /** Closing row: payment instructions with the official QR (left) beside the totals (right), one unbreakable block. */
 const CLOSING_CHROME = 11 + 11 + 6 + 1; // section margins, padding, border (the title sits inside the left column)
-const CLOSING_PAYMENT = 196; // title + QR 36mm with label, beside bank, account name and payment reference (measured 192.5)
+const CLOSING_PAYMENT = 196; // title + payment block: measured 192.5 with the former 36mm QR; SF-FT02 W3 keeps 196 as the
+// reservation for the smaller 28mm-symbol QR (32.45mm image + 1mm padding) and the paid / cancelled status panels, all lower.
 const CLOSING_TOTALS = 170; // subtotal, discount, grand total, amount paid, balance (measured 167.1)
 const TOTALS_TAX_ROW = 28; // measured 27.3
 const PAYMENTS_HEAD = 23 + 12;

@@ -5,6 +5,7 @@
  * per the explicit instruction to reuse the exact quotation money
  * convention end-to-end so quotation and invoice can never drift.
  */
+import { malaysiaTodayIso } from "../date-time";
 
 export type InvoiceStatus = "draft" | "issued" | "partially_paid" | "paid" | "cancelled";
 
@@ -170,15 +171,15 @@ export interface ReceiptRow {
  * cancelled or fully-paid invoice is never overdue regardless of due_date,
  * and a stale due_date with zero balance isn't overdue either.
  */
-export function isInvoiceOverdue(invoice: Pick<InvoiceRow, "status" | "due_date" | "balance_due">): boolean {
+export function isInvoiceOverdue(invoice: Pick<InvoiceRow, "status" | "due_date" | "balance_due">, now: Date = new Date()): boolean {
   if (invoice.status === "cancelled" || invoice.status === "paid") return false;
   if (invoice.balance_due <= 0) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return new Date(invoice.due_date) < today;
+  // SF-FT02 W3 B4: compare calendar dates in Malaysia. The former local-midnight Date compare ran in the server's (UTC)
+  // day, so an invoice became overdue up to 8 hours late; due_date is a date-only "YYYY-MM-DD", so string order is date order.
+  return String(invoice.due_date).slice(0, 10) < malaysiaTodayIso(now);
 }
 
 /** What the status Badge should actually show -- "overdue" is a display-time overlay on issued/partially_paid, never a 6th stored status value. */
-export function effectiveInvoiceStatus(invoice: Pick<InvoiceRow, "status" | "due_date" | "balance_due">): string {
-  return isInvoiceOverdue(invoice) ? "overdue" : invoice.status;
+export function effectiveInvoiceStatus(invoice: Pick<InvoiceRow, "status" | "due_date" | "balance_due">, now: Date = new Date()): string {
+  return isInvoiceOverdue(invoice, now) ? "overdue" : invoice.status;
 }
