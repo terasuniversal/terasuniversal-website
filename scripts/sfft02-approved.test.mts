@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { revertSfft02, revertSfft02Foundation, SFFT02_CHANGED, SFFT02_ENTRIES, SFFT02_PIN, SFFT02_S6_ENTRIES, sfft02AdminApproved, sfft02Baseline, sfft02ContentApproved, sfft02Entries, sfft02S6Approved, sfft02S6ContentApproved, validateSfft02Entries, validateSfft02S6Entries } from "./sfft02-approved.mts";
 import { revertSfft02B2inv, revertSfft02B2invInBase, SFFT02_B2INV_CHANGED } from "./sfft02-b2inv-approved.mts";
+import { revertSfft02W2, SFFT02_W2_ADMIN_ENTRIES, SFFT02_W2_PIN } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 (R1-4): the later layer
 import { INV_A1_PATH, INV_A1_PIN, invA1Approved, revertInvA1Foundation } from "./inv-a1-approved.mts";
 import { FT1R1_PIN } from "./ft1r1-approved.mts";
 import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
@@ -18,7 +19,9 @@ import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8" });
-const read = (p: string) => readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n");
+// SF-FT02 W2 (R1-4): the W2 named edits are undone first, so every check below sees exactly the W1-release form
+// (identity for a file W2 does not edit); the W2 layer itself is tested in scripts/sfft02-w2-approved.test.mts.
+const read = (p: string) => revertSfft02W2(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const B1 = SFFT02_ENTRIES.filter((e) => e.bundle === "B1").map((e) => e.path);
 
@@ -63,9 +66,11 @@ test("SF-FT02: a malformed entry table is refused as a whole (fail closed)", () 
 });
 
 test("SF-FT02: approved content is exempt; one changed byte, a missing file, a wrong base or a wrong pin is not", () => {
+  const laterW2 = new Set(SFFT02_W2_ADMIN_ENTRIES.map((e) => e.path)); // SF-FT02 W2 changes these again: W1 form = W1 release
   for (const p of SFFT02_ENTRIES.map((e) => e.path)) { // B1 and B2-INV admin entries
-    const text = read(p);
-    assert.equal(sfft02AdminApproved(root, p, SFFT02_PIN), true, `${p} approved at the pin`);
+    const text = laterW2.has(p) ? at(SFFT02_W2_PIN, p) : read(p);
+    assert.equal(laterW2.has(p) ? sfft02ContentApproved(root, p, SFFT02_PIN, text) : sfft02AdminApproved(root, p, SFFT02_PIN), true, `${p} approved at the pin`);
+    if (laterW2.has(p)) assert.equal(sfft02AdminApproved(root, p, SFFT02_PIN), false, `${p}: the W2 content is never W1-approved`);
     assert.equal(sfft02ContentApproved(root, p, SFFT02_PIN, text.replace(/\n/g, "\r\n")), true, `${p} CRLF normalised`);
     assert.equal(sfft02ContentApproved(root, p, SFFT02_PIN, text + " "), false, `${p} one byte appended`);
     assert.equal(sfft02ContentApproved(root, p, SFFT02_PIN, at(SFFT02_PIN, p)), false, `${p} released original`);

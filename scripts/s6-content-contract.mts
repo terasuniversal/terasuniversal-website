@@ -9,6 +9,7 @@ import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
 import { f1S6Approved } from "./f1-approved.mts"; // S6-F1-R1: the four exact Sales Timeline F1 supabase/ paths, content-gated
 import { ft1r1S6Approved } from "./ft1r1-approved.mts"; // F-T1-r1: the 11 exact T1 supabase/ paths, content-gated
 import { sfft02S6Approved } from "./sfft02-approved.mts"; // SF-FT02: exact per-bundle protected-area paths (W1 B2-INV), content-gated
+import { sfft02W2S6Approved } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 (R1-4): exact W2 protected-area paths on the W1 release, content-gated
 
 // S6 (owner-approved, local only): News & Articles on the existing /insights system, the gated /ebook local preview
 // with a mocked request journey, course discovery fixes and navigation. This contract proves the safeguards: the
@@ -136,7 +137,8 @@ check("protected areas untouched by S6: registration, payments, verify, feedback
     // W9-G3 (owner-approved): the eBook verify and download APIs, 404 unless TERAS_EBOOK_PUBLIC is "on" (checked above).
     "?? app/api/ebook/verify/route.js", "?? app/api/ebook/download/route.js"]);
   // S6-F1-R1: every rejected line is listed (not only the first), and only the four exact F1 paths are exempt (f1-approved.mts).
-  const rejected = changed.split("\n").filter(Boolean).filter((line) => !allowed.has(line) && !f1S6Approved(root, line, CONTRACT_BASE) && !ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */ && !sfft02S6Approved(root, line, CONTRACT_BASE) /* SF-FT02 exact paths */);
+  const rejected = changed.split("\n").filter(Boolean).filter((line) => !allowed.has(line) && !f1S6Approved(root, line, CONTRACT_BASE) && !ft1r1S6Approved(root, line, CONTRACT_BASE) /* F-T1-r1 exact paths */ && !sfft02S6Approved(root, line, CONTRACT_BASE) /* SF-FT02 exact paths */
+    && !sfft02W2S6Approved(root, line, CONTRACT_BASE) /* SF-FT02 W2 exact paths */);
   assert.deepEqual(rejected, [], rejected.join(", "));
 });
 

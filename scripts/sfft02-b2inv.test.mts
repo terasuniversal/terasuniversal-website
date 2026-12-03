@@ -77,6 +77,8 @@ mock.module("next/navigation.js", { namedExports: { redirect: (to: string) => { 
 mock.module(url("lib/auth/session.ts"), { namedExports: {
   requireRole: async () => ({ id: "u" }), requireModuleAccess: async () => {},
   requireModuleCapability: async (k: string, l: string) => { st.calls.push(`guard:${k}:${l}`); st.guardLevel = l; if (st.guardFails) throw new Error("redirect:/admin/no-access"); return { id: "u", role: "admin", is_active: true }; },
+  // SF-FT02 W2 R1-6 (named amendment W2-CA-MOCK): invoices/actions.ts also imports hasModuleCapability; this actor is an Invoices Admin.
+  hasModuleCapability: async () => true,
 } });
 mock.module(url("lib/payments/toyyibpay.ts"), { namedExports: {
   verifyCallbackHash: () => st.hashOk,

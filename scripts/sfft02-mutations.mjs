@@ -40,7 +40,8 @@ const M = [
   ["K8 two-sided revert dropped (base side)", K8, "revertSfft02B2invInBase(file, atBase(file))", "revertSfft02B2inv(file, atBase(file))"],
   ["s6 filter widened", S6, "!sfft02S6Approved(root, line, CONTRACT_BASE)", "!line.includes(\"payments\")"],
   ["callback entries removed (foundation + s6)", A, "__CALLBACK_ENTRIES__", ""],
-  ["foundation filter dropped (import kept)", F, "  const outsideSf = outsideA1.filter((path) => !sfft02AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 exact paths */\n  assert.deepEqual(outsideSf, [], outsideSf.join(\", \"));\n", "  assert.deepEqual(outsideA1, [], outsideA1.join(\", \"));\n"],
+  // SF-FT02 W2 (R1-4): the W2 filter now follows the W1 one, so dropping the W1 filter feeds outsideA1 straight to it.
+  ["foundation filter dropped (import kept)", F, "  const outsideSf = outsideA1.filter((path) => !sfft02AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 exact paths */\n  const outsideW2 = outsideSf.filter(", "  const outsideW2 = outsideA1.filter("],
 ];
 const status0 = execFileSync("git", ["status", "--porcelain"], { encoding: "utf8", env });
 let killed = 0;

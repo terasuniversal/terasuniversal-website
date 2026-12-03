@@ -39,6 +39,7 @@ const state = {
   cancel: { data: null, error: null } as Rpc,
   revalidated: [] as string[],
   guardFails: false,
+  invoicesAdmin: true,
 };
 
 function reset() {
@@ -52,6 +53,7 @@ function reset() {
   state.cancel = { data: null, error: null };
   state.revalidated = [];
   state.guardFails = false;
+  state.invoicesAdmin = true;
 }
 
 class Redirect extends Error { to: string; constructor(to: string) { super(`redirect:${to}`); this.to = to; } }
@@ -63,6 +65,8 @@ mock.module(url("lib/auth/session.ts"), {
     requireRole: async (min: string) => { state.calls.push(`requireRole:${min}`); if (state.guardFails) throw new Redirect("/admin/no-access"); return { id: "admin" }; },
     requireModuleCapability: async (k: string, l: string) => { state.calls.push(`requireModuleCapability:${k}:${l}`); if (state.guardFails) throw new Redirect("/admin/no-access"); return { id: "admin", role: "admin", is_active: true, access_control_enabled: true }; },
     requireModuleAccess: async (key: string, level: string) => { state.calls.push(`requireModuleAccess:${key}:${level}`); },
+    // SF-FT02 W2 R1-6 (named amendment W2-CA-FPAY1): cancelling an issued invoice needs Invoices Admin.
+    hasModuleCapability: async (k: string, l: string) => { state.calls.push(`hasModuleCapability:${k}:${l}`); return state.invoicesAdmin; },
   },
 });
 mock.module(url("lib/payments/toyyibpay.ts"), {
@@ -233,6 +237,32 @@ test("D5: only failed rows on an inactive bill -> closed and cancelled", async (
   reset(); activeAttempt(); state.txRows = async () => [{ providerStatus: "unsuccessful" }];
   assert.deepEqual(await cancel(), {});
   assert.deepEqual(rpcNames().slice(-2), ["rpc:mark_toyyibpay_attempt_superseded", "rpc:cancel_invoice"]);
+});
+
+// ------------------------------------------------------------------------------------------- SF-FT02 W2 R1-6 (B6-F6)
+test("R1-6: an issued invoice without Invoices Admin is refused before any ToyyibPay step or RPC", async () => {
+  reset(); activeAttempt(); state.invoicesAdmin = false;
+  const result = await cancel();
+  assert.deepEqual(result, { message: "Only an Invoices administrator can cancel an issued invoice. Ask an Invoices administrator to cancel it." });
+  assert.ok(state.calls.includes("hasModuleCapability:invoices:admin"));
+  assert.deepEqual(rpcNames(), [], "no RPC, no inactivateBill, no getBillTransactions: the payment link stays live");
+  assert.deepEqual(state.revalidated, []);
+});
+test("R1-6: an issued invoice with Invoices Admin cancels as before", async () => {
+  reset(); activeAttempt();
+  assert.deepEqual(await cancel(), {});
+  assert.ok(state.calls.indexOf("hasModuleCapability:invoices:admin") < state.calls.indexOf("rpc:get_active_toyyibpay_attempt"), "the admin check comes before any ToyyibPay step");
+  assert.deepEqual(rpcNames().slice(-1), ["rpc:cancel_invoice"]);
+});
+test("R1-6: a draft invoice keeps Invoices edit (no admin check)", async () => {
+  reset(); state.invoicesAdmin = false; state.invoice = { status: "draft", amount_paid: "0.00", opportunity_id: "opp-1", quotation_id: "qt-1" };
+  assert.deepEqual(await cancel(), {});
+  assert.ok(!state.calls.includes("hasModuleCapability:invoices:admin"));
+  assert.deepEqual(rpcNames(), ["rpc:get_active_toyyibpay_attempt", "rpc:cancel_invoice"]);
+});
+test("R1-6: the database refusal (cancel_issued_requires_admin) maps to the same fixed message", async () => {
+  reset(); state.cancel = { data: null, error: { message: "cancel_issued_requires_admin" } };
+  assert.deepEqual(await cancel(), { message: "Only an Invoices administrator can cancel an issued invoice. Ask an Invoices administrator to cancel it." });
 });
 
 test("invalid reason: validation error, no RPC", async () => {

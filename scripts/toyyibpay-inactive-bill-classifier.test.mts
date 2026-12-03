@@ -132,7 +132,8 @@ const flow = { calls: [] as string[], rpcArgs: {} as Record<string, unknown[]> }
 class Redirect extends Error { to: string; constructor(to: string) { super(`redirect:${to}`); this.to = to; } }
 mock.module("next/cache.js", { namedExports: { revalidatePath: () => {} } });
 mock.module("next/navigation.js", { namedExports: { redirect: (to: string) => { throw new Redirect(to); } } });
-mock.module(url("lib/auth/session.ts"), { namedExports: { requireRole: async () => ({ id: "admin" }), requireModuleAccess: async () => {}, requireModuleCapability: async () => ({ id: "admin" }) } });
+// SF-FT02 W2 R1-6 (named amendment W2-CA-MOCK): invoices/actions.ts also imports hasModuleCapability; this actor is an Invoices Admin.
+mock.module(url("lib/auth/session.ts"), { namedExports: { requireRole: async () => ({ id: "admin" }), requireModuleAccess: async () => {}, requireModuleCapability: async () => ({ id: "admin" }), hasModuleCapability: async () => true } });
 mock.module(url("lib/supabase/server.ts"), {
   namedExports: {
     createSupabaseServerClient: async () => ({
