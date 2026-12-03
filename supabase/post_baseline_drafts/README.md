@@ -35,7 +35,7 @@ Current production and `main` work correctly without this feature. It does not b
 
 ## `20260913090000_quotation_atomic_rpcs.sql`
 
-Status: **DRAFT — NOT APPLIED — OWNER APPROVAL REQUIRED (P0 quotation integrity, step M4)**
+Status: **SUPERSEDED — moved to `supabase/migrations/20261203100000_w2_m1_quotation_atomic_rpcs.sql` (SF-FT02 W2-M1, OWNER-CRM-W2-LOCAL-20261203 / OWNER-CRM-W2-D10-20261203). Kept here unchanged as provenance; never apply this draft.** W2-M1 is this draft amended (A1 module gate, A2 atomic audit, A3 grants, A5 draft-only item trigger, lifecycle trigger incl. LC-2, A-1 send check, A7 ledger FK cascade); the application calls the W2-M1 RPCs. The notes below describe the original draft.
 
 Adds the idempotency ledger `public.sales_quotation_requests`, seven internal helpers in schema `app`, and four SECURITY DEFINER RPCs (`create_quotation_with_items`, `replace_quotation_draft`, `create_quotation_revision`, `mark_quotation_sent`). The application does not call them yet.
 

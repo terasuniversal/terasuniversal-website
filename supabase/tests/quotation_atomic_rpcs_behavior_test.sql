@@ -8,17 +8,30 @@
 begin;
 
 -- Fixtures -----------------------------------------------------------------
-insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
+-- W2 amendment (SF-FT02 W2-M1 A1): the gate is app.can_module('sales_quotations','edit'), not the admin role. The two
+-- admins use the role's default access (access_control_enabled = false) so every behaviour below is unchanged; section 2
+-- adds the module-capability personas. Only columns present in every Supabase auth.users version are written.
+insert into auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
 values
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'qa-admin1@local.test', 'x', now(), '{}', '{}'),
-  ('aaaaaaaa-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'qa-admin2@local.test', 'x', now(), '{}', '{}'),
-  ('aaaaaaaa-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'qa-trainer@local.test', 'x', now(), '{}', '{}')
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'authenticated', 'authenticated', 'qa-admin1@local.test', '{}', '{}'),
+  ('aaaaaaaa-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'qa-admin2@local.test', '{}', '{}'),
+  ('aaaaaaaa-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'qa-trainer@local.test', '{}', '{}'),
+  ('aaaaaaaa-0000-0000-0000-000000000004', 'authenticated', 'authenticated', 'qa-sales@local.test', '{}', '{}'),
+  ('aaaaaaaa-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'qa-admin-nogrant@local.test', '{}', '{}'),
+  ('aaaaaaaa-0000-0000-0000-000000000006', 'authenticated', 'authenticated', 'qa-sales-view@local.test', '{}', '{}')
 on conflict (id) do nothing;
-insert into public.profiles (id, email, full_name, role, is_active) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'qa-admin1@local.test', 'QA Admin One', 'super_admin', true),
-  ('aaaaaaaa-0000-0000-0000-000000000002', 'qa-admin2@local.test', 'QA Admin Two', 'admin', true),
-  ('aaaaaaaa-0000-0000-0000-000000000003', 'qa-trainer@local.test', 'QA Trainer', 'trainer', true)
-on conflict (id) do update set role = excluded.role, is_active = true;
+insert into public.profiles (id, email, full_name, role, is_active, access_control_enabled) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'qa-admin1@local.test', 'QA Admin One', 'super_admin', true, false),
+  ('aaaaaaaa-0000-0000-0000-000000000002', 'qa-admin2@local.test', 'QA Admin Two', 'admin', true, false),
+  ('aaaaaaaa-0000-0000-0000-000000000003', 'qa-trainer@local.test', 'QA Trainer', 'trainer', true, false),
+  ('aaaaaaaa-0000-0000-0000-000000000004', 'qa-sales@local.test', 'QA Sales Editor', 'editor', true, true),
+  ('aaaaaaaa-0000-0000-0000-000000000005', 'qa-admin-nogrant@local.test', 'QA Admin No Grant', 'admin', true, true),
+  ('aaaaaaaa-0000-0000-0000-000000000006', 'qa-sales-view@local.test', 'QA Sales Viewer', 'editor', true, true)
+on conflict (id) do update set role = excluded.role, is_active = true, access_control_enabled = excluded.access_control_enabled;
+insert into public.staff_module_access (user_id, module_key, access_level) values
+  ('aaaaaaaa-0000-0000-0000-000000000004', 'sales_quotations', 'edit'),
+  ('aaaaaaaa-0000-0000-0000-000000000005', 'invoices', 'edit'),
+  ('aaaaaaaa-0000-0000-0000-000000000006', 'sales_quotations', 'view');
 
 insert into public.sales_lead_metadata (id, lead_source, source_id)
 select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'enquiry', ('10000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
@@ -56,6 +69,9 @@ insert into public.sales_lead_metadata (id, lead_source, source_id) values
 insert into public.sales_opportunities (id, lead_metadata_id, title, stage, company_id, company_name, contact_person, contact_email, contact_phone) values
   ('20000000-0000-0000-0000-000000000015', '00000000-0000-0000-0000-000000000015', 'QA with company', 'qualified', '50000000-0000-0000-0000-000000000001', 'Opp Co', 'Opp Person', 'opp@x.test', '012-2222'),
   ('20000000-0000-0000-0000-000000000016', '00000000-0000-0000-0000-000000000016', 'QA no company', 'qualified', null, 'Opp Only Co', 'Opp Only Person', 'only@x.test', '013-3333');
+-- W2 amendment: opportunity 17 is used only by section 2b (module-capability gate and audit).
+insert into public.sales_lead_metadata (id, lead_source, source_id) values ('00000000-0000-0000-0000-000000000017', 'enquiry', '10000000-0000-0000-0000-000000000017');
+insert into public.sales_opportunities (id, lead_metadata_id, title, stage) values ('20000000-0000-0000-0000-000000000017', '00000000-0000-0000-0000-000000000017', 'QA W2 gate', 'qualified');
 
 -- Helpers (session-local) ---------------------------------------------------
 create function pg_temp.qa_err(p_sql text) returns text language plpgsql as $$
@@ -71,8 +87,20 @@ begin
   if p_ok is not true then raise exception 'assertion_failed: %', p_what; end if;
 end;
 $$;
+-- W2 final hardening amendment: the lifecycle guard (R1-R11) now refuses the direct maintenance writes this suite used to
+-- build its fixtures (a status without its timestamp, a changed quotation_no). Those fixture rows are written with
+-- triggers off (test only, reset straight after); every behaviour the suite asserts still runs through the guarded RPCs.
+create function pg_temp.qa_fixture(p_sql text) returns void language plpgsql as $$
+begin
+  set local session_replication_role = replica;
+  execute p_sql;
+  set local session_replication_role = origin;
+end;
+$$;
 create function pg_temp.qa_as(p_user uuid) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  -- W2 amendment: also the legacy per-claim setting, which older auth.uid() builds (the local Docker image) read.
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true),
+         set_config('request.jwt.claim.sub', coalesce(p_user::text, ''), true);
 $$;
 create function pg_temp.qa_state() returns text language sql as $$
   select (select count(*) from public.sales_quotations) || '/' || (select count(*) from public.sales_quotation_items)
@@ -129,7 +157,7 @@ declare
   v_call text := 'select public.create_quotation_with_items(''20000000-0000-0000-0000-000000000001'', pg_temp.qa_header(), pg_temp.qa_items(), gen_random_uuid())';
   v_before text := pg_temp.qa_state();
 begin
-  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
   perform pg_temp.qa_assert(pg_temp.qa_err(v_call) like '42501|forbidden', 'no user is refused');
   perform pg_temp.qa_as('aaaaaaaa-0000-0000-0000-000000000003');
   perform pg_temp.qa_assert(pg_temp.qa_err(v_call) like '42501|forbidden', 'trainer is refused');
@@ -140,7 +168,44 @@ begin
   perform pg_temp.qa_as('aaaaaaaa-0000-0000-0000-000000000002');
   perform pg_temp.qa_assert(pg_temp.qa_err(v_call) like '42501|forbidden', 'inactive admin is refused');
   update public.profiles set is_active = true where id = 'aaaaaaaa-0000-0000-0000-000000000002';
+  -- W2 A1: the admin role alone is not the gate; module capability sales_quotations=edit is.
+  perform pg_temp.qa_as('aaaaaaaa-0000-0000-0000-000000000005');
+  perform pg_temp.qa_assert(pg_temp.qa_err(v_call) like '42501|forbidden', 'admin under Custom access without sales_quotations is refused');
+  perform pg_temp.qa_assert(pg_temp.qa_err('select public.mark_quotation_sent(gen_random_uuid())') like '42501|forbidden', 'admin without the grant cannot mark sent');
+  perform pg_temp.qa_as('aaaaaaaa-0000-0000-0000-000000000006');
+  perform pg_temp.qa_assert(pg_temp.qa_err(v_call) like '42501|forbidden', 'sales_quotations=view is refused');
+  perform pg_temp.qa_assert(pg_temp.qa_err('select public.create_quotation_revision(gen_random_uuid(), gen_random_uuid())') like '42501|forbidden', 'view cannot revise');
   perform pg_temp.qa_assert(pg_temp.qa_state() = v_before, 'refused calls wrote nothing');
+end $$;
+
+-- 2b. W2 A1 + A2: an editor with sales_quotations=edit may use all four RPCs; each call writes exactly one audit row with
+-- the real actor, in the same transaction ----------------------------------------------------------------------------------
+do $$
+declare
+  v_id uuid;
+  v_rev uuid;
+  v_audit bigint := (select count(*) from public.audit_logs);
+  v_sales uuid := 'aaaaaaaa-0000-0000-0000-000000000004';
+begin
+  perform pg_temp.qa_as(v_sales);
+  v_id := public.create_quotation_with_items('20000000-0000-0000-0000-000000000017', pg_temp.qa_header(), pg_temp.qa_items(), gen_random_uuid());
+  perform pg_temp.qa_assert((select created_by from public.sales_quotations where id = v_id) = v_sales, 'sales editor creates');
+  perform pg_temp.qa_assert((select count(*) from public.audit_logs where entity_type = 'sales_quotations' and entity_id = v_id::text and action = 'create'
+    and actor_id = v_sales and (metadata ->> 'revision_no')::int = 0 and (metadata ->> 'item_count')::int = 2) = 1, 'create audited with the real actor');
+  perform public.replace_quotation_draft(v_id, pg_temp.qa_header('{"notes":"w2"}'), pg_temp.qa_items(), (select updated_at from public.sales_quotations where id = v_id));
+  perform pg_temp.qa_assert((select count(*) from public.audit_logs where entity_id = v_id::text and action = 'update' and actor_id = v_sales) = 1, 'replace audited');
+  perform public.mark_quotation_sent(v_id);
+  -- W2 final hardening R11: the send writes the RPC row and the lifecycle-trigger row (draft -> sent), same actor.
+  perform pg_temp.qa_assert((select count(*) from public.audit_logs where entity_id = v_id::text and action = 'update' and actor_id = v_sales) = 3, 'send audited');
+  perform pg_temp.qa_assert((select count(*) from public.audit_logs where entity_id = v_id::text and action = 'update' and actor_id = v_sales
+    and metadata ->> 'source' = 'trg_guard_quotation_lifecycle' and metadata ->> 'status_to' = 'sent') = 1, 'send transition audited by the guard');
+  v_rev := public.create_quotation_revision(v_id, gen_random_uuid());
+  perform pg_temp.qa_assert((select count(*) from public.audit_logs where entity_id = v_rev::text and action = 'create' and actor_id = v_sales
+    and metadata ->> 'source_quotation_id' = v_id::text and (metadata ->> 'revision_no')::int = 1) = 1, 'revision audited');
+  -- create 1, replace 1, send 2 (RPC + R11), revision 2 (RPC create + R11 sent -> superseded on the source).
+  perform pg_temp.qa_assert((select count(*) from public.audit_logs where entity_id = v_id::text and metadata ->> 'source' = 'trg_guard_quotation_lifecycle'
+    and metadata ->> 'status_to' = 'superseded' and actor_id = v_sales) = 1, 'supersede transition audited by the guard');
+  perform pg_temp.qa_assert((select count(*) from public.audit_logs) = v_audit + 6, 'exactly six audit rows for four calls (two R11 transitions)');
 end $$;
 
 -- 3. create: happy path with exact decimals ---------------------------------------------------------------------------------
@@ -312,7 +377,7 @@ begin
     '[{"description":"c","quantity":1,"unit":"pax","unit_price":10,"course_id":"40000000-0000-0000-0000-000000000001","course_name_snapshot":"stale"}]', v_id)) = 'P0001|invalid_input:items[1].course_name_snapshot', 'replace enforces the same course rules');
   -- A revision copies the stored snapshots as they are, without re-resolving them against the (possibly changed) profile.
   update public.course_commercial_profiles set standard_display_name = 'Renamed Later', hrdf_display_name = 'Renamed Later (HRDF)' where course_id = '40000000-0000-0000-0000-000000000001';
-  update public.sales_quotations set status = 'sent' where id = v_id;
+  perform pg_temp.qa_fixture(format('update public.sales_quotations set status = %L, sent_at = now() where id = %L', 'sent', v_id));
   perform public.create_quotation_revision(v_id, gen_random_uuid());
   perform pg_temp.qa_assert((select count(*) from public.sales_quotation_items i join public.sales_quotations q on q.id = i.quotation_id where q.parent_quotation_id = v_id and i.course_name_snapshot = 'QA Course (HRDF)') = 1, 'revision keeps the original snapshot');
   update public.course_commercial_profiles set standard_display_name = 'QA Course', hrdf_display_name = 'QA Course (HRDF)' where course_id = '40000000-0000-0000-0000-000000000001';
@@ -466,7 +531,7 @@ begin
   -- Audit failure rolls the status change back.
   v_id := public.create_quotation_with_items('20000000-0000-0000-0000-000000000001', pg_temp.qa_header(), pg_temp.qa_items(), gen_random_uuid());
   update public.sales_quotations set quotation_no = quotation_no where id = v_id;
-  update public.sales_quotations set quotation_no = 'FAIL-AUDIT-1' where id = v_id;
+  perform pg_temp.qa_fixture(format('update public.sales_quotations set quotation_no = %L where id = %L', 'FAIL-AUDIT-1', v_id));
   perform pg_temp.qa_assert(pg_temp.qa_err(format('select public.mark_quotation_sent(%L)', v_id)) like '%|injected_audit_failure', 'injected audit failure surfaces');
   perform pg_temp.qa_assert((select status from public.sales_quotations where id = v_id) = 'draft' and (select sent_at from public.sales_quotations where id = v_id) is null, 'failed audit rolled the send back');
 end $$;
@@ -521,7 +586,7 @@ begin
   -- Rejected and expired sources are revisable too.
   for r in select x.status from (values ('rejected'), ('expired')) as x(status) loop
     v_src := public.create_quotation_with_items('20000000-0000-0000-0000-000000000001', pg_temp.qa_header(), pg_temp.qa_items(), gen_random_uuid());
-    update public.sales_quotations set status = r.status where id = v_src;
+    perform pg_temp.qa_fixture(format('update public.sales_quotations set status = %L where id = %L', r.status, v_src));
     perform public.create_quotation_revision(v_src, gen_random_uuid());
     perform pg_temp.qa_assert((select status from public.sales_quotations where id = v_src) = 'superseded', r.status || ' source is revisable');
   end loop;
@@ -535,7 +600,7 @@ declare
   v_state text;
 begin
   v_src := public.create_quotation_with_items('20000000-0000-0000-0000-000000000001', pg_temp.qa_header(), pg_temp.qa_items(), gen_random_uuid());
-  update public.sales_quotations set status = 'sent' where id = v_src;
+  perform pg_temp.qa_fixture(format('update public.sales_quotations set status = %L, sent_at = now() where id = %L', 'sent', v_src));
   select quotation_no into v_no from public.sales_quotations where id = v_src;
   insert into public.sales_quotations (opportunity_id, quotation_no, revision_no, status) values ('20000000-0000-0000-0000-000000000002', v_no, 9, 'draft');
   v_state := pg_temp.qa_state();
@@ -551,8 +616,7 @@ declare
   v_before record;
 begin
   v_src := public.create_quotation_with_items('20000000-0000-0000-0000-000000000001', pg_temp.qa_header('{"notes":"FAIL-AUDIT-revise"}'), pg_temp.qa_items(), gen_random_uuid());
-  update public.sales_quotations set quotation_no = 'FAIL-AUDIT-2' where id = v_src;
-  update public.sales_quotations set status = 'sent' where id = v_src;
+  perform pg_temp.qa_fixture(format('update public.sales_quotations set quotation_no = %L, status = %L, sent_at = now() where id = %L', 'FAIL-AUDIT-2', 'sent', v_src));
   v_state := pg_temp.qa_state();
   select status, superseded_at, updated_at into v_before from public.sales_quotations where id = v_src;
   perform pg_temp.qa_assert(pg_temp.qa_err(format('select public.create_quotation_revision(%L, gen_random_uuid())', v_src)) like '%|injected_audit_failure', 'a failing audit insert surfaces');
@@ -581,6 +645,10 @@ begin
 end $$;
 
 -- 12. Real client path: the authenticated role can call the RPC without any table privilege on the ledger ----------------------------------
+-- W2 amendment: databases hardened by harden_anon_function_execute_grants do not give PUBLIC EXECUTE on new functions,
+-- so the session's own pg_temp helpers are granted explicitly before the role switch.
+grant execute on function pg_temp.qa_as(uuid), pg_temp.qa_assert(boolean, text), pg_temp.qa_err(text), pg_temp.qa_header(jsonb),
+  pg_temp.qa_items() to authenticated, anon;
 set local role authenticated;
 select pg_temp.qa_as('aaaaaaaa-0000-0000-0000-000000000001');
 do $$

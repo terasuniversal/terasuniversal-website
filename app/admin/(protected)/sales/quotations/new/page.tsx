@@ -68,6 +68,7 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
         }}
         courseOptions={courseOptions}
         submitLabel="Create Quotation"
+        requestId={crypto.randomUUID()}
       />
     </>
   );

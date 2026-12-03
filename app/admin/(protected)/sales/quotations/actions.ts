@@ -4,16 +4,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
 import { requireModuleCapability } from "../../../../../lib/auth/session";
-import { quotationHeaderSchema, quotationRejectSchema, fieldErrors, type QuotationHeaderInput } from "../../../../../lib/validation/schemas";
-import { computeQuotationTotals } from "../../../../../lib/sales/crm";
+import {
+  quotationHeaderSchema,
+  quotationRejectSchema,
+  quotationRequestSchema,
+  quotationDraftVersionSchema,
+  fieldErrors,
+  type QuotationHeaderInput,
+} from "../../../../../lib/validation/schemas";
+import type { Json } from "../../../../../lib/supabase/database.types";
 import { canonicalizePackageSnapshot, commercialName, type CourseCommercialProfileData, type PackageIncludeSnapshot } from "../../../../../lib/sales/course-commercial";
-import { runQuotationRevision, revisionRedirectPath } from "../../../../../lib/sales/quotation-revision";
-import { runQuotationAccept } from "../../../../../lib/sales/quotation-workflow";
-import { ACTIVITY_UNSAVED_NOTICE, withNotice } from "../../../../../lib/sales/activity-notice";
+import { runQuotationRevision } from "../../../../../lib/sales/quotation-revision";
+import { runQuotationAccept, quotationRpcErrorMessage } from "../../../../../lib/sales/quotation-workflow";
 
 export type SalesActionState = { message?: string; errors?: Record<string, string> };
 
-function revalidateQuotation(id: string, opportunityId?: string) {
+function revalidateQuotation(id: string, opportunityId?: string | null) {
   revalidatePath(`/admin/sales/quotations/${id}`);
   revalidatePath("/admin/sales/quotations");
   if (opportunityId) revalidatePath(`/admin/sales/opportunities/${opportunityId}`);
@@ -30,22 +36,75 @@ function parseItemsField(raw: FormDataEntryValue | null): unknown[] {
   }
 }
 
-// The quotation change is already committed when the timeline write runs (no shared
-// transaction), so a failed activity insert is reported as a partial success, never retried.
-const ACTIVITY_NOT_RECORDED = "Saved, but the timeline entry could not be recorded. Refresh to check before trying again.";
-
-async function logActivity(supabase: any, leadMetadataId: string | null, opportunityId: string, quotationId: string, type: string, note: string | null, actorId: string): Promise<boolean> {
-  const { error } = await supabase.from("sales_activity").insert({ lead_metadata_id: leadMetadataId, opportunity_id: opportunityId, quotation_id: quotationId, type, note, actor_id: actorId });
-  if (error) console.error("sales quotation activity insert failed", { type, code: error.code });
-  return !error;
+function parseHeaderForm(formData: FormData) {
+  return quotationHeaderSchema.safeParse({
+    customer_company_name: formData.get("customer_company_name") ?? "",
+    customer_contact_name: formData.get("customer_contact_name") ?? "",
+    customer_registration_no: formData.get("customer_registration_no") ?? "",
+    customer_email: formData.get("customer_email") ?? "",
+    customer_phone: formData.get("customer_phone") ?? "",
+    billing_address: formData.get("billing_address") ?? "",
+    training_service_address: formData.get("training_service_address") ?? "",
+    valid_until: formData.get("valid_until") ?? "",
+    currency: formData.get("currency") || "MYR",
+    discount: formData.get("discount") || 0,
+    sst_applicable: formData.get("sst_applicable") === "on",
+    sst_rate: formData.get("sst_rate") || 0,
+    terms: formData.get("terms") ?? "",
+    notes: formData.get("notes") ?? "",
+    items: parseItemsField(formData.get("items")),
+  });
 }
 
-async function getLeadMetadataId(supabase: any, opportunityId: string): Promise<string | null> {
-  const { data } = await supabase.from("sales_opportunities").select("lead_metadata_id").eq("id", opportunityId).maybeSingle();
-  return data?.lead_metadata_id ?? null;
+const CUSTOMER_FIELDS = [
+  "customer_company_name",
+  "customer_contact_name",
+  "customer_registration_no",
+  "customer_email",
+  "customer_phone",
+  "billing_address",
+  "training_service_address",
+] as const;
+
+// The header the RPCs take. A customer field is sent only when the form submitted it: on create, an absent field gets
+// the company/opportunity prefill inside create_quotation_with_items, exactly as createQuotation did before W2.
+// Subtotal, tax and total are not sent; the database computes them from the items.
+function quotationHeaderPayload(d: QuotationHeaderInput, submitted: (name: string) => boolean): Json {
+  const header: { [key: string]: Json } = {
+    valid_until: d.valid_until || null,
+    currency: d.currency,
+    discount: d.discount,
+    sst_applicable: d.sst_applicable,
+    sst_rate: d.sst_rate,
+    terms: d.terms || null,
+    notes: d.notes || null,
+  };
+  for (const field of CUSTOMER_FIELDS) if (submitted(field)) header[field] = d[field] || null;
+  return header;
 }
 
-async function prepareQuotationItems(supabase: any, items: QuotationHeaderInput["items"]) {
+type PreparedItem = Omit<QuotationHeaderInput["items"][number], "course_id" | "package_includes_snapshot"> & {
+  course_id: string | null;
+  course_name_snapshot: string | null;
+  hrdf_claim: boolean;
+  package_includes_snapshot: PackageIncludeSnapshot[];
+};
+
+function quotationItemsPayload(rows: PreparedItem[]): Json {
+  return rows.map((item) => ({
+    description: item.description,
+    quantity: item.quantity,
+    unit: item.unit,
+    unit_price: item.unit_price,
+    discount: item.discount,
+    course_id: item.course_id,
+    course_name_snapshot: item.course_name_snapshot,
+    hrdf_claim: item.hrdf_claim,
+    package_includes_snapshot: item.package_includes_snapshot.map((entry) => ({ key: entry.key, label: entry.label })),
+  }));
+}
+
+async function prepareQuotationItems(supabase: any, items: QuotationHeaderInput["items"]): Promise<{ rows: PreparedItem[] } | { error: string }> {
   const courseIds = [...new Set(items.map((item) => item.course_id).filter((id): id is string => Boolean(id)))];
   const profilesByCourse = new Map<string, CourseCommercialProfileData>();
   if (courseIds.length > 0) {
@@ -53,11 +112,14 @@ async function prepareQuotationItems(supabase: any, items: QuotationHeaderInput[
       .from("course_commercial_profiles")
       .select("id, course_id, standard_display_name, hrdf_display_name, hrdf_claimable, quotation_description, package_includes, accommodation_included_default, accommodation_description_default, meals_included_default, meals_description_default")
       .in("course_id", courseIds);
-    if (error) return { error: error.message };
+    if (error) {
+      console.error("quotation course profile read failed", { code: error.code });
+      return { error: "Course details could not be loaded. Try again." };
+    }
     for (const profile of (data ?? []) as CourseCommercialProfileData[]) profilesByCourse.set(profile.course_id, profile);
   }
 
-  const rows = [];
+  const rows: PreparedItem[] = [];
   for (const item of items) {
     const courseId = item.course_id || null;
     if (!courseId) {
@@ -85,232 +147,101 @@ async function prepareQuotationItems(supabase: any, items: QuotationHeaderInput[
   return { rows };
 }
 
-/** Task 8: create quotation (revision 0) from an Opportunity — admin+ only, per sales_quotations RLS. */
+/**
+ * Task 8: create a quotation (revision 0) from an Opportunity. SF-FT02 W2-M1: one call to
+ * create_quotation_with_items(), which writes the header, the items, the opportunity stage, the timeline entry and
+ * the audit event in one transaction (no partial quotation). The form's request id makes a resubmit return the same
+ * quotation instead of a duplicate.
+ */
 export async function createQuotation(
   opportunityId: string,
   _prev: SalesActionState,
   formData: FormData
 ): Promise<SalesActionState> {
-  const profile = await requireModuleCapability("sales_quotations", "edit");
-  const parsed = quotationHeaderSchema.safeParse({
-    customer_company_name: formData.get("customer_company_name") ?? "",
-    customer_contact_name: formData.get("customer_contact_name") ?? "",
-    customer_registration_no: formData.get("customer_registration_no") ?? "",
-    customer_email: formData.get("customer_email") ?? "",
-    customer_phone: formData.get("customer_phone") ?? "",
-    billing_address: formData.get("billing_address") ?? "",
-    training_service_address: formData.get("training_service_address") ?? "",
-    valid_until: formData.get("valid_until") ?? "",
-    currency: formData.get("currency") || "MYR",
-    discount: formData.get("discount") || 0,
-    sst_applicable: formData.get("sst_applicable") === "on",
-    sst_rate: formData.get("sst_rate") || 0,
-    terms: formData.get("terms") ?? "",
-    notes: formData.get("notes") ?? "",
-    items: parseItemsField(formData.get("items")),
-  });
+  await requireModuleCapability("sales_quotations", "edit");
+  const parsed = parseHeaderForm(formData);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const request = quotationRequestSchema.safeParse({ request_id: formData.get("request_id") ?? "" });
+  if (!request.success) return { message: request.error.issues[0]?.message };
   const d = parsed.data;
 
   const supabase = await createSupabaseServerClient();
   const preparedItems = await prepareQuotationItems(supabase, d.items);
   if ("error" in preparedItems) return { message: preparedItems.error };
-  const { data: opportunity } = await supabase.from("sales_opportunities").select("*").eq("id", opportunityId).maybeSingle();
-  if (!opportunity) return { message: "Opportunity not found." };
-  if (opportunity.stage === "won" || opportunity.stage === "lost" || opportunity.stage === "cancelled") {
-    return { message: `This opportunity is already ${opportunity.stage} — a new quotation cannot be created for it.` };
-  }
-  const { data: company } = opportunity.company_id
-    ? await supabase.from("companies").select("company_name, registration_no, email, phone, person_in_charge, pic_email, pic_phone, billing_address, address").eq("id", opportunity.company_id).maybeSingle()
-    : { data: null };
-  const submitted = (name: string) => formData.has(name);
 
-  const totals = computeQuotationTotals({
-    items: d.items.map((i) => ({ quantity: i.quantity, unitPrice: i.unit_price, discount: i.discount })),
-    discount: d.discount,
-    sstApplicable: d.sst_applicable,
-    sstRate: d.sst_rate,
+  const { data: quotationId, error } = await supabase.rpc("create_quotation_with_items", {
+    p_opportunity_id: opportunityId,
+    p_header: quotationHeaderPayload(d, (name) => formData.has(name)),
+    p_items: quotationItemsPayload(preparedItems.rows),
+    p_request_id: request.data.request_id,
   });
-  const sstRate = d.sst_applicable ? d.sst_rate : 0;
-  if (totals.taxableAmount < 0 || totals.total < 0) return { message: "Discount cannot exceed the quotation amount." };
+  if (error || !quotationId) {
+    console.error("create_quotation_with_items failed", { code: error?.code ?? null });
+    return { message: quotationRpcErrorMessage(error) };
+  }
 
-  const { data: quotation, error } = await supabase
-    .from("sales_quotations")
-    .insert({
-      opportunity_id: opportunityId,
-      valid_until: d.valid_until || null,
-      currency: d.currency,
-      subtotal: totals.subtotal,
-      discount: d.discount,
-      sst_applicable: d.sst_applicable,
-      sst_rate: sstRate,
-      sst_amount: totals.tax,
-      tax: totals.tax,
-      total: totals.total,
-      terms: d.terms || null,
-      notes: d.notes || null,
-      created_by: profile.id,
-      customer_company_name: submitted("customer_company_name") ? d.customer_company_name || null : company?.company_name || opportunity.company_name || null,
-      customer_contact_name: submitted("customer_contact_name") ? d.customer_contact_name || null : company?.person_in_charge || opportunity.contact_person || null,
-      customer_registration_no: submitted("customer_registration_no") ? d.customer_registration_no || null : company?.registration_no || null,
-      customer_email: submitted("customer_email") ? d.customer_email || null : company?.email || company?.pic_email || opportunity.contact_email || null,
-      customer_phone: submitted("customer_phone") ? d.customer_phone || null : company?.phone || company?.pic_phone || opportunity.contact_phone || null,
-      billing_address: submitted("billing_address") ? d.billing_address || null : company?.billing_address || company?.address || null,
-      training_service_address: submitted("training_service_address") ? d.training_service_address || null : null,
-    })
-    .select("id, quotation_no")
-    .single();
-  if (error) return { message: error.message };
-
-  const { error: itemsError } = await supabase.from("sales_quotation_items").insert(
-    preparedItems.rows.map((item, index) => ({
-      quotation_id: quotation.id,
-      description: item.description,
-      quantity: item.quantity,
-      unit: item.unit,
-      unit_price: item.unit_price,
-      discount: item.discount,
-      sort_order: index,
-      course_id: item.course_id,
-      course_name_snapshot: item.course_name_snapshot,
-      hrdf_claim: item.hrdf_claim,
-      package_includes_snapshot: item.package_includes_snapshot,
-    }))
-  );
-  if (itemsError) return { message: itemsError.message };
-
-  // Moving to "quotation" stage happens here rather than only on send — a
-  // draft in progress already means the opportunity left "qualified".
-  await supabase.from("sales_opportunities").update({ stage: "quotation", updated_at: new Date().toISOString() }).eq("id", opportunityId);
-
-  const leadMetadataId = await getLeadMetadataId(supabase, opportunityId);
-  // The quotation exists now; returning to the form here would invite a duplicate, so the
-  // redirect stands and carries a fixed notice when the timeline write failed.
-  const logged = await logActivity(supabase, leadMetadataId, opportunityId, quotation.id, "quotation_created", `${quotation.quotation_no} created`, profile.id);
-
-  revalidateQuotation(quotation.id, opportunityId);
-  const detailPath = `/admin/sales/quotations/${quotation.id}`;
-  redirect(logged ? detailPath : withNotice(detailPath, ACTIVITY_UNSAVED_NOTICE));
+  revalidateQuotation(quotationId, opportunityId);
+  redirect(`/admin/sales/quotations/${quotationId}`);
 }
 
-/** Edits are only allowed while status='draft' — checked here, not just hidden in the UI. */
+/**
+ * Edits are only allowed while status='draft'. SF-FT02 W2-M1: replace_quotation_draft() replaces the header and ALL
+ * items in one transaction and refuses a non-draft (quotation_not_draft) or a draft changed since the editor rendered
+ * it (quotation_stale).
+ */
 export async function updateQuotationDraft(
   quotationId: string,
   _prev: SalesActionState,
   formData: FormData
 ): Promise<SalesActionState> {
   await requireModuleCapability("sales_quotations", "edit");
-  const parsed = quotationHeaderSchema.safeParse({
-    customer_company_name: formData.get("customer_company_name") ?? "",
-    customer_contact_name: formData.get("customer_contact_name") ?? "",
-    customer_registration_no: formData.get("customer_registration_no") ?? "",
-    customer_email: formData.get("customer_email") ?? "",
-    customer_phone: formData.get("customer_phone") ?? "",
-    billing_address: formData.get("billing_address") ?? "",
-    training_service_address: formData.get("training_service_address") ?? "",
-    valid_until: formData.get("valid_until") ?? "",
-    currency: formData.get("currency") || "MYR",
-    discount: formData.get("discount") || 0,
-    sst_applicable: formData.get("sst_applicable") === "on",
-    sst_rate: formData.get("sst_rate") || 0,
-    terms: formData.get("terms") ?? "",
-    notes: formData.get("notes") ?? "",
-    items: parseItemsField(formData.get("items")),
-  });
+  const parsed = parseHeaderForm(formData);
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const version = quotationDraftVersionSchema.safeParse({ expected_updated_at: formData.get("expected_updated_at") ?? "" });
+  if (!version.success) return { message: version.error.issues[0]?.message };
   const d = parsed.data;
 
   const supabase = await createSupabaseServerClient();
-  const { data: existing } = await supabase.from("sales_quotations").select("status, opportunity_id").eq("id", quotationId).maybeSingle();
+  const { data: existing, error: readError } = await supabase.from("sales_quotations").select("opportunity_id").eq("id", quotationId).maybeSingle();
+  if (readError) return { message: "The quotation could not be loaded. Reload the page and try again." };
   if (!existing) return { message: "Quotation not found." };
-  if (existing.status !== "draft") return { message: "Only draft quotations can be edited. Create a revision instead." };
   const preparedItems = await prepareQuotationItems(supabase, d.items);
   if ("error" in preparedItems) return { message: preparedItems.error };
 
-  const totals = computeQuotationTotals({
-    items: d.items.map((i) => ({ quantity: i.quantity, unitPrice: i.unit_price, discount: i.discount })),
-    discount: d.discount,
-    sstApplicable: d.sst_applicable,
-    sstRate: d.sst_rate,
+  const { error } = await supabase.rpc("replace_quotation_draft", {
+    p_quotation_id: quotationId,
+    p_header: quotationHeaderPayload(d, () => true),
+    p_items: quotationItemsPayload(preparedItems.rows),
+    p_expected_updated_at: version.data.expected_updated_at,
   });
-  const sstRate = d.sst_applicable ? d.sst_rate : 0;
-  if (totals.taxableAmount < 0 || totals.total < 0) return { message: "Discount cannot exceed the quotation amount." };
+  if (error) {
+    console.error("replace_quotation_draft failed", { code: error.code ?? null });
+    return { message: quotationRpcErrorMessage(error) };
+  }
 
-  const { error } = await supabase
-    .from("sales_quotations")
-    .update({
-      valid_until: d.valid_until || null,
-      currency: d.currency,
-      subtotal: totals.subtotal,
-      discount: d.discount,
-      sst_applicable: d.sst_applicable,
-      sst_rate: sstRate,
-      sst_amount: totals.tax,
-      tax: totals.tax,
-      total: totals.total,
-      terms: d.terms || null,
-      notes: d.notes || null,
-      updated_at: new Date().toISOString(),
-      customer_company_name: d.customer_company_name || null,
-      customer_contact_name: d.customer_contact_name || null,
-      customer_registration_no: d.customer_registration_no || null,
-      customer_email: d.customer_email || null,
-      customer_phone: d.customer_phone || null,
-      billing_address: d.billing_address || null,
-      training_service_address: d.training_service_address || null,
-    })
-    .eq("id", quotationId);
-  if (error) return { message: error.message };
-
-  await supabase.from("sales_quotation_items").delete().eq("quotation_id", quotationId);
-  const { error: itemsError } = await supabase.from("sales_quotation_items").insert(
-    preparedItems.rows.map((item, index) => ({
-      quotation_id: quotationId,
-      description: item.description,
-      quantity: item.quantity,
-      unit: item.unit,
-      unit_price: item.unit_price,
-      discount: item.discount,
-      sort_order: index,
-      course_id: item.course_id,
-      course_name_snapshot: item.course_name_snapshot,
-      hrdf_claim: item.hrdf_claim,
-      package_includes_snapshot: item.package_includes_snapshot,
-    }))
-  );
-  if (itemsError) return { message: itemsError.message };
-
-  revalidateQuotation(quotationId, existing.opportunity_id);
+  revalidateQuotation(quotationId, (existing as { opportunity_id: string | null }).opportunity_id);
   return {};
 }
 
 /**
- * Task 10: "Send Quotation" is a manual status transition only — no email
- * is actually dispatched. Prepares the status/data architecture per the
- * task's explicit fallback ("if email delivery is out of scope, prepare
- * the status/data architecture only") rather than wiring Resend without
- * first getting sign-off on a quotation-email template/sender identity
- * that doesn't exist yet. sent_at is idempotency-guarded (status must
- * currently be draft) to prevent accidental repeated "sends".
+ * Task 10: "Send Quotation" is a manual status transition only — no email is actually dispatched. SF-FT02 W2-M1:
+ * mark_quotation_sent() moves a draft to sent with its timeline entry and audit event in one transaction, and only
+ * when the items add up to the subtotal (A-1). A second call finds it already sent and is refused.
  */
 export async function markQuotationSent(quotationId: string, _prev: SalesActionState, _formData: FormData): Promise<SalesActionState> {
-  const profile = await requireModuleCapability("sales_quotations", "edit");
+  await requireModuleCapability("sales_quotations", "edit");
   const supabase = await createSupabaseServerClient();
-  const { data: existing } = await supabase.from("sales_quotations").select("status, opportunity_id, quotation_no").eq("id", quotationId).maybeSingle();
+  const { data: existing, error: readError } = await supabase.from("sales_quotations").select("opportunity_id").eq("id", quotationId).maybeSingle();
+  if (readError) return { message: "The quotation could not be loaded. Reload the page and try again." };
   if (!existing) return { message: "Quotation not found." };
-  if (existing.status !== "draft") return { message: "Only draft quotations can be marked as sent." };
 
-  const { error } = await supabase
-    .from("sales_quotations")
-    .update({ status: "sent", sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq("id", quotationId);
-  if (error) return { message: error.message };
+  const { error } = await supabase.rpc("mark_quotation_sent", { p_quotation_id: quotationId });
+  if (error) {
+    console.error("mark_quotation_sent failed", { code: error.code ?? null });
+    return { message: quotationRpcErrorMessage(error) };
+  }
 
-  const leadMetadataId = await getLeadMetadataId(supabase, existing.opportunity_id);
-  const logged = await logActivity(supabase, leadMetadataId, existing.opportunity_id, quotationId, "quotation_sent", `${existing.quotation_no} marked as sent`, profile.id);
-
-  revalidateQuotation(quotationId, existing.opportunity_id);
-  if (!logged) return { message: ACTIVITY_NOT_RECORDED };
+  revalidateQuotation(quotationId, (existing as { opportunity_id: string | null }).opportunity_id);
   return {};
 }
 
@@ -343,22 +274,20 @@ export async function rejectQuotationAction(quotationId: string, _prev: SalesAct
 }
 
 /**
- * Task 9: revisions. The prior quotation is marked superseded (never
- * overwritten/deleted — its historical data stays fully auditable), a new
- * row is created with the SAME quotation_no and revision_no + 1, items are
- * copied so staff edit from where the client left off rather than from
- * scratch.
- *
- * The sequence lives in lib/sales/quotation-revision.ts: replacement first,
- * original superseded last. It is not atomic (see that file).
+ * Task 9: revisions. The prior quotation is marked superseded (never overwritten/deleted — its historical data stays
+ * fully auditable); the new draft keeps the SAME quotation_no with the next revision_no and a copy of the items and
+ * every stored snapshot. SF-FT02 W2-M1: all of it is one create_quotation_revision() transaction (see
+ * lib/sales/quotation-revision.ts); the form's request id makes a resubmit return the same revision.
  */
-export async function createRevision(quotationId: string, _prev: SalesActionState, _formData: FormData): Promise<SalesActionState> {
-  const profile = await requireModuleCapability("sales_quotations", "edit");
+export async function createRevision(quotationId: string, _prev: SalesActionState, formData: FormData): Promise<SalesActionState> {
+  await requireModuleCapability("sales_quotations", "edit");
+  const request = quotationRequestSchema.safeParse({ request_id: formData.get("request_id") ?? "" });
+  if (!request.success) return { message: request.error.issues[0]?.message };
   const supabase = await createSupabaseServerClient();
 
-  const result = await runQuotationRevision(supabase, { quotationId, actorId: profile.id });
+  const result = await runQuotationRevision(supabase, { quotationId, requestId: request.data.request_id });
   if (!result.ok) return { message: result.message };
 
   revalidateQuotation(result.revisionId, result.opportunityId);
-  redirect(revisionRedirectPath(result));
+  redirect(`/admin/sales/quotations/${result.revisionId}`);
 }

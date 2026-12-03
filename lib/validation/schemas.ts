@@ -681,6 +681,21 @@ export const quotationRejectSchema = z.object({
 export type QuotationRejectInput = z.infer<typeof quotationRejectSchema>;
 
 /**
+ * SF-FT02 W2: the request id of a quotation create or revision form. It comes from the rendered page, so a double
+ * submit or a retry after a lost response is the same request; the database (create_quotation_with_items,
+ * create_quotation_revision) enforces it. This only rejects a malformed request early.
+ */
+export const quotationRequestSchema = z.object({
+  request_id: z.string().trim().uuid("This form has expired. Reload the page and try again."),
+});
+
+/** SF-FT02 W2: the updated_at the draft editor rendered; replace_quotation_draft refuses a different one (quotation_stale). */
+export const quotationDraftVersionSchema = z.object({
+  expected_updated_at: z.string().trim().min(1, "This form has expired. Reload the page and try again.")
+    .refine((value) => !Number.isNaN(Date.parse(value)), "This form has expired. Reload the page and try again."),
+});
+
+/**
  * Invoice Module V1. Draft editing is deliberately narrow — invoice_date,
  * due_date, the billing snapshot fields, notes, and payment_terms only.
  * Commercial fields (items, subtotal/tax/total) are copied once from the

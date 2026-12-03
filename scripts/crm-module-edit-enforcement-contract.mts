@@ -153,7 +153,16 @@ for (const file of ACTIVITY_FILES) {
     }
   });
 }
-for (const file of ["app/admin/(protected)/sales/leads/actions.ts", "app/admin/(protected)/sales/opportunities/actions.ts", "app/admin/(protected)/sales/quotations/actions.ts"]) {
+// SF-FT02 W2-M1 named amendment W2-CA-ACTIVITY: quotation create, send and revise write their timeline entry inside the
+// same database transaction as the change (create_quotation_with_items / mark_quotation_sent / create_quotation_revision),
+// so the quotation actions have no separate timeline write that could fail on its own. That is stronger than reporting it.
+check("quotation actions write no timeline entry of their own (the RPC writes it atomically)", () => {
+  const quotations = read("app/admin/(protected)/sales/quotations/actions.ts");
+  assert.doesNotMatch(quotations, /from\("sales_activity"\)/);
+  assert.doesNotMatch(quotations, /logActivity/);
+  assert.doesNotMatch(quotations, /ACTIVITY_NOT_RECORDED|ACTIVITY_UNSAVED_NOTICE/);
+});
+for (const file of ["app/admin/(protected)/sales/leads/actions.ts", "app/admin/(protected)/sales/opportunities/actions.ts"]) {
   check(`${file}: logActivity reports failure to its caller`, () => {
     const body = functionBlocks(read(file)).get("logActivity") ?? "";
     assert.match(body, /Promise<boolean>/);
@@ -170,7 +179,9 @@ check("opportunity and quotation actions that return state report a failed timel
   const opp = functionBlocks(read("app/admin/(protected)/sales/opportunities/actions.ts"));
   for (const name of ["updateOpportunityStage", "assignOpportunity"]) assert.match(opp.get(name) ?? "", /if \(!logged\) return \{ message: ACTIVITY_NOT_RECORDED \}/, name);
   const quotes = functionBlocks(read("app/admin/(protected)/sales/quotations/actions.ts"));
-  assert.match(quotes.get("markQuotationSent") ?? "", /if \(!logged\) return \{ message: ACTIVITY_NOT_RECORDED \}/);
+  // W2-CA-ACTIVITY: send is one RPC (status, timeline and audit together); any failure comes back as a fixed message.
+  assert.match(quotes.get("markQuotationSent") ?? "", /await supabase\.rpc\("mark_quotation_sent", \{ p_quotation_id: quotationId \}\)/);
+  assert.match(quotes.get("markQuotationSent") ?? "", /return \{ message: quotationRpcErrorMessage\(error\) \};/);
 });
 check("activity failures are logged without note text or row data", () => {
   for (const file of ACTIVITY_FILES.slice(0, 6)) {
@@ -267,10 +278,13 @@ check("activity notices are fixed, data-free values", () => {
   assert.match(lib, /LINK_FAILED_NOTICE = "link-failed"/);
   assert.match(lib, /`\$\{path\}\$\{path\.includes\("\?"\) \? "&" : "\?"\}notice=\$\{notice\}`/);
 });
-check("createQuotation redirects with a notice when its timeline write fails", () => {
+check("createQuotation writes the quotation, items and timeline in one RPC and opens the new quotation", () => {
+  // W2-CA-ACTIVITY: there is no partially saved state left to warn about, so the notice redirect is gone.
   const body = functionBlocks(read(P + "sales/quotations/actions.ts")).get("createQuotation") ?? "";
-  assert.match(body, /const logged = await logActivity\(/);
-  assert.match(body, /redirect\(logged \? detailPath : withNotice\(detailPath, ACTIVITY_UNSAVED_NOTICE\)\)/);
+  assert.match(body, /await supabase\.rpc\("create_quotation_with_items", \{/);
+  assert.match(body, /return \{ message: quotationRpcErrorMessage\(error\) \};/);
+  assert.match(body, /redirect\(`\/admin\/sales\/quotations\/\$\{quotationId\}`\)/);
+  assert.doesNotMatch(body, /withNotice|logActivity/);
 });
 check("createTask redirects with a warning when its timeline write fails", () => {
   const body = functionBlocks(read(P + "sales/tasks/actions.ts")).get("createTask") ?? "";
@@ -300,7 +314,8 @@ check("notice pages render only the fixed messages for the fixed values", () => 
   const opp = read(P + "sales/opportunities/[id]/page.tsx");
   assert.match(opp, /notice === ACTIVITY_UNSAVED_NOTICE && <div className="ta-alert ta-alert-info" role="status">\{ACTIVITY_UNSAVED_MESSAGE\}/);
   assert.match(opp, /notice === LINK_FAILED_NOTICE && <div className="ta-alert ta-alert-error" role="alert">\{OPPORTUNITY_LINK_FAILED_MESSAGE\}/);
-  assert.match(read(P + "sales/quotations/[id]/page.tsx"), /notice === ACTIVITY_UNSAVED_NOTICE && \(\s*<div className="ta-alert ta-alert-info" role="status">\{ACTIVITY_UNSAVED_MESSAGE\}/);
+  // W2-CA-ACTIVITY: no quotation action redirects with a notice any more, so the quotation page reads none.
+  assert.doesNotMatch(read(P + "sales/quotations/[id]/page.tsx"), /ACTIVITY_UNSAVED|REVISION_AUDIT_NOTICE|searchParams/);
   assert.match(read(P + "schedules/[id]/page.tsx"), /notice === ACTIVITY_UNSAVED_NOTICE && \(\s*<div className="ta-alert ta-alert-info" role="status">\{ACTIVITY_UNSAVED_MESSAGE\}/);
   for (const page of ["sales/tasks/page.tsx", "sales/tasks/[id]/page.tsx"]) assert.match(read(P + page), /isTaskQueueWarning\(sp\.feedback\)/);
 });
