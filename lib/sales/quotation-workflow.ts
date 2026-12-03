@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SalesTaskRow } from "./crm";
+import { QUOTATION_EXPIRED_ACCEPT_MESSAGE, QUOTATION_RPC_GENERIC_MESSAGE, quotationRpcErrorMessage } from "./quotation-rpc-errors.js";
 
 export type QuotationExpiryState = "none" | "valid" | "expiring_soon" | "expired";
 
@@ -35,18 +36,21 @@ export function quotationExpiryState(validUntil: string | null, now = new Date()
   return validUntil <= addCalendarDays(today, 7) ? "expiring_soon" : "valid";
 }
 
-export const QUOTATION_EXPIRED_ACCEPT_MESSAGE =
-  "This quotation has expired and cannot be accepted. Create a revision, update its validity date, and send it to the client again.";
+// The message lives with the RPC error map (quotation-rpc-errors.js) so the database refusal and this gate say the same thing.
+export { QUOTATION_EXPIRED_ACCEPT_MESSAGE };
 
 /**
  * Application-layer acceptance gate (Slice 1). It uses the same Malaysia calendar-day
- * rule as the Expired label, so the screen and the Server Action always agree. The
- * accept_quotation RPC does not check expiry yet, so this is not full backend
- * enforcement: a direct RPC call by an admin is still outside this gate.
+ * rule as the Expired label, so the screen and the Server Action always agree. Since
+ * SF-FT02 W2-M2 the accept_quotation RPC applies the same rule itself (quotation_expired);
+ * this check stays as the user-facing layer and the database is the final authority.
  */
 export function quotationAcceptExpiryBlock(validUntil: string | null, now = new Date()): string | null {
   return quotationExpiryState(validUntil, now) === "expired" ? QUOTATION_EXPIRED_ACCEPT_MESSAGE : null;
 }
+
+// SF-FT02 W2: RPC error codes map to fixed messages; the map is shared with quotation-revision.ts.
+export { QUOTATION_RPC_GENERIC_MESSAGE, quotationRpcErrorMessage };
 
 export type QuotationAcceptResult =
   | { ok: true; opportunityId: string | null }
@@ -77,7 +81,7 @@ export async function runQuotationAccept(supabase: SupabaseClient, quotationId: 
   if (expiryBlock) return { ok: false, message: expiryBlock };
 
   const { error } = await supabase.rpc("accept_quotation", { p_quotation_id: quotationId });
-  if (error) return { ok: false, message: error.message };
+  if (error) return { ok: false, message: quotationRpcErrorMessage(error) };
   return { ok: true, opportunityId: row.opportunity_id };
 }
 

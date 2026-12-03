@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../../../lib/supabase/server";
-import { requireRole, requireModuleAccess } from "../../../../../../lib/auth/session";
+import { requireModuleCapability, requireModuleAccess } from "../../../../../../lib/auth/session";
 import { PageHead, Card } from "../../../../../../components/admin/ui";
 import { QuotationItemsEditor } from "../QuotationItemsEditor";
 import { createQuotation } from "../actions";
@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
  * (Task 8: "Do not silently fabricate pricing").
  */
 export default async function NewQuotationPage({ searchParams }: { searchParams: Promise<{ opportunityId?: string }> }) {
-  await requireRole("admin");
+  // B6-F5 (SF-FT02 W2): the same gate as createQuotation and create_quotation_with_items, not the Admin role.
+  await requireModuleCapability("sales_quotations", "edit");
   await requireModuleAccess("sales_quotations", "edit");
   const sp = await searchParams;
   if (!sp.opportunityId) notFound();
@@ -68,6 +69,7 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
         }}
         courseOptions={courseOptions}
         submitLabel="Create Quotation"
+        requestId={crypto.randomUUID()}
       />
     </>
   );

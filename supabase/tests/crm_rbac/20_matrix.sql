@@ -163,6 +163,11 @@ insert into rbac_test.cases values
  ('T43','widen','RPC','create_internal_sales_lead (editor gate, not changed by this work)',
   $s$select public.create_internal_sales_lead('Probe', 'probe@rbac.invalid', null, null, null, null, null, null, null)::text$s$,
   'ADADDADDDADDADDD', 'ADADDADDDADDADDD');
+-- SF-FT02 W2 final hardening (R1): once the W2 lifecycle guard is live, no client role writes sales_quotations
+-- directly; quotations are created and changed through the governed RPCs only, so the direct probes are denied for all.
+update rbac_test.cases set post = 'DDDDDDDDDDDDDDDD'
+where id in ('T02', 'T03') and exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where n.nspname = 'app' and p.proname = 'guard_quotation_lifecycle' and p.prosrc like '%quotation_direct_write_forbidden%');
 
 create or replace function rbac_test.run(p_stage text) returns table (pass int, fail int) language plpgsql as $$
 declare

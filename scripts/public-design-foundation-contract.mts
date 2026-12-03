@@ -11,6 +11,7 @@ import { w10uxAdminBoundaryApproved } from "./w10ux-approved.mts"; // CE-1: the 
 import { ft1r1AdminApproved } from "./ft1r1-approved.mts"; // F-T1-r1: the 28 exact Training T1 admin paths, content-gated
 import { invA1Approved } from "./inv-a1-approved.mts"; // INV-A1: the one invoice print page, content-gated
 import { sfft02AdminApproved } from "./sfft02-approved.mts"; // SF-FT02: exact per-bundle admin paths (W1 B1), content-gated
+import { sfft02W2AdminApproved } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 (R1-4): exact W2 paths on the W1 release, content-gated
 
 // Contract for the scoped public design foundation (Phase S1): components/premium/premium.module.css and fonts.js.
 // Proves the kit cannot reach the admin/CRM shell, certificate pages or the attendance print layout, and that the
@@ -175,7 +176,8 @@ check("protected paths have no changes against the contract base except the S5B-
   const outsideT1 = changed.filter((path) => !ft1r1AdminApproved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* F-T1-r1 exact paths */
   const outsideA1 = outsideT1.filter((path) => !invA1Approved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* INV-A1 exact path */
   const outsideSf = outsideA1.filter((path) => !sfft02AdminApproved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 exact paths */
-  assert.deepEqual(outsideSf, [], outsideSf.join(", "));
+  const outsideW2 = outsideSf.filter((path) => !sfft02W2AdminApproved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 W2 exact paths */
+  assert.deepEqual(outsideW2, [], outsideW2.join(", "));
 });
 check("Round 1: app/layout.js changes only the two JSON-LD email values", () => {
   // Public-First F-5 (canonical origin centralised) is reverted first; only the Round 1 lines may then differ from HEAD.

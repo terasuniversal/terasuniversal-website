@@ -604,6 +604,23 @@ export interface Database {
           payment_states: Json;
         }[];
       };
+      // SF-FT02 W2-M1 (20261203100000): atomic quotation writes. Gate inside each: app.can_module('sales_quotations','edit').
+      create_quotation_with_items: {
+        Args: { p_opportunity_id: string; p_header: Json; p_items: Json; p_request_id: string };
+        Returns: string;
+      };
+      replace_quotation_draft: {
+        Args: { p_quotation_id: string; p_header: Json; p_items: Json; p_expected_updated_at: string };
+        Returns: undefined;
+      };
+      create_quotation_revision: {
+        Args: { p_source_quotation_id: string; p_request_id: string };
+        Returns: string;
+      };
+      mark_quotation_sent: {
+        Args: { p_quotation_id: string };
+        Returns: undefined;
+      };
       [key: string]: any;
     };
     Enums: {

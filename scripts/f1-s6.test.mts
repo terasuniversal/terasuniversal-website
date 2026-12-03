@@ -16,6 +16,7 @@ import {
 } from "./f1-approved.mts";
 import { revertFt1r1 } from "./ft1r1-approved.mts"; // F-T1-r1 is later than S6-F1-R1: undone first
 import { revertSfft02, SFFT02_S6_ENTRIES } from "./sfft02-approved.mts"; // SF-FT02 is later than F-T1-r1: undone before it
+import { revertSfft02W2, SFFT02_W2_S6_ENTRIES } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than SF-FT02: undone first
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -28,6 +29,9 @@ const read = (p: string) => lf(readFileSync(join(rootPath, p), "utf8"));
 // SF-FT02 s6 exception therefore (correctly, fail closed) never exempts it while the contract base is F1_PIN, as these
 // probes pin it. Exactly that line is filtered from every S6 result here; the last test proves it is the only one.
 const SFFT02_AT_F1 = [" M supabase/tests/crm_rbac/30_checks.sql"];
+// SF-FT02 W2 final hardening amends 20_matrix.sql, which also changed between F1_PIN and the W2 pin (93cd46a3): the W2 s6
+// exception likewise never exempts it while the contract base is F1_PIN. The same filtering and proof apply.
+const SFFT02_W2_AT_F1 = [" M supabase/tests/crm_rbac/20_matrix.sql"];
 /** The S6 protected-areas result line from the real contract, with the list of rejected lines it reports. */
 const s6 = (): { pass: boolean; rejected: string[] } => {
   let out: string;
@@ -36,7 +40,7 @@ const s6 = (): { pass: boolean; rejected: string[] } => {
   const line = out.split("\n").find((l) => l.includes(PROTECTED_TITLE)) ?? "";
   if (line.startsWith("LULUS")) return { pass: true, rejected: [] };
   const list = line.includes(" -> ") ? line.split(" -> ")[1] : "";
-  const rejected = list.split(", ").filter(Boolean).filter((l) => !SFFT02_AT_F1.includes(l));
+  const rejected = list.split(", ").filter(Boolean).filter((l) => !SFFT02_AT_F1.includes(l) && !SFFT02_W2_AT_F1.includes(l));
   return { pass: line !== "" && rejected.length === 0, rejected };
 };
 /** Run fn with a temporary change, always restoring the file byte-for-byte (or removing a created file). */
@@ -146,7 +150,7 @@ test("S6-F1-R1 negative: wrong status line, an existing file at the baseline/con
 });
 
 test("S6-F1-R1 contract integrity: undoing the two named edits restores s6-content-contract.mts at the pin exactly", () => {
-  const read = (p: string) => revertFt1r1(p, revertSfft02(p, lf(readFileSync(join(rootPath, p), "utf8")))); // F-T1-r1: undo T1 first (fails closed); SF-FT02 before it
+  const read = (p: string) => revertFt1r1(p, revertSfft02(p, revertSfft02W2(p, lf(readFileSync(join(rootPath, p), "utf8"))))); // F-T1-r1: undo T1 first (fails closed); SF-FT02 before it, W2 before that
   const before = lf(git(["show", `${F1_PIN}:${S6}`]) + "\n");
   assert.equal(revertF1S6(read(S6)), before);
   assert.equal(F1_S6_EDITS.length, 2);
@@ -170,4 +174,10 @@ test("SF-FT02 W1 B2-INV at F1_PIN: the only filtered line is an SF-FT02 M entry 
   assert.deepEqual(atF1, SFFT02_AT_F1);
   for (const e of SFFT02_S6_ENTRIES.filter((x) => !SFFT02_AT_F1.includes(` M ${x.path}`) && x.status === "M"))
     assert.equal(git(["rev-parse", `${F1_PIN}:${e.path}`]), e.base_blob, `${e.path} is exempt at F1_PIN too`);
+});
+
+test("SF-FT02 W2 at F1_PIN: the only filtered W2 line is a W2 M entry whose F1_PIN blob is not its declared base", () => {
+  const atF1 = SFFT02_W2_S6_ENTRIES.filter((e) => e.status === "M" && git(["rev-parse", `${F1_PIN}:${e.path}`]) !== e.base_blob)
+    .map((e) => ` M ${e.path}`);
+  assert.deepEqual(atF1, SFFT02_W2_AT_F1);
 });

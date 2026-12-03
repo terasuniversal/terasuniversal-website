@@ -10,15 +10,13 @@ import { getQuotationInvoiceSummaries } from "../../../../../../lib/sales/invoic
 import { LeadActivityTimeline } from "../../leads/[id]/LeadActivityTimeline";
 import { QuotationItemsEditor } from "../QuotationItemsEditor";
 import { QuotationActionsPanel } from "./QuotationActionsPanel";
-import { REVISION_AUDIT_NOTICE } from "../../../../../../lib/sales/quotation-revision";
-import { ACTIVITY_UNSAVED_NOTICE, ACTIVITY_UNSAVED_MESSAGE } from "../../../../../../lib/sales/activity-notice";
 import { updateQuotationDraft } from "../actions";
 import { loadCourseCommercialOptions, normalizePackageIncludeItems } from "../../../../../../lib/sales/course-commercial";
 
 export const metadata = { title: "Quotation Detail — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
 
-export default async function QuotationDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }> }) {
+export default async function QuotationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await requireRole("editor");
   await requireModuleAccess("sales_quotations");
   // Quotation changes need Quotations edit; creating the invoice writes to Invoices, so it needs that module's edit.
@@ -41,7 +39,6 @@ export default async function QuotationDetailPage({ params, searchParams }: { pa
     ? "Creating an invoice requires Custom Module Access with Invoices Edit."
     : "Creating an invoice requires Invoices Edit access.";
   const { id } = await params;
-  const { notice } = await searchParams;
   const supabase = await createSupabaseServerClient();
 
   const { data: quotation, error: quotationReadError } = await supabase.from("sales_quotations").select("*").eq("id", id).maybeSingle();
@@ -116,14 +113,6 @@ export default async function QuotationDetailPage({ params, searchParams }: { pa
           ? <Link href={`/admin/sales/opportunities/${opportunity.id}`} className="ta-btn ta-btn-outline">← Back to Opportunity</Link>
           : <Link href="/admin/sales/quotations" className="ta-btn ta-btn-outline">← Back to Quotations</Link>}
       />
-      {notice === ACTIVITY_UNSAVED_NOTICE && (
-        <div className="ta-alert ta-alert-info" role="status">{ACTIVITY_UNSAVED_MESSAGE}</div>
-      )}
-      {notice === REVISION_AUDIT_NOTICE && (
-        <div className="ta-alert ta-alert-info" role="status">
-          This revision was created and saved. Its entry in the activity log could not be recorded, so the timeline may be missing it.
-        </div>
-      )}
       {q.status === "draft" && expiry === "expired" && (
         <div className="ta-alert ta-alert-error" role="status">
           This draft&apos;s validity date ({formatMalaysiaDate(q.valid_until)}) has already passed — a revision keeps the original date. Update the validity date before sending; an expired quotation cannot be accepted.
@@ -177,6 +166,7 @@ export default async function QuotationDetailPage({ params, searchParams }: { pa
               initialItems={items.map((i) => ({ description: i.description, quantity: String(i.quantity), unit: i.unit, unit_price: String(i.unit_price), discount: String(i.discount), course_id: i.course_id ?? "", course_name_snapshot: i.course_name_snapshot ?? "", hrdf_claim: i.hrdf_claim ?? false, package_includes_snapshot: normalizePackageIncludeItems(i.package_includes_snapshot) }))}
               courseOptions={courseOptions}
               submitLabel="Save Changes"
+              expectedUpdatedAt={q.updated_at}
             /></div>
           ) : (
           <Card title="Line Items">
@@ -232,7 +222,7 @@ export default async function QuotationDetailPage({ params, searchParams }: { pa
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div id="quotation-primary-action" className="ta-quotation-primary-action"><QuotationActionsPanel quotationId={id} status={q.status} canManage={(q.status === "accepted" ? canCreateInvoice : canManage) && !(q.status === "accepted" && invoiceReadError)} canCreateInvoice={canCreateInvoice} hasExistingInvoice={Boolean(existingInvoice)} existingInvoiceId={existingInvoice?.invoice_id ?? null} isExpired={expiry === "expired"} deniedReason={q.status === "accepted" ? (invoiceReadError ? "Invoice status could not be loaded. Refresh the page to try again." : invoiceDeniedReason) : statusDeniedReason} /></div>
+          <div id="quotation-primary-action" className="ta-quotation-primary-action"><QuotationActionsPanel quotationId={id} status={q.status} canManage={(q.status === "accepted" ? canCreateInvoice : canManage) && !(q.status === "accepted" && invoiceReadError)} canCreateInvoice={canCreateInvoice} hasExistingInvoice={Boolean(existingInvoice)} existingInvoiceId={existingInvoice?.invoice_id ?? null} isExpired={expiry === "expired"} revisionRequestId={crypto.randomUUID()} deniedReason={q.status === "accepted" ? (invoiceReadError ? "Invoice status could not be loaded. Refresh the page to try again." : invoiceDeniedReason) : statusDeniedReason} /></div>
           <Card title="Quotation Documents">
             <div className="ta-card-pad" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link href={`/admin/quotation-pdf/${id}`} className="ta-btn ta-btn-outline ta-btn-sm" target="_blank">Print / PDF</Link></div>
           </Card>

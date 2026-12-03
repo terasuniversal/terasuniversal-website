@@ -26,6 +26,10 @@ function revalidateOpportunity(id: string) {
 // The opportunity change is already committed when the timeline write runs (no shared
 // transaction), so a failed activity insert is reported as a partial success, never retried.
 const ACTIVITY_NOT_RECORDED = "Saved, but the timeline entry could not be recorded. Refresh to check before trying again.";
+// SF-FT02 W2 (B5-APP): an update that matched no row (removed, or hidden by RLS) is reported, never followed by a
+// timeline entry; database error text is never shown.
+const OPPORTUNITY_NOT_UPDATED = "This opportunity was not changed. It may have been removed or you may not have access. Reload the page.";
+const OPPORTUNITY_UPDATE_FAILED = "Unable to update the opportunity. Try again.";
 
 async function logActivity(supabase: any, leadMetadataId: string, opportunityId: string, type: string, note: string | null, actorId: string): Promise<boolean> {
   const { error } = await supabase.from("sales_activity").insert({ lead_metadata_id: leadMetadataId, opportunity_id: opportunityId, type, note, actor_id: actorId });
@@ -84,11 +88,13 @@ export async function assignOpportunity(
 
   const supabase = await createSupabaseServerClient();
   const leadMetadataId = await getLeadMetadataId(supabase, opportunityId);
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("sales_opportunities")
     .update({ assigned_to: assignedTo, updated_at: new Date().toISOString() })
-    .eq("id", opportunityId);
-  if (error) return { message: error.message };
+    .eq("id", opportunityId)
+    .select("id");
+  if (error) return { message: OPPORTUNITY_UPDATE_FAILED };
+  if (!updated || updated.length === 0) return { message: OPPORTUNITY_NOT_UPDATED };
 
   let assigneeName = "Unassigned";
   if (assignedTo) {
@@ -116,15 +122,17 @@ export async function setOpportunityExpectedClose(
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("sales_opportunities")
     .update({
       expected_close_date: parsed.data.expected_close_date || null,
       probability: parsed.data.probability ?? null,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", opportunityId);
-  if (error) return { message: error.message };
+    .eq("id", opportunityId)
+    .select("id");
+  if (error) return { message: OPPORTUNITY_UPDATE_FAILED };
+  if (!updated || updated.length === 0) return { message: OPPORTUNITY_NOT_UPDATED };
 
   revalidateOpportunity(opportunityId);
   return {};
@@ -230,15 +238,16 @@ export async function linkCompany(opportunityId: string, formData: FormData): Pr
   ]);
   if (!opp || !company) return;
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("sales_opportunities")
     .update({ company_id: companyId, updated_at: new Date().toISOString() })
-    .eq("id", opportunityId);
+    .eq("id", opportunityId)
+    .select("id");
   // A plain form action cannot return state, so failures come back to the opportunity page
-  // as fixed notices rather than as a silent no-op.
+  // as fixed notices rather than as a silent no-op. No row updated is a failure too (no timeline entry).
   const opportunityPath = `/admin/sales/opportunities/${opportunityId}`;
-  if (error) {
-    console.error("opportunity company link failed", { code: error.code });
+  if (error || !updated || updated.length === 0) {
+    console.error("opportunity company link failed", { code: error?.code ?? "no_row" });
     redirect(withNotice(opportunityPath, LINK_FAILED_NOTICE));
   }
 

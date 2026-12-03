@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
-import { requireRole, requireModuleCapability } from "../../../../lib/auth/session";
+import { requireRole, requireModuleCapability, hasModuleCapability } from "../../../../lib/auth/session";
 import { inactivateBill, getBillTransactions, type InactivateBillOutcome, type ProviderBillTransaction } from "../../../../lib/payments/toyyibpay";
 import { assessClosure, type ClosureAssessment } from "../../../../lib/payments/toyyibpay-closure";
 import {
@@ -87,6 +87,7 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   duplicate_payment_reference: "A successful payment with this reference is already recorded on this invoice. Check the payment history before recording it again.",
   already_cancelled: "This invoice is already cancelled.",
   cannot_cancel_invoice_with_payments: "An invoice that has received a payment cannot be cancelled directly.",
+  cancel_issued_requires_admin: "Only an Invoices administrator can cancel an issued invoice. Ask an Invoices administrator to cancel it.",
   active_toyyibpay_attempt: "A ToyyibPay payment link is still active for this invoice. Deactivate it before cancelling.",
   payment_not_found: "Payment not found.",
   payment_not_successful: "A receipt can only be generated for a successful payment.",
@@ -218,11 +219,14 @@ export async function updateInvoiceDraft(
   const d = parsed.data;
 
   const supabase = await createSupabaseServerClient();
-  const { data: existing } = await supabase.from("invoices").select("status, opportunity_id, quotation_id").eq("id", invoiceId).maybeSingle();
+  const { data: existing, error: readError } = await supabase.from("invoices").select("status, opportunity_id, quotation_id").eq("id", invoiceId).maybeSingle();
+  if (readError) return { message: "Could not load this invoice. Nothing was changed — please try again." };
   if (!existing) return { message: "Invoice not found." };
   if (existing.status !== "draft") return { message: "Only a draft invoice can be edited." };
 
-  const { error } = await supabase
+  // SF-FT02 W2 (INV-DRAFT): the write itself only matches a draft, so an invoice issued after the read above is never
+  // changed; zero rows updated is reported, not treated as saved.
+  const { data: updated, error } = await supabase
     .from("invoices")
     .update({
       invoice_date: d.invoice_date,
@@ -237,8 +241,14 @@ export async function updateInvoiceDraft(
       payment_terms: d.payment_terms || null,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", invoiceId);
-  if (error) return { message: error.message };
+    .eq("id", invoiceId)
+    .eq("status", "draft")
+    .select("id");
+  if (error) {
+    console.error("invoice draft update failed", { code: error.code ?? null });
+    return { message: "The invoice could not be saved. Reload the page and try again." };
+  }
+  if (!updated || updated.length === 0) return { message: "This invoice is no longer a draft, so it was not changed. Reload the page." };
 
   revalidateInvoice(invoiceId, existing.opportunity_id, existing.quotation_id);
   return {};
@@ -485,6 +495,11 @@ export async function cancelInvoiceAction(invoiceId: string, _prev: InvoiceActio
   if (existing.status === "cancelled") return { message: rpcMessage({ message: "already_cancelled" }) };
   if (!(existing.status === "draft" || (existing.status === "issued" && Number(existing.amount_paid) === 0))) {
     return { message: rpcMessage({ message: "cannot_cancel_invoice_with_payments" }) };
+  }
+  // SF-FT02 W2 B6-F6 (R1-6): an issued invoice needs Invoices Admin, checked before any ToyyibPay call so a refused
+  // cancellation never switches off the customer's payment link. cancel_invoice_unguarded() re-checks it on the locked row.
+  if (existing.status !== "draft" && !(await hasModuleCapability("invoices", "admin"))) {
+    return { message: rpcMessage({ message: "cancel_issued_requires_admin" }) };
   }
 
   const { data: activeCheck, error: activeError } = await supabase.rpc("get_active_toyyibpay_attempt", {

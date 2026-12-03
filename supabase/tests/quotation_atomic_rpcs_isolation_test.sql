@@ -3,11 +3,13 @@
 -- Run after the M4 draft as role postgres: psql -U postgres -v ON_ERROR_STOP=1 -q -f quotation_atomic_rpcs_isolation_test.sql
 begin isolation level repeatable read;
 
-insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at)
-values ('aaaaaaaa-0000-0000-0000-0000000000f1', 'authenticated', 'authenticated', 'qa-iso@local.test', 'x', now()) on conflict (id) do nothing;
+-- W2 amendment: only columns present in every Supabase auth.users version are written.
+insert into auth.users (id, aud, role, email)
+values ('aaaaaaaa-0000-0000-0000-0000000000f1', 'authenticated', 'authenticated', 'qa-iso@local.test') on conflict (id) do nothing;
 insert into public.profiles (id, email, full_name, role, is_active)
 values ('aaaaaaaa-0000-0000-0000-0000000000f1', 'qa-iso@local.test', 'QA Iso', 'super_admin', true) on conflict (id) do update set role = 'super_admin', is_active = true;
-select set_config('request.jwt.claims', json_build_object('sub', 'aaaaaaaa-0000-0000-0000-0000000000f1', 'role', 'authenticated')::text, true);
+select set_config('request.jwt.claims', json_build_object('sub', 'aaaaaaaa-0000-0000-0000-0000000000f1', 'role', 'authenticated')::text, true),
+       set_config('request.jwt.claim.sub', 'aaaaaaaa-0000-0000-0000-0000000000f1', true); -- W2 amendment: legacy claim too
 
 create function pg_temp.qa_err(p_sql text) returns text language plpgsql as $$
 begin

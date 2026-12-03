@@ -75,6 +75,8 @@ mock.module(url("lib/auth/session.ts"), { namedExports: {
   requireRole: async (role: string) => { st.roles.push(role); if (st.roleFails) throw new Error("redirect:/admin/no-access"); return { id: "u", role, is_active: true }; },
   requireModuleAccess: async () => {},
   requireModuleCapability: async (k: string, l: string) => { st.calls.push(`guard:${k}:${l}`); return { id: "u", role: "editor", is_active: true }; },
+  // SF-FT02 W2 R1-6 (named amendment W2-CA-MOCK): invoices/actions.ts also imports hasModuleCapability; this actor is an Invoices Admin.
+  hasModuleCapability: async () => true,
 } });
 mock.module(url("lib/payments/toyyibpay.ts"), { namedExports: {
   getBillTransactions: async (b: string) => { st.calls.push(`getBillTransactions:${b}`); return st.transactions(); },

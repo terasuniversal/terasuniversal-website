@@ -50,6 +50,8 @@ mock.module(url("lib/auth/session.ts"), {
   namedExports: {
     requireRole: async (min: string) => { state.calls.push(`requireRole:${min}`); return { id: "admin" }; },
     requireModuleCapability: async (k: string, l: string) => { state.calls.push(`requireModuleCapability:${k}:${l}`); return { id: "admin", role: "admin", is_active: true, access_control_enabled: true }; },
+    // SF-FT02 W2 R1-6 (named amendment W2-CA-MOCK): invoices/actions.ts also imports hasModuleCapability; this actor is an Invoices Admin.
+    hasModuleCapability: async () => true,
     requireModuleAccess: async (k: string, l: string) => { state.calls.push(`requireModuleAccess:${k}:${l}`); },
   },
 });

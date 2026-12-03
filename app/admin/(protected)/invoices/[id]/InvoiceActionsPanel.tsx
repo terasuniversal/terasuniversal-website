@@ -713,7 +713,13 @@ export function InvoiceActionsPanel({
         </Card>
       )}
 
-      {(status === "draft" || (status === "issued" && amountPaid === 0)) && (
+      {/* SF-FT02 W2 B6-F6: an issued invoice can be cancelled only with Invoices Admin (the database re-checks it). */}
+      {status === "issued" && amountPaid === 0 && !canAdminInvoices && (
+        <Card title="Cancellation">
+          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>Cancelling an issued invoice requires Invoices Admin access.</div>
+        </Card>
+      )}
+      {(status === "draft" || (status === "issued" && amountPaid === 0 && canAdminInvoices)) && (
         <Card title="Cancel">
           <form action={cancelAction} className="ta-card-pad" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {cancelState.message && <div className="ta-alert ta-alert-error">{cancelState.message}</div>}
