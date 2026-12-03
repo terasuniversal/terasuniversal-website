@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { DocumentFooter, DocumentHeader } from "../../../../components/admin/documents/DocumentHeader";
 import { estimateBlockHeight, paginateMeasuredBlocks } from "../../../../lib/documents/pagination";
 import { PAYMENT_PROVIDER_LABELS, type ReceiptRow, type InvoicePaymentProvider } from "../../../../lib/sales/invoices";
+import { formatMalaysiaShortDate } from "../../../../lib/date-time";
 
 export const metadata = { title: "Receipt PDF — TERAS UNIVERSAL", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -14,9 +15,9 @@ function fmt(value: number, currency: string) {
   return `${currency === "MYR" ? "RM" : currency} ${Number(value).toLocaleString("en-MY", { minimumFractionDigits: 2 })}`;
 }
 
+// SF-FT02 W3 B4: the receipt date is the Malaysia calendar day of the payment, whatever the server's own timezone.
 function fmtDate(value: string | null) {
-  if (!value) return "—";
-  return new Date(value).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" });
+  return formatMalaysiaShortDate(value);
 }
 
 function paymentMethodLabel(providerLabel: string | null, methodLabel: string | null): string {

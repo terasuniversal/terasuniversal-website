@@ -23,9 +23,10 @@ import { revertFt1r1Foundation, t1cAuditServerApproved } from "./ft1r1-approved.
 import { revertInvA1Foundation } from "./inv-a1-approved.mts"; // INV-A1 is later than F-T1-r1: undone before it
 import { revertSfft02Foundation } from "./sfft02-approved.mts"; // SF-FT02 is later than INV-A1: undone before it
 import { revertSfft02W2Foundation } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than SF-FT02: undone before it
+import { revertSfft02W3Foundation } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than SF-FT02 W2: undone before it
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const read = (p: string) => { const t = readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n"); return p === W10UX_FOUNDATION ? revertW10uxFoundation(revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(t))))) : t; };
+const read = (p: string) => { const t = readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n"); return p === W10UX_FOUNDATION ? revertW10uxFoundation(revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(t)))))) : t; };
 const sha256 = (text: string) => createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex");
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const f = path.join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
 const rel = (f: string) => path.relative(root, f).replace(/\\/g, "/");

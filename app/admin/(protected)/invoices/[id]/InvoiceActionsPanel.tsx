@@ -6,6 +6,7 @@ import { Card, Field, Badge } from "../../../../../components/admin/ui";
 import { issueInvoiceAction, recordManualPaymentAction, cancelInvoiceAction, checkManualPaymentAttemptAction, closeStalePaymentLinkAction, attestCloseToyyibpayAttemptAction, type InvoiceActionState } from "../actions";
 import { generateToyyibpayPaymentLinkAction, refreshToyyibpayStatusAction, type ToyyibpayLinkState, type ToyyibpayRefreshState } from "../toyyibpayActions";
 import { MANUAL_PAYMENT_PROVIDERS, PAYMENT_PROVIDER_LABELS, type InvoiceStatus, type InvoicePaymentRow } from "../../../../../lib/sales/invoices";
+import { formatMalaysiaShortDateTime, malaysiaTodayIso } from "../../../../../lib/date-time";
 import {
   BLOCKED_CORRUPT_MESSAGE,
   BLOCKED_MISMATCH_MESSAGE,
@@ -44,7 +45,8 @@ const REFRESH_INITIAL: ToyyibpayRefreshState = {};
 const REFRESH_TONE_CLASS = { success: "ta-alert-success", info: "ta-alert-info", warning: "ta-alert-warning", error: "ta-alert-error" } as const;
 
 type PaymentValues = { payment_provider: string; payment_method: string; amount: string; payment_date: string; payment_reference: string; notes: string };
-const today = () => new Date().toISOString().slice(0, 10);
+// SF-FT02 W3 B4: the payment date defaults to today in Malaysia (toISOString gave yesterday before 08:00 MYT).
+const today = () => malaysiaTodayIso();
 const emptyPayment = (): PaymentValues => ({ payment_provider: "bank_transfer", payment_method: "", amount: "", payment_date: today(), payment_reference: "", notes: "" });
 
 /** G3: a dropped connection or crashed request becomes an "unconfirmed" result instead of the error boundary. */
@@ -57,8 +59,7 @@ function fmtRM(n: number) {
   return `RM ${Number(n).toLocaleString("en-MY", { minimumFractionDigits: 2 })}`;
 }
 function fmtDateTime(d: string | null) {
-  if (!d) return "—";
-  return new Date(d).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return formatMalaysiaShortDateTime(d);
 }
 
 export function InvoiceActionsPanel({
@@ -772,7 +773,7 @@ export function InvoiceActionsPanel({
           <div className="ta-card-pad" style={{ display: "grid", gap: 8, fontSize: 13 }}>
             <div className="ta-alert ta-alert-warning" role="status">
               ToyyibPay keeps listing an unfinished payment on this link, so it cannot be closed automatically. After checking ToyyibPay&apos;s own
-              records, you may close it by attestation from {attestEarliest ? attestEarliest.toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}.
+              records, you may close it by attestation from {attestEarliest ? formatMalaysiaShortDateTime(attestEarliest) : "—"}.
               This changes no payment; a later ToyyibPay payment would still be flagged for reconciliation.
             </div>
             <form action={attestAction} style={{ display: "grid", gap: 8 }}>
