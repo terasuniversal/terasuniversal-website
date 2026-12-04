@@ -62,16 +62,22 @@ const RECON_TONE: Record<string, string> = {
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await requireRole("editor");
-  await requireModuleAccess("invoices");
-  // Invoice, payment and receipt actions need Invoices edit. HRDF claims are managed outside the CRM (S1), so no
-  // HRDF edit right is consulted here.
-  const canEditInvoices = await hasModuleAccess("invoices", "edit");
+  const capabilityEligible = isCapabilityRoleEligible(profile);
+  // B2-a: independent module checks, run together. requireModuleAccess still redirects on a denial.
+  // canEditInvoices: invoice, payment and receipt actions need Invoices edit. HRDF claims are managed outside the
+  // CRM (S1), so no HRDF edit right is consulted here.
+  // invoicesAdminGrant: asked only for a capability-eligible profile, as before.
+  const [, canEditInvoices, invoicesAdminGrant] = await Promise.all([
+    requireModuleAccess("invoices"),
+    hasModuleAccess("invoices", "edit"),
+    capabilityEligible ? hasModuleAccess("invoices", "admin") : Promise.resolve(false),
+  ]);
   // Same rule as app.can_module('invoices', 'edit'): admin, or an Editor with Custom Module Access, plus Invoices edit.
-  const canManage = isCapabilityRoleEligible(profile) && canEditInvoices;
+  const canManage = capabilityEligible && canEditInvoices;
   // SF-FT02 W1 B2-INV (S-A): Invoices Admin = app.can_module('invoices','admin') — admin role, or an Editor with Custom
   // Module Access AND an explicit invoices=admin grant. Only used to show the stale-link action; the action and the
   // database re-check it.
-  const canAdminInvoices = isCapabilityRoleEligible(profile) && (await hasModuleAccess("invoices", "admin"));
+  const canAdminInvoices = capabilityEligible && invoicesAdminGrant;
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
 
@@ -97,17 +103,31 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const showTax = inv.sst_applicable === true || (inv.sst_applicable === null && Number(inv.tax_amount) > 0);
   const taxLabel = taxDisplayLabel(inv.tax_label_snapshot, Number(inv.tax_rate));
 
-  const { data: quotation, error: quotationError } = await supabase.from("sales_quotations").select("id, quotation_no").eq("id", inv.quotation_id).maybeSingle();
+  // B2-b: these six reads depend only on the invoice id / head row, so they run together. Errors are still checked
+  // one by one in the same order as before (quotation, opportunity, items, hrdf_claim, payments), so the first
+  // failure label is unchanged and nothing renders partially. Receipts stay after payments (they need payment ids).
+  const [
+    { data: quotation, error: quotationError },
+    { data: opportunity, error: opportunityError },
+    { data: itemRows, error: itemsError },
+    { data: claimRow, error: claimError },
+    { data: paymentRows, error: paymentsError },
+    { data: reconRows, error: reconError },
+  ] = await Promise.all([
+    supabase.from("sales_quotations").select("id, quotation_no").eq("id", inv.quotation_id).maybeSingle(),
+    supabase.from("sales_opportunities").select("id, opportunity_no, company_name").eq("id", inv.opportunity_id).maybeSingle(),
+    supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order"),
+    (supabase.from("hrdf_claims") as any).select("*").eq("invoice_id", id).maybeSingle(),
+    supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: false }),
+    // SF-FT02 W1 B2-INV amendment (R-2, B2-N1): see the reconciliation note below.
+    supabase.rpc("get_invoice_reconciliation_items", { p_invoice_id: id }),
+  ]);
   if (quotationError) readFailed("quotation", id, quotationError);
-  const { data: opportunity, error: opportunityError } = await supabase.from("sales_opportunities").select("id, opportunity_no, company_name").eq("id", inv.opportunity_id).maybeSingle();
   if (opportunityError) readFailed("opportunity", id, opportunityError);
-  const { data: itemRows, error: itemsError } = await supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order");
   if (itemsError) readFailed("items", id, itemsError);
   const items = (itemRows ?? []) as InvoiceItemRow[];
-  const { data: claimRow, error: claimError } = await (supabase.from("hrdf_claims") as any).select("*").eq("invoice_id", id).maybeSingle();
   if (claimError) readFailed("hrdf_claim", id, claimError);
   const hrdfClaim = (claimRow ?? null) as HrdfClaim | null;
-  const { data: paymentRows, error: paymentsError } = await supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: false });
   if (paymentsError) readFailed("payments", id, paymentsError);
   const payments = (paymentRows ?? []) as InvoicePaymentRow[];
   const successfulPaymentIds = payments.filter((payment) => payment.status === "successful").map((payment) => payment.id);
@@ -128,7 +148,6 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   // read RPC (same rule as reading the invoice; no audit_logs access is granted - M-S5d). Read-only: nothing here
   // records, refunds or changes a payment. A failed read is shown, never treated as "nothing to reconcile".
   const invoiceCancelled = inv.status === "cancelled";
-  const { data: reconRows, error: reconError } = await supabase.rpc("get_invoice_reconciliation_items", { p_invoice_id: id });
   const reconItems = ((reconRows ?? []) as ReconciliationItem[]);
   // Super Admin attested close (D-SBX1-5): only the real Super Admin role sees the form; the action and the database re-check it.
   const isSuperAdmin = profile.role === "super_admin" && profile.is_active === true;

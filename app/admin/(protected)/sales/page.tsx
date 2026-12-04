@@ -113,30 +113,40 @@ export default async function SalesDashboardPage() {
     overdueTasksQuery,
     tasksDueTodayQuery,
   ]);
-  const openOpportunityRowsResult = await fetchSalesRowsInPages<DashboardOpenOpportunity>(
-    openOpportunitiesResult.count ?? 0,
-    (from, to) => supabase.from("sales_opportunities").select("id, lead_metadata_id, stage").in("stage", OPEN_OPPORTUNITY_STAGES).eq("is_test", false).order("id").range(from, to),
-  );
+  // B2-c: the open-opportunity rows (then their leads) and the two task row sets are independent of each other, so
+  // they load together. The opportunity -> lead step stays in order inside its own function; the archive state
+  // below still waits for both task sets. Metric formulas are unchanged.
+  const taskFields = "id, status, deleted_at, lead_metadata_id, opportunity_id, quotation_id";
+  const loadOpenOpportunitiesWithLeads = async () => {
+    const openOpportunityRowsResult = await fetchSalesRowsInPages<DashboardOpenOpportunity>(
+      openOpportunitiesResult.count ?? 0,
+      (from, to) => supabase.from("sales_opportunities").select("id, lead_metadata_id, stage").in("stage", OPEN_OPPORTUNITY_STAGES).eq("is_test", false).order("id").range(from, to),
+    );
+    const openLeadIds = [...new Set(openOpportunityRowsResult.rows.map((opportunity: any) => opportunity.lead_metadata_id).filter(Boolean))];
+    const openLeadResult = await fetchSalesRowsByIdsInBatches<{ id: string; status: string }>(
+      openLeadIds,
+      (batch) => supabase.from("sales_lead_metadata").select("id, status").in("id", batch),
+    );
+    return { openOpportunityRowsResult, openLeadResult };
+  };
+  const [{ openOpportunityRowsResult, openLeadResult }, overdueTaskRowsResult, tasksDueTodayRowsResult] = await Promise.all([
+    loadOpenOpportunitiesWithLeads(),
+    fetchSalesRowsInPages<DashboardTaskArchiveRow>(
+      overdueTasksResult.count ?? 0,
+      (from, to) => supabase.from("sales_tasks").select(taskFields).is("deleted_at", null).lt("due_at", nowIso).not("due_at", "is", null).not("status", "in", "(completed,cancelled)").order("id").range(from, to),
+    ),
+    fetchSalesRowsInPages<DashboardTaskArchiveRow>(
+      tasksDueTodayResult.count ?? 0,
+      (from, to) => supabase.from("sales_tasks").select(taskFields).is("deleted_at", null).gte("due_at", nowIso).lt("due_at", endOfTodayMyt).not("status", "in", "(completed,cancelled)").order("id").range(from, to),
+    ),
+  ]);
   const openOpportunityRows = openOpportunityRowsResult.rows;
-  const openLeadIds = [...new Set(openOpportunityRows.map((opportunity: any) => opportunity.lead_metadata_id).filter(Boolean))];
-  const { rows: openLeadRows, error: openLeadError } = await fetchSalesRowsByIdsInBatches<{ id: string; status: string }>(
-    openLeadIds,
-    (batch) => supabase.from("sales_lead_metadata").select("id, status").in("id", batch),
-  );
+  const { rows: openLeadRows, error: openLeadError } = openLeadResult;
   const archivedLeadIds = new Set<string>(openLeadRows.filter((lead: { id: string; status: string }) => lead.status === "archived").map((lead: { id: string }) => lead.id));
   const openOpportunitiesMetric = {
     count: filterActiveOpenOpportunities(openOpportunityRows, archivedLeadIds).length,
     error: openOpportunitiesResult.error ?? openOpportunityRowsResult.error ?? openLeadError,
   };
-  const taskFields = "id, status, deleted_at, lead_metadata_id, opportunity_id, quotation_id";
-  const overdueTaskRowsResult = await fetchSalesRowsInPages<DashboardTaskArchiveRow>(
-    overdueTasksResult.count ?? 0,
-    (from, to) => supabase.from("sales_tasks").select(taskFields).is("deleted_at", null).lt("due_at", nowIso).not("due_at", "is", null).not("status", "in", "(completed,cancelled)").order("id").range(from, to),
-  );
-  const tasksDueTodayRowsResult = await fetchSalesRowsInPages<DashboardTaskArchiveRow>(
-    tasksDueTodayResult.count ?? 0,
-    (from, to) => supabase.from("sales_tasks").select(taskFields).is("deleted_at", null).gte("due_at", nowIso).lt("due_at", endOfTodayMyt).not("status", "in", "(completed,cancelled)").order("id").range(from, to),
-  );
   const overdueTaskRows = overdueTaskRowsResult.rows;
   const tasksDueTodayRows = tasksDueTodayRowsResult.rows;
   const dashboardTaskRows = [...overdueTaskRows, ...tasksDueTodayRows];

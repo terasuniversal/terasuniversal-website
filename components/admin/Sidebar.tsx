@@ -118,6 +118,9 @@ export function Sidebar({
                     <li key={item.key}>
                       <Link
                         href={item.href}
+                        // B2-e (conditional, kept only if the Staging thresholds pass): no background prefetch of
+                        // every sidebar module; A2 measured one middleware auth call per prefetched link.
+                        prefetch={false}
                         className={`ta-nav-item${active ? " active" : ""}`}
                         aria-current={active ? "page" : undefined}
                         title={rail ? item.label : undefined}

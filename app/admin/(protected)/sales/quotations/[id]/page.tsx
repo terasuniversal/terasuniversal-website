@@ -46,10 +46,50 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
   if (!quotation) notFound();
   const q = quotation as SalesQuotationRow;
 
-  const { data: opportunity, error: opportunityReadError } = await supabase.from("sales_opportunities").select("id, opportunity_no, company_name, contact_person, contact_email, contact_phone, company_id").eq("id", q.opportunity_id).maybeSingle();
-  const { data: company, error: companyReadError } = opportunity?.company_id
-    ? await supabase.from("companies").select("company_name, registration_no, email, phone, person_in_charge, pic_email, pic_phone, billing_address, address").eq("id", opportunity.company_id).maybeSingle()
-    : { data: null, error: null };
+  // B2-b: everything below depends only on the quotation id / head row, so it runs together. The real chains stay
+  // in order inside their own step: opportunity -> company, activity -> actor names, head -> revision chain.
+  // Each section keeps its own error, exactly as before.
+  const loadOpportunityAndCompany = async () => {
+    const { data: opportunity, error: opportunityReadError } = await supabase.from("sales_opportunities").select("id, opportunity_no, company_name, contact_person, contact_email, contact_phone, company_id").eq("id", q.opportunity_id).maybeSingle();
+    const { data: company, error: companyReadError } = opportunity?.company_id
+      ? await supabase.from("companies").select("company_name, registration_no, email, phone, person_in_charge, pic_email, pic_phone, billing_address, address").eq("id", opportunity.company_id).maybeSingle()
+      : { data: null, error: null };
+    return { opportunity, opportunityReadError, company, companyReadError };
+  };
+  const loadActivityAndActors = async () => {
+    const { data: activityRows, error: activityReadError } = await supabase.from("sales_activity").select("*").eq("quotation_id", id).order("created_at", { ascending: true });
+    const actorIds = Array.from(new Set(((activityRows ?? []) as SalesActivityRow[]).map((activity) => activity.actor_id).filter(Boolean))) as string[];
+    const { data: actorRows, error: actorReadError } = actorIds.length > 0 ? await supabase.from("profiles").select("id, full_name").in("id", actorIds) : { data: [], error: null };
+    return { activityRows, activityReadError, actorRows, actorReadError };
+  };
+  const loadChain = async () => {
+    if (!q.quotation_no) return { chainRows: null, chainError: null };
+    const { data: chainRows, error: chainError } = await supabase
+      .from("sales_quotations")
+      .select("id, revision_no, status, total, created_at, sent_at, accepted_at, rejected_at, superseded_at")
+      .eq("quotation_no", q.quotation_no)
+      .order("revision_no", { ascending: true });
+    return { chainRows, chainError };
+  };
+  const [
+    { opportunity, opportunityReadError, company, companyReadError },
+    { data: itemRows, error: itemReadError },
+    courseOptions,
+    { data: invoiceSummaries, error: invoiceReadError },
+    { data: taskRows, error: taskReadError },
+    { activityRows, activityReadError, actorRows, actorReadError },
+    chainResult,
+  ] = await Promise.all([
+    loadOpportunityAndCompany(),
+    supabase.from("sales_quotation_items").select("*").eq("quotation_id", id).order("sort_order"),
+    loadCourseCommercialOptions(supabase),
+    // Summary RPC, not the finance tables: Quotations users get only this quotation's invoice summary (M-S5b).
+    // invoice_id is null unless the user can open Invoices, so invoice links render only for them.
+    getQuotationInvoiceSummaries(supabase, [id]),
+    supabase.from("sales_tasks").select("*").eq("quotation_id", id).is("deleted_at", null).not("status", "in", "(completed,cancelled)"),
+    loadActivityAndActors(),
+    loadChain(),
+  ]);
   const customer = {
     company: q.customer_company_name ?? company?.company_name ?? opportunity?.company_name,
     contact: q.customer_contact_name ?? company?.person_in_charge ?? opportunity?.contact_person,
@@ -57,33 +97,15 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
     email: q.customer_email ?? company?.email ?? company?.pic_email ?? opportunity?.contact_email,
     phone: q.customer_phone ?? company?.phone ?? company?.pic_phone ?? opportunity?.contact_phone,
   };
-  const { data: itemRows, error: itemReadError } = await supabase.from("sales_quotation_items").select("*").eq("quotation_id", id).order("sort_order");
   const items = (itemRows ?? []) as SalesQuotationItemRow[];
-  const courseOptions = await loadCourseCommercialOptions(supabase);
-  // Summary RPC, not the finance tables: Quotations users get only this quotation's invoice summary (M-S5b).
-  // invoice_id is null unless the user can open Invoices, so invoice links render only for them.
-  const { data: invoiceSummaries, error: invoiceReadError } = await getQuotationInvoiceSummaries(supabase, [id]);
   const existingInvoice = invoiceSummaries[0] ?? null;
-  const { data: taskRows, error: taskReadError } = await supabase.from("sales_tasks").select("*").eq("quotation_id", id).is("deleted_at", null).not("status", "in", "(completed,cancelled)");
   const nextTask = pickNextQuotationTask((taskRows ?? []) as SalesTaskRow[]);
   const expiry = quotationExpiryState(q.valid_until);
   const nextTaskState = nextTask ? dueDateState(nextTask.due_at) : "none";
-  const { data: activityRows, error: activityReadError } = await supabase.from("sales_activity").select("*").eq("quotation_id", id).order("created_at", { ascending: true });
-  const actorIds = Array.from(new Set(((activityRows ?? []) as SalesActivityRow[]).map((activity) => activity.actor_id).filter(Boolean))) as string[];
-  const { data: actorRows, error: actorReadError } = actorIds.length > 0 ? await supabase.from("profiles").select("id, full_name").in("id", actorIds) : { data: [], error: null };
   const actorNames = new Map(((actorRows ?? []) as { id: string; full_name: string }[]).map((actor) => [actor.id, actor.full_name]));
 
-  let chain: { id: string; revision_no: number; status: string; total: number; created_at: string; sent_at: string | null; accepted_at: string | null; rejected_at: string | null; superseded_at: string | null }[] = [];
-  let chainReadError: unknown = null;
-  if (q.quotation_no) {
-    const { data: chainRows, error } = await supabase
-      .from("sales_quotations")
-      .select("id, revision_no, status, total, created_at, sent_at, accepted_at, rejected_at, superseded_at")
-      .eq("quotation_no", q.quotation_no)
-      .order("revision_no", { ascending: true });
-    chain = chainRows ?? [];
-    chainReadError = error;
-  }
+  const chain: { id: string; revision_no: number; status: string; total: number; created_at: string; sent_at: string | null; accepted_at: string | null; rejected_at: string | null; superseded_at: string | null }[] = chainResult.chainRows ?? [];
+  const chainReadError: unknown = chainResult.chainError;
 
   const primaryAction = q.status === "draft" && canManage && !itemReadError
     ? <Link href="#quotation-editor" className="ta-btn ta-btn-primary">Edit draft</Link>

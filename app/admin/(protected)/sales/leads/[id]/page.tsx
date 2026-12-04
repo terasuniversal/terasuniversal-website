@@ -77,11 +77,14 @@ function Detail({ label, value }: { label: string; value: any }) {
 
 export default async function LeadDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ attributionError?: string; attributionSaved?: string }> }) {
   const profile =   await requireRole("editor");
-  await requireModuleAccess("sales_leads");
-  // View access shows the lead read-only; every change on this page needs Leads edit.
-  const canEdit = await hasModuleAccess("sales_leads", "edit");
-  // Adding a task opens /admin/sales/tasks/new, which requires Tasks edit; hide the link otherwise.
-  const canAddTask = await hasModuleAccess("sales_tasks", "edit");
+  // B2-a: three independent module checks, run together. requireModuleAccess still redirects on a denial.
+  // canEdit: view access shows the lead read-only; every change on this page needs Leads edit.
+  // canAddTask: adding a task opens /admin/sales/tasks/new, which requires Tasks edit; hide the link otherwise.
+  const [, canEdit, canAddTask] = await Promise.all([
+    requireModuleAccess("sales_leads"),
+    hasModuleAccess("sales_leads", "edit"),
+    hasModuleAccess("sales_tasks", "edit"),
+  ]);
   const canManage = isCapabilityRoleEligible(profile) && canEdit; // mirrors app.can_module('sales_leads', 'edit')
   const superAdmin = isSuperAdmin(profile.role);
   const { id } = await params;
@@ -98,7 +101,7 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
   if (!lead.data) notFound();
   const row = lead.data;
 
-  const [sourceResult, activityResult, attributionResult, campaignsResult, staffResult, profilesResult, opportunityResult, moduleAccessResult, nextActionResult, qualificationResult] = await Promise.all([
+  const [sourceResult, activityResult, attributionResult, campaignsResult, profilesResult, opportunityResult, moduleAccessResult, nextActionResult, qualificationResult] = await Promise.all([
     row.lead_source === "enquiry"
       ? supabase.from("enquiries").select("*").eq("id", row.source_id).maybeSingle()
       : row.lead_source === "proposal_request"
@@ -111,8 +114,9 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
     supabase.from("sales_activity").select("*").eq("lead_metadata_id", id).order("created_at", { ascending: true }),
     supabase.from("sales_lead_attributions").select("*, marketing_campaigns(name)").eq("lead_metadata_id", id).maybeSingle(),
     supabase.from("marketing_campaigns").select("id, name, status").neq("status", "archived").order("name"),
-    supabase.from("profiles").select("id, full_name").eq("is_active", true).order("full_name"),
-    supabase.from("profiles").select("id, full_name"),
+    // B2-g: one RLS-bound profiles read (not row-limited) serves both the active staff picker and the actor names,
+    // so a failure of it now marks both as unavailable.
+    supabase.from("profiles").select("id, full_name, is_active").order("full_name"),
     supabase.from("sales_opportunities").select("id, opportunity_no").eq("lead_metadata_id", id).maybeSingle(),
     supabase.rpc("get_my_module_access"),
     supabase
@@ -134,8 +138,11 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
   const campaignsError = campaignsResult.error;
   const attribution = attributionResult.data as (LeadAttributionRow & { marketing_campaigns?: { name: string } | null }) | null;
   const campaignOptions = (campaignsResult.data ?? []) as { id: string; name: string; status: string }[];
-  const staff = (staffResult.data ?? []) as { id: string; full_name: string }[];
-  const actorNames = new Map(((profilesResult.data ?? []) as { id: string; full_name: string }[]).map((p) => [p.id, p.full_name]));
+  const profileRows = (profilesResult.data ?? []) as { id: string; full_name: string; is_active: boolean | null }[];
+  // Same rows and order as the former active-only query (ordered by full_name, then is_active = true).
+  const staff = profileRows.filter((p) => p.is_active === true).map(({ id: profileId, full_name }) => ({ id: profileId, full_name }));
+  const actorNames = new Map(profileRows.map((p) => [p.id, p.full_name]));
+  const staffResult = { error: profilesResult.error };
   const existingOpportunity = opportunityResult.data;
   const nextAction = nextActionResult.data as { id: string; title: string; status: string; priority: string; due_at: string | null } | null;
   const qualification = qualificationResult.data as { qualification_status: string; temperature: string | null; qualification_reason: string | null; disqualification_reason: string | null; qualification_changed_at: string | null; qualification_changed_by: string | null; created_at: string } | null;
@@ -153,8 +160,8 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
   // readable), the lead source supports it and this user holds module-level "edit". Anything else
   // hides the action; the RPC enforces the same checks independently.
   const contactEditable = isContactEditableSource(row.lead_source);
-  const editLevelResult = contactEditable ? await supabase.rpc("has_module_access_level", { p_module_key: "sales_leads", p_level: "edit" }) : null;
-  const contactEdit = contactEditable && !overlayFailed && editLevelResult?.data === true ? contactSnapshot : null;
+  // B2-a: the same has_module_access_level(sales_leads, edit) answer as canEdit above, so it is not asked twice.
+  const contactEdit = contactEditable && !overlayFailed && canEdit ? contactSnapshot : null;
   const contactVersion = contactEdit?.version ?? null;
   const originalContact = contactVersion !== null && source ? originalContactFromSource(row.lead_source, source) : null;
   // S-05: advisory duplicate check through this user's RLS-bound client (v_sales_lead_inbox is security_invoker).
