@@ -24,7 +24,7 @@ import { ACTIVITY_UNSAVED_NOTICE, ACTIVITY_UNSAVED_MESSAGE, LINK_FAILED_NOTICE, 
 import { matchCourseByProgramme } from "../../../schedules/options";
 import type { CompanyCandidate } from "../actions";
 import type { SalesTaskRow } from "../../../../../../lib/sales/crm";
-import { ageLabel, expectedCloseState, formatMoney, isStalledOpportunity, latestOpportunityActivity, nextOpportunityTask, sinceActivityLabel, weightedPipelineValue } from "../../../../../../lib/sales/opportunity-pipeline";
+import { ageLabel, displayCloseState, formatMoney, isStalledOpportunity, latestOpportunityActivity, nextOpportunityTask, sinceActivityLabel, weightedValueDisplay } from "../../../../../../lib/sales/opportunity-pipeline";
 
 export const metadata = { title: "Opportunity Detail — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
@@ -81,7 +81,8 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
   const signalsReadError = Boolean(activityResult.error || taskResult.error);
   const lastActivityAt = latestOpportunityActivity((activityRows ?? []) as { opportunity_id: string | null; created_at: string }[], opp.created_at);
   const nextAction = nextOpportunityTask(opportunityTasks);
-  const closeState = expectedCloseState(opp.expected_close_date);
+  const closeState = displayCloseState(opp.stage, opp.expected_close_date);
+  const weighted = weightedValueDisplay(opp.stage, opp.estimated_value, opp.probability);
   const stalled = isStalledOpportunity(opp, opportunityTasks, (activityRows ?? []) as { opportunity_id: string | null; created_at: string }[]);
   const staff = (staffResult.data ?? []) as { id: string; full_name: string }[];
   const assignedName = opp.assigned_to ? staff.find((member) => member.id === opp.assigned_to)?.full_name ?? "Assigned staff" : "Unassigned";
@@ -259,16 +260,18 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
         {opp.lost_reason && <span className="ta-lead-meta-time">Lost reason: {opp.lost_reason.replace(/_/g, " ")}</span>}
       </div>
 
-      <section className="ta-sales-summary" aria-label="Opportunity overview">
-        <div className="ta-sales-summary-item"><span>Stage</span><strong><Badge status={opp.stage} /></strong></div>
-        <div className="ta-sales-summary-item"><span>Estimated value</span><strong>{formatMoney(opp.estimated_value)}</strong><small>Weighted {formatMoney(weightedPipelineValue(opp.estimated_value, opp.probability))}</small></div>
-        <div className="ta-sales-summary-item"><span>Owner</span><strong>{assignedName}</strong></div>
-        <div className="ta-sales-summary-item"><span>Expected close</span><strong>{opp.expected_close_date ? new Date(opp.expected_close_date).toLocaleDateString("en-MY", { dateStyle: "medium" } as any) : "No date"}</strong><small>{closeState === "due_soon" ? "Due soon" : closeState === "overdue" ? "Overdue" : opp.expected_close_date ? "Upcoming" : "Not scheduled"}</small></div>
-        <div className="ta-sales-summary-item"><span>Probability</span><strong>{opp.probability != null ? `${opp.probability}%` : "Not set"}</strong></div>
-        <div className="ta-sales-summary-item"><span>Opportunity age</span><strong>{ageLabel(opp.created_at)}</strong><small>Last activity {activityResult.error ? "Unavailable — retry" : sinceActivityLabel(lastActivityAt, opp.created_at)}</small></div>
-        <div className="ta-sales-summary-item"><span>Next action</span><strong>{taskResult.error ? "Unavailable — retry" : nextAction?.title ?? "No active task"}</strong>{!taskResult.error && nextAction?.due_at && <small>Due {formatMalaysiaDateTime(nextAction.due_at)}</small>}</div>
-        <div className="ta-sales-summary-item"><span>Source Lead</span><strong><Link href={`/admin/sales/leads/${opp.lead_metadata_id}`}>View original lead →</Link></strong>{leadRow && <small>{SOURCE_LABELS[leadRow.lead_source as SalesLeadSourceKind]}</small>}</div>
-        <div className="ta-sales-summary-item"><span>Indicators</span><strong>{signalsReadError ? "Unable to calculate" : stalled ? <Badge status="stalled" /> : "No stall signal"}</strong>{closeState === "overdue" && <small><Badge status="overdue" /></small>}</div>
+      <section className="ta-summary-card" aria-label="Opportunity overview">
+        <div className="ta-summary-card-grid">
+          <div className="ta-summary-card-item"><span>Stage</span><strong><Badge status={opp.stage} /></strong></div>
+          <div className="ta-summary-card-item"><span>Estimated value</span><strong>{formatMoney(opp.estimated_value)}</strong>{weighted && <small>{weighted.label} {weighted.value}{weighted.note ? ` · ${weighted.note}` : ""}</small>}</div>
+          <div className="ta-summary-card-item"><span>Owner</span><strong>{assignedName}</strong></div>
+          <div className="ta-summary-card-item"><span>Expected close</span><strong>{opp.expected_close_date ? new Date(opp.expected_close_date).toLocaleDateString("en-MY", { dateStyle: "medium" } as any) : "No date"}</strong><small>{closeState === "due_soon" ? "Due soon" : closeState === "overdue" ? "Overdue" : closeState === "resolved" ? "Closed stage" : opp.expected_close_date ? "Upcoming" : "Not scheduled"}</small></div>
+          <div className="ta-summary-card-item"><span>Probability</span><strong>{opp.probability != null ? `${opp.probability}%` : "Not set"}</strong></div>
+          <div className="ta-summary-card-item"><span>Opportunity age</span><strong>{ageLabel(opp.created_at)}</strong><small>Last activity {activityResult.error ? "Unavailable — retry" : sinceActivityLabel(lastActivityAt, opp.created_at)}</small></div>
+          <div className="ta-summary-card-item"><span>Next action</span><strong>{taskResult.error ? "Unavailable — retry" : nextAction?.title ?? "No active task"}</strong>{!taskResult.error && nextAction?.due_at && <small>Due {formatMalaysiaDateTime(nextAction.due_at)}</small>}</div>
+          <div className="ta-summary-card-item"><span>Source Lead</span><strong><Link href={`/admin/sales/leads/${opp.lead_metadata_id}`}>View original lead →</Link></strong>{leadRow && <small>{SOURCE_LABELS[leadRow.lead_source as SalesLeadSourceKind]}</small>}</div>
+          <div className="ta-summary-card-item"><span>Indicators</span><strong>{signalsReadError ? "Unable to calculate" : stalled ? <Badge status="stalled" /> : "No stall signal"}</strong>{closeState === "overdue" && <small><Badge status="overdue" /></small>}</div>
+        </div>
       </section>
       {(leadResult.error || staffResult.error || profilesResult.error) && <ReadErrorState title="Some opportunity context unavailable" message="Source lead, owner, or activity names could not be fully loaded. Retry the page to refresh the relationship context." />}
 

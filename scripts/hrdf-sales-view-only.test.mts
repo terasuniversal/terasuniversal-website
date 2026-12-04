@@ -23,7 +23,9 @@ assert.match(staffForm, /module\.key === "hrdf_claims"/);
 assert.match(claimsPage, /requireRole\("editor"\)/);
 assert.match(claimsPage, /requireModuleAccess\("hrdf_claims"\)/);
 // RBAC: the invoice page's management controls follow the capability rule (admin or Custom-access editor).
-assert.match(invoicePage, /const canManage = isCapabilityRoleEligible\(profile\) && canEditInvoices;/);
+// B2-a computes the capability check once and reuses it, so assert both halves of the same binding.
+assert.match(invoicePage, /const capabilityEligible = isCapabilityRoleEligible\(profile\);/);
+assert.match(invoicePage, /const canManage = capabilityEligible && canEditInvoices;/);
 // S1 (Owner 2026-11-22): HRD Corp claims are managed in the HRD Corp portal. The claim card is read-only: it imports
 // no server action and renders no form, and the invoice page passes it no management capability.
 assert.doesNotMatch(claimCard, /from "\.\/actions"/);

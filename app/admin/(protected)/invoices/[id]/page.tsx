@@ -171,10 +171,18 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
         }
       />
 
-      <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 16, flexWrap: "wrap" }}>
-        <Badge status={effectiveInvoiceStatus(inv)} />
-        <span style={{ color: "var(--ta-muted)", fontSize: 13 }}>Invoice date {fmtDate(inv.invoice_date)} · Due {fmtDate(inv.due_date)}</span>
-      </div>
+      {/* UX-S1 (D-UX-3): same summary-card language as the opportunity and quotation pages. Display only: every
+          figure is a stored invoice column, nothing is recalculated here. */}
+      <section className="ta-summary-card" aria-label="Invoice overview">
+        <div className="ta-summary-card-grid">
+          <div className="ta-summary-card-item"><span>Status</span><strong><Badge status={effectiveInvoiceStatus(inv)} /></strong></div>
+          <div className="ta-summary-card-item"><span>Invoice date</span><strong>{fmtDate(inv.invoice_date)}</strong></div>
+          <div className="ta-summary-card-item"><span>Due date</span><strong>{fmtDate(inv.due_date)}</strong>{inv.payment_terms && <small>{inv.payment_terms}</small>}</div>
+          <div className="ta-summary-card-item"><span>Grand total</span><strong>{fmt(inv.grand_total)}</strong></div>
+          <div className="ta-summary-card-item"><span>Amount paid</span><strong>{fmt(inv.amount_paid)}</strong></div>
+          <div className="ta-summary-card-item"><span>Balance due</span><strong>{fmt(inv.balance_due)}</strong></div>
+        </div>
+      </section>
 
       <div className="ta-invoice-detail-grid">
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>

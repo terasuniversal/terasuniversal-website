@@ -195,7 +195,7 @@ export function QuotationItemsEditor({
           <Field label="Billing Address" name="billing_address">
             <textarea name="billing_address" rows={4} value={billingAddress} onChange={(e) => setBillingAddress(e.target.value)} />
           </Field>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
+          <label className="ta-touch-check" style={{ fontSize: 13.5 }}>
             <input type="checkbox" onChange={(e) => { if (e.target.checked) setTrainingAddress(billingAddress); }} />
             Same as Billing Address
           </label>
@@ -230,7 +230,7 @@ export function QuotationItemsEditor({
                           {option && (
                             <>
                               <div style={{ fontSize: 12, color: "var(--ta-muted)" }}>Commercial name: <strong>{item.course_name_snapshot || commercialName(option.profile, item.hrdf_claim)}</strong></div>
-                              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+                              <label className="ta-touch-check" style={{ fontSize: 13 }}>
                                 <input
                                   type="checkbox"
                                   checked={item.hrdf_claim}
@@ -246,14 +246,14 @@ export function QuotationItemsEditor({
                                   const selectedSnapshot = item.package_includes_snapshot.find((snapshot) => snapshot.key === entry.key);
                                   const checked = Boolean(selectedSnapshot);
                                   const displayLabel = selectedSnapshot?.label ?? entry.label;
-                                  return <label key={entry.key} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, marginBottom: 4 }}><input type="checkbox" checked={checked} onChange={(e) => updatePackageItem(index, entry.key, e.target.checked, displayLabel)} />{displayLabel}</label>;
+                                  return <label key={entry.key} className="ta-touch-check" style={{ fontSize: 13 }}><input type="checkbox" checked={checked} onChange={(e) => updatePackageItem(index, entry.key, e.target.checked, displayLabel)} />{displayLabel}</label>;
                                 })}
                                 {option.profile.accommodation_description_default?.trim() && <>
-                                  <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, marginBottom: 4 }}><input type="checkbox" checked={Boolean(accommodationSnapshot)} onChange={(e) => updatePackageItem(index, ACCOMMODATION_PACKAGE_KEY, e.target.checked, accommodationSnapshot?.label ?? option.profile.accommodation_description_default!.trim())} />Accommodation</label>
+                                  <label className="ta-touch-check" style={{ fontSize: 13 }}><input type="checkbox" checked={Boolean(accommodationSnapshot)} onChange={(e) => updatePackageItem(index, ACCOMMODATION_PACKAGE_KEY, e.target.checked, accommodationSnapshot?.label ?? option.profile.accommodation_description_default!.trim())} />Accommodation</label>
                                   {accommodationSnapshot && <input aria-label="Accommodation description" value={accommodationSnapshot.label} onChange={(e) => updatePackageLabel(index, ACCOMMODATION_PACKAGE_KEY, e.target.value)} placeholder="Accommodation description" />}
                                 </>}
                                 {option.profile.meals_description_default?.trim() && <>
-                                  <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, marginBottom: 4 }}><input type="checkbox" checked={Boolean(mealsSnapshot)} onChange={(e) => updatePackageItem(index, MEALS_PACKAGE_KEY, e.target.checked, mealsSnapshot?.label ?? option.profile.meals_description_default!.trim())} />Meals</label>
+                                  <label className="ta-touch-check" style={{ fontSize: 13 }}><input type="checkbox" checked={Boolean(mealsSnapshot)} onChange={(e) => updatePackageItem(index, MEALS_PACKAGE_KEY, e.target.checked, mealsSnapshot?.label ?? option.profile.meals_description_default!.trim())} />Meals</label>
                                   {mealsSnapshot && <input aria-label="Meals description" value={mealsSnapshot.label} onChange={(e) => updatePackageLabel(index, MEALS_PACKAGE_KEY, e.target.value)} placeholder="Meals description" />}
                                 </>}
                               </fieldset>
@@ -301,7 +301,7 @@ export function QuotationItemsEditor({
               <input name="sst_rate" type="number" min="0" max="100" step="0.01" value={sstRate} onChange={(e) => setSstRate(e.target.value)} disabled={!sstApplicable} />
             </Field>
           </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
+          <label className="ta-touch-check" style={{ fontSize: 13.5 }}>
             <input type="checkbox" name="sst_applicable" checked={sstApplicable} onChange={(e) => setSstApplicable(e.target.checked)} />
             SST applicable
           </label>

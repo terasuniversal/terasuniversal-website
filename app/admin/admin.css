@@ -961,11 +961,9 @@ form[data-locked="true"] select:disabled, form[data-locked="true"] input[readonl
 .ta-lead-actions-first { order: -1; }
 .ta-lead-card-context { margin: 4px 0 10px; overflow-wrap: anywhere; }
 
-.ta-sales-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); gap: 1px; margin: 14px 0 20px; overflow: hidden; border: 1px solid var(--ta-line); border-radius: 12px; background: var(--ta-line); }
-.ta-sales-summary-item { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 14px; background: var(--ta-card, #fff); overflow-wrap: anywhere; }
-.ta-sales-summary-item > span, .ta-quotation-summary-primary > div > span { color: var(--ta-muted); font-size: 11px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
-.ta-sales-summary-item > strong, .ta-quotation-summary-primary > div > strong { font-size: 14px; line-height: 1.4; }
-.ta-sales-summary-item > small, .ta-quotation-summary-primary > div > small { color: var(--ta-muted); font-size: 12px; line-height: 1.4; }
+.ta-quotation-summary-primary > div > span { color: var(--ta-muted); font-size: 12px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
+.ta-quotation-summary-primary > div > strong { font-size: 14px; line-height: 1.4; }
+.ta-quotation-summary-primary > div > small { color: var(--ta-muted); font-size: 12px; line-height: 1.4; }
 .ta-quotation-summary { margin: 14px 0 20px; padding: 16px; border: 1px solid var(--ta-line); border-radius: 12px; background: var(--ta-card, #fff); }
 .ta-quotation-summary-primary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 16px; }
 .ta-quotation-summary-primary > div { display: flex; min-width: 0; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
@@ -974,6 +972,23 @@ form[data-locked="true"] select:disabled, form[data-locked="true"] input[readonl
 .ta-quotation-editor-table { min-width: 0; }
 .ta-quotation-editor-table > .ta-table { min-width: 840px; }
 .ta-quotation-editor-table textarea { min-width: 0; max-width: 100%; }
+
+/* UX-S1 (D-UX-3/5): one summary-card language for Sales and Finance detail pages, matching the
+   quotation summary card (padded card, labelled cells) instead of the hairline tile grid. Fixed
+   column counts keep a 9-cell opportunity summary from leaving a ragged last row on wide screens. */
+.ta-summary-card { margin: 14px 0 20px; padding: 16px; border: 1px solid var(--ta-line); border-radius: 12px; background: var(--ta-card, #fff); }
+.ta-summary-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.ta-summary-card-item { display: flex; min-width: 0; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
+.ta-summary-card-item > span { color: var(--ta-muted); font-size: 12px; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
+.ta-summary-card-item > strong { font-size: 15px; line-height: 1.4; }
+.ta-summary-card-item > small { color: var(--ta-muted); font-size: 13px; line-height: 1.4; }
+@media (min-width: 1100px) { .ta-summary-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .ta-summary-card { padding: 12px; } .ta-summary-card-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
+/* UX-S1 (D-UX-5): checkbox rows in quotation/acceptance forms get a full-row touch target. */
+.ta-touch-check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.ta-touch-check > input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; }
+@media (max-width: 768px) { .ta-touch-check > input[type="checkbox"] { width: 22px; height: 22px; } }
 
 @media (max-width: 900px) {
   .ta-filter-group { flex: 1 1 100%; }
@@ -988,13 +1003,12 @@ form[data-locked="true"] select:disabled, form[data-locked="true"] input[readonl
   .ta-quotation-editor-table .ta-table tbody { display: grid; gap: 12px; }
   .ta-quotation-editor-table .ta-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px; border: 1px solid var(--ta-line); border-radius: 10px; background: var(--ta-card, #fff); }
   .ta-quotation-editor-table .ta-table tbody td { display: flex; min-width: 0; flex-direction: column; gap: 5px; padding: 0; border: 0; overflow-wrap: anywhere; }
-  .ta-quotation-editor-table .ta-table tbody td::before { content: attr(data-label); color: var(--ta-muted); font-size: 11px; font-weight: 700; }
+  .ta-quotation-editor-table .ta-table tbody td::before { content: attr(data-label); color: var(--ta-muted); font-size: 12px; font-weight: 700; }
   .ta-quotation-editor-table .ta-table tbody td:first-child { grid-column: 1 / -1; }
   .ta-quotation-editor-table .ta-table tbody td:first-child > div { min-width: 0 !important; }
   .ta-quotation-editor-table :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 44px; }
   .ta-quotation-editor-table textarea { min-height: 96px; }
   .ta-quotation-editor-table .ta-table tbody td:last-child .ta-btn { min-height: 44px; }
-  .ta-sales-summary-item { padding: 12px; }
 }
 
 @media (max-width: 420px) {
