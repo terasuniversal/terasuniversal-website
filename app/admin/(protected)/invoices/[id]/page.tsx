@@ -62,16 +62,22 @@ const RECON_TONE: Record<string, string> = {
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await requireRole("editor");
-  await requireModuleAccess("invoices");
-  // Invoice, payment and receipt actions need Invoices edit. HRDF claims are managed outside the CRM (S1), so no
-  // HRDF edit right is consulted here.
-  const canEditInvoices = await hasModuleAccess("invoices", "edit");
+  const capabilityEligible = isCapabilityRoleEligible(profile);
+  // B2-a: independent module checks, run together. requireModuleAccess still redirects on a denial.
+  // canEditInvoices: invoice, payment and receipt actions need Invoices edit. HRDF claims are managed outside the
+  // CRM (S1), so no HRDF edit right is consulted here.
+  // invoicesAdminGrant: asked only for a capability-eligible profile, as before.
+  const [, canEditInvoices, invoicesAdminGrant] = await Promise.all([
+    requireModuleAccess("invoices"),
+    hasModuleAccess("invoices", "edit"),
+    capabilityEligible ? hasModuleAccess("invoices", "admin") : Promise.resolve(false),
+  ]);
   // Same rule as app.can_module('invoices', 'edit'): admin, or an Editor with Custom Module Access, plus Invoices edit.
-  const canManage = isCapabilityRoleEligible(profile) && canEditInvoices;
+  const canManage = capabilityEligible && canEditInvoices;
   // SF-FT02 W1 B2-INV (S-A): Invoices Admin = app.can_module('invoices','admin') — admin role, or an Editor with Custom
   // Module Access AND an explicit invoices=admin grant. Only used to show the stale-link action; the action and the
   // database re-check it.
-  const canAdminInvoices = isCapabilityRoleEligible(profile) && (await hasModuleAccess("invoices", "admin"));
+  const canAdminInvoices = capabilityEligible && invoicesAdminGrant;
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
 

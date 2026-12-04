@@ -77,11 +77,14 @@ function Detail({ label, value }: { label: string; value: any }) {
 
 export default async function LeadDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ attributionError?: string; attributionSaved?: string }> }) {
   const profile =   await requireRole("editor");
-  await requireModuleAccess("sales_leads");
-  // View access shows the lead read-only; every change on this page needs Leads edit.
-  const canEdit = await hasModuleAccess("sales_leads", "edit");
-  // Adding a task opens /admin/sales/tasks/new, which requires Tasks edit; hide the link otherwise.
-  const canAddTask = await hasModuleAccess("sales_tasks", "edit");
+  // B2-a: three independent module checks, run together. requireModuleAccess still redirects on a denial.
+  // canEdit: view access shows the lead read-only; every change on this page needs Leads edit.
+  // canAddTask: adding a task opens /admin/sales/tasks/new, which requires Tasks edit; hide the link otherwise.
+  const [, canEdit, canAddTask] = await Promise.all([
+    requireModuleAccess("sales_leads"),
+    hasModuleAccess("sales_leads", "edit"),
+    hasModuleAccess("sales_tasks", "edit"),
+  ]);
   const canManage = isCapabilityRoleEligible(profile) && canEdit; // mirrors app.can_module('sales_leads', 'edit')
   const superAdmin = isSuperAdmin(profile.role);
   const { id } = await params;
@@ -153,8 +156,8 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
   // readable), the lead source supports it and this user holds module-level "edit". Anything else
   // hides the action; the RPC enforces the same checks independently.
   const contactEditable = isContactEditableSource(row.lead_source);
-  const editLevelResult = contactEditable ? await supabase.rpc("has_module_access_level", { p_module_key: "sales_leads", p_level: "edit" }) : null;
-  const contactEdit = contactEditable && !overlayFailed && editLevelResult?.data === true ? contactSnapshot : null;
+  // B2-a: the same has_module_access_level(sales_leads, edit) answer as canEdit above, so it is not asked twice.
+  const contactEdit = contactEditable && !overlayFailed && canEdit ? contactSnapshot : null;
   const contactVersion = contactEdit?.version ?? null;
   const originalContact = contactVersion !== null && source ? originalContactFromSource(row.lead_source, source) : null;
   // S-05: advisory duplicate check through this user's RLS-bound client (v_sales_lead_inbox is security_invoker).

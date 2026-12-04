@@ -113,14 +113,27 @@ export async function requireModuleAccess(
   const profile = await getCurrentProfile();
   if (!profile) redirect("/admin/login");
   if (!profile.is_active) redirect("/admin/login?error=inactive");
+  // The redirect stays out here: only the boolean answer is memoised, never a thrown redirect.
+  if (!(await checkModuleAccessLevel(moduleKey, level))) redirect("/admin/no-access");
+  return profile;
+}
+
+/**
+ * The one has_module_access_level RPC call, memoised per (moduleKey, level) with React `cache` (B2-a).
+ * React `cache` lives for a single server render request only, and outside an RSC render (Route
+ * Handlers, Server Actions) it simply calls through, so a grant change is seen by the next request and
+ * one user's answer can never serve another. The session is read inside the call through the
+ * per-request server client. Fail closed: an RPC error is false, never true. Do not swap this for a
+ * cross-request cache or any module-level store.
+ */
+const checkModuleAccessLevel = cache(async (moduleKey: string, level: ModuleAccessLevel): Promise<boolean> => {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("has_module_access_level", {
     p_module_key: moduleKey,
     p_level: level,
   });
-  if (error || data !== true) redirect("/admin/no-access");
-  return profile;
-}
+  return !error && data === true;
+});
 
 export { isCapabilityRoleEligible };
 
@@ -164,12 +177,7 @@ export async function hasModuleAccess(
   moduleKey: string,
   level: ModuleAccessLevel = "view"
 ): Promise<boolean> {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("has_module_access_level", {
-    p_module_key: moduleKey,
-    p_level: level,
-  });
-  return !error && data === true;
+  return checkModuleAccessLevel(moduleKey, level);
 }
 
 /**
