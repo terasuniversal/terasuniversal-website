@@ -230,7 +230,8 @@ const UI_GATES: Array<[string, RegExp[]]> = [
   ["sales/follow-ups/page.tsx", [/canSchedule = leadsCapable && \(await hasModuleAccess\("sales_leads", "edit"\)\)/]],
   // S1 (Owner 2026-11-22): the HRDF claim card is read-only (claims are managed in the HRD Corp portal); its "no
   // mutation control at all" rule is asserted separately below.
-  ["invoices/[id]/page.tsx", [/hasModuleAccess\("invoices", "edit"\)/, /canManage = isCapabilityRoleEligible\(profile\) && canEditInvoices/, /<HrdfClaimCard applicable=\{[^}]*\} claim=\{hrdfClaim\} \/>/, /canManage && <form action=\{generateReceiptAction\}/]],
+  // B2-a: the capability check is computed once (capabilityEligible) and reused, so both halves are asserted.
+  ["invoices/[id]/page.tsx", [/hasModuleAccess\("invoices", "edit"\)/, /const capabilityEligible = isCapabilityRoleEligible\(profile\);/, /canManage = capabilityEligible && canEditInvoices/, /<HrdfClaimCard applicable=\{[^}]*\} claim=\{hrdfClaim\} \/>/, /canManage && <form action=\{generateReceiptAction\}/]],
   ["marketing/page.tsx", [/hasModuleAccess\("marketing_contacts", "edit"\)/, /canCreateContact \? <Link/]],
   ["marketing/contacts/page.tsx", [/hasModuleAccess\("marketing_contacts", "edit"\)/]],
   ["marketing/campaigns/page.tsx", [/hasModuleAccess\("marketing_campaigns", "edit"\)/]],
