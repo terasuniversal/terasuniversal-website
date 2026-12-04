@@ -3,11 +3,13 @@ import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { requireModuleAccess } from "../../../../lib/auth/session";
 import { Badge, Card, EmptyState, PageHead, Pagination, StatCard } from "../../../../components/admin/ui";
 import type { Profile, UserRole } from "../../../../lib/supabase/database.types";
+import { buildIlikeOrFilter } from "../../../../lib/search";
 
 export const metadata = { title: "Users & Roles — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
+const SEARCH_COLUMNS = ["full_name", "email"] as const;
 const roles: UserRole[] = ["super_admin", "admin", "editor", "trainer", "client", "participant"];
 
 export default async function UsersPage({
@@ -25,16 +27,25 @@ export default async function UsersPage({
     .select("id, email, full_name, job_title, department, role, is_active, access_control_enabled, last_login_at, created_at", { count: "exact" })
     .order("full_name", { ascending: true, nullsFirst: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (sp.q) query = query.or(`full_name.ilike.%${sp.q}%,email.ilike.%${sp.q}%`);
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, sp.q);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (roles.includes(sp.role as UserRole)) query = query.eq("role", sp.role as UserRole);
   if (sp.status === "active") query = query.eq("is_active", true);
   if (sp.status === "inactive") query = query.eq("is_active", false);
 
-  const [{ data, count }, { count: activeCount }, { count: adminCount }] = await Promise.all([
-    query,
+  // An invalid search skips the list query (never runs it unfiltered); the account totals do not depend on it.
+  const [listResult, { count: activeCount }, { count: adminCount }] = await Promise.all([
+    search.kind === "invalid" ? null : query,
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_active", true),
     supabase.from("profiles").select("id", { count: "exact", head: true }).in("role", ["super_admin", "admin"]),
   ]);
+  let listError: string | null = search.kind === "invalid" ? search.message : null;
+  if (listResult?.error) {
+    console.error("Users list query failed", { code: listResult.error.code });
+    listError = "Staff accounts could not be loaded. Please try again.";
+  }
+  const data = listResult && !listResult.error ? listResult.data : null;
+  const count = listResult && !listResult.error ? listResult.count : 0;
   const users = (data ?? []) as Pick<Profile, "id" | "email" | "full_name" | "job_title" | "department" | "role" | "is_active" | "access_control_enabled" | "last_login_at" | "created_at">[];
   const { data: accessRows } = users.length
     ? await supabase.from("staff_module_access").select("user_id, module_key").in("user_id", users.map((user) => user.id))
@@ -68,6 +79,7 @@ export default async function UsersPage({
       <button type="submit" className="ta-btn ta-btn-outline ta-btn-sm">Apply filters</button>
       {filtersApplied && <Link className="ta-btn ta-btn-outline ta-btn-sm" href="/admin/users">Reset filters</Link>}
     </form>
+    {listError && <div className="ta-alert ta-alert-error" role="alert">{listError}</div>}
     <Card title="Staff accounts">
       {users.length ? <div className="ta-table-wrap"><table className="ta-table"><thead><tr><th>Staff member</th><th>Department</th><th>Role</th><th>Access</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         {users.map((user) => <tr key={user.id}><td><strong>{user.full_name || "Unnamed user"}</strong><div style={{ color: "var(--ta-muted)", fontSize: 12 }}>{user.email}{user.job_title ? ` · ${user.job_title}` : ""}</div></td><td>{user.department ? user.department.replace("_", " ") : <span style={{ color: "var(--ta-muted)" }}>—</span>}</td><td><Badge status={user.role} /></td><td>{user.role === "super_admin" ? "Unrestricted" : `${accessCount.get(user.id) ?? 0} modules`}</td><td><Badge status={user.is_active ? "active" : "inactive"} /></td><td><Link className="ta-btn ta-btn-outline ta-btn-sm" href={`/admin/users/${user.id}`}>View/Edit</Link></td></tr>)}

@@ -4,6 +4,7 @@ import { hasModuleCapability, requireModuleAccess, requireRole } from "../../../
 import { isAdmin } from "../../../../lib/auth/rbac";
 import { PageHead, Card, EmptyState, Pagination } from "../../../../components/admin/ui";
 import { ParticipantTable, type Row } from "./ParticipantTable";
+import { buildIlikeOrFilter } from "../../../../lib/search";
 
 export const metadata = { title: "Participants — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ const SORTABLE: Record<string, string> = {
   company: "company",
   id: "participant_id",
 };
+const SEARCH_COLUMNS = ["full_name", "participant_id", "ic_passport_no", "company"] as const;
 
 export default async function ParticipantsPage({
   searchParams,
@@ -52,11 +54,25 @@ export default async function ParticipantsPage({
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
   query = deletedView ? query.not("deleted_at", "is", null) : query.is("deleted_at", null);
-  if (sp.q) query = query.or(`full_name.ilike.%${sp.q}%,participant_id.ilike.%${sp.q}%,ic_passport_no.ilike.%${sp.q}%,company.ilike.%${sp.q}%`);
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, sp.q);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (sp.status) query = query.eq("status", sp.status as any);
   if (sp.company) query = query.eq("company", sp.company);
 
-  const { data: rows, count } = await query;
+  // An invalid search shows zero rows without running the query, so it can never fall back to the full list.
+  let rows: any[] | null = null;
+  let count: number | null = 0;
+  let listError: string | null = search.kind === "invalid" ? search.message : null;
+  if (search.kind !== "invalid") {
+    const result = await query;
+    if (result.error) {
+      console.error("Participants list query failed", { code: result.error.code });
+      listError = "Participants could not be loaded. Please try again.";
+    } else {
+      rows = result.data;
+      count = result.count;
+    }
+  }
   const pageCount = Math.ceil((count ?? 0) / PAGE_SIZE);
 
   // Preserve current filters for pagination + export links.
@@ -114,11 +130,13 @@ export default async function ParticipantsPage({
         </Link>
       </form>
 
+      {listError && <div className="ta-alert ta-alert-error" role="alert">{listError}</div>}
+
       <Card>
         {rows && rows.length > 0 ? (
           <ParticipantTable rows={rows as Row[]} canWrite={canArchive} deletedView={deletedView} />
         ) : (
-          <EmptyState icon="👥" message={deletedView ? "No deleted participants." : "No participants found. Add or import to get started."} />
+          <EmptyState icon="👥" message={listError ? "No participants to show." : deletedView ?"No deleted participants." : "No participants found. Add or import to get started."} />
         )}
       </Card>
 

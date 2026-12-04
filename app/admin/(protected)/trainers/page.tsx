@@ -4,11 +4,13 @@ import { requireRole, requireModuleAccess, hasModuleCapability } from "../../../
 import { isAdmin } from "../../../../lib/auth/rbac";
 import { PageHead, Card, Badge, EmptyState, Pagination, Avatar } from "../../../../components/admin/ui";
 import { formatMalaysiaDate } from "../../../../lib/date-time";
+import { buildIlikeOrFilter } from "../../../../lib/search";
 
 export const metadata = { title: "Trainers — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
+const SEARCH_COLUMNS = ["full_name", "trainer_id", "department", "specialisation"] as const;
 
 export default async function TrainersPage({
   searchParams,
@@ -29,11 +31,25 @@ export default async function TrainersPage({
     .order("trainer_id", { ascending: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   query = deletedView ? query.not("deleted_at", "is", null) : query.is("deleted_at", null);
-  if (sp.q) query = query.or(`full_name.ilike.%${sp.q}%,trainer_id.ilike.%${sp.q}%,department.ilike.%${sp.q}%,specialisation.ilike.%${sp.q}%`);
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, sp.q);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (sp.status) query = query.eq("status", sp.status as any);
   if (sp.employment_type) query = query.eq("employment_type", sp.employment_type);
 
-  const { data: rows, count } = await query;
+  // An invalid search shows zero rows without running the query, so it can never fall back to the full list.
+  let rows: any[] | null = null;
+  let count: number | null = 0;
+  let listError: string | null = search.kind === "invalid" ? search.message : null;
+  if (search.kind !== "invalid") {
+    const result = await query;
+    if (result.error) {
+      console.error("Trainers list query failed", { code: result.error.code });
+      listError = "Trainers could not be loaded. Please try again.";
+    } else {
+      rows = result.data;
+      count = result.count;
+    }
+  }
   const pageCount = Math.ceil((count ?? 0) / PAGE_SIZE);
   const qsBase: Record<string, string> = {};
   for (const k of ["q", "status", "employment_type", "deleted"] as const) if (sp[k]) qsBase[k] = sp[k]!;
@@ -67,6 +83,8 @@ export default async function TrainersPage({
         <a href={`/admin/trainers/export?format=excel${exportQs ? "&" + exportQs : ""}`} className="ta-btn ta-btn-outline ta-btn-sm">Excel</a>
         <Link href={deletedView ? "/admin/trainers" : "/admin/trainers?deleted=1"} className="ta-btn ta-btn-outline ta-btn-sm">{deletedView ? "← Active" : "Deleted"}</Link>
       </form>
+
+      {listError && <div className="ta-alert ta-alert-error" role="alert">{listError}</div>}
 
       <Card>
         {rows && rows.length > 0 ? (
@@ -126,8 +144,8 @@ export default async function TrainersPage({
         ) : (
           <EmptyState
             icon="🧑‍🏫"
-            title={deletedView ? "No deleted trainers" : "No trainers yet"}
-            message={deletedView ? "Trainers you delete will appear here for restore." : "Add your first trainer to start building the instructor pool."}
+            title={listError ? "No trainers to show" : deletedView ? "No deleted trainers" : "No trainers yet"}
+            message={listError ? "Adjust the search and try again." : deletedView ?"Trainers you delete will appear here for restore." : "Add your first trainer to start building the instructor pool."}
             action={canWrite && !deletedView ? <Link href="/admin/trainers/new" className="ta-btn ta-btn-primary">+ New Trainer</Link> : undefined}
           />
         )}

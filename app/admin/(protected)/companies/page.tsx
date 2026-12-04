@@ -3,11 +3,13 @@ import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { requireRole, requireModuleAccess, hasModuleAccess } from "../../../../lib/auth/session";
 import { isAdmin } from "../../../../lib/auth/rbac";
 import { PageHead, Card, Badge, EmptyState, Pagination } from "../../../../components/admin/ui";
+import { buildIlikeOrFilter } from "../../../../lib/search";
 
 export const metadata = { title: "Companies — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
+const SEARCH_COLUMNS = ["company_name", "company_id", "registration_no", "industry", "person_in_charge"] as const;
 
 export default async function CompaniesPage({
   searchParams,
@@ -32,12 +34,26 @@ export default async function CompaniesPage({
     .order("company_id", { ascending: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   query = deletedView ? query.not("deleted_at", "is", null) : query.is("deleted_at", null);
-  if (sp.q) query = query.or(`company_name.ilike.%${sp.q}%,company_id.ilike.%${sp.q}%,registration_no.ilike.%${sp.q}%,industry.ilike.%${sp.q}%,person_in_charge.ilike.%${sp.q}%`);
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, sp.q);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (sp.status) query = query.eq("status", sp.status as any);
   if (sp.industry) query = query.eq("industry", sp.industry);
   if (sp.state) query = query.eq("state", sp.state);
 
-  const { data: rows, count } = await query;
+  // An invalid search shows zero rows without running the query, so it can never fall back to the full list.
+  let rows: any[] | null = null;
+  let count: number | null = 0;
+  let listError: string | null = search.kind === "invalid" ? search.message : null;
+  if (search.kind !== "invalid") {
+    const result = await query;
+    if (result.error) {
+      console.error("Companies list query failed", { code: result.error.code });
+      listError = "Companies could not be loaded. Please try again.";
+    } else {
+      rows = result.data;
+      count = result.count;
+    }
+  }
   const pageCount = Math.ceil((count ?? 0) / PAGE_SIZE);
   const qsBase: Record<string, string> = {};
   for (const k of ["q", "status", "industry", "state", "deleted"] as const) if (sp[k]) qsBase[k] = sp[k]!;
@@ -72,6 +88,8 @@ export default async function CompaniesPage({
         <Link href={deletedView ? "/admin/companies" : "/admin/companies?deleted=1"} className="ta-btn ta-btn-outline ta-btn-sm">{deletedView ? "← Active" : "🗑 Deleted"}</Link>
       </form>
 
+      {listError && <div className="ta-alert ta-alert-error" role="alert">{listError}</div>}
+
       <Card>
         {rows && rows.length > 0 ? (
           <div className="ta-table-wrap">
@@ -93,7 +111,7 @@ export default async function CompaniesPage({
             </table>
           </div>
         ) : (
-          <EmptyState icon="🏢" message={deletedView ? "No deleted companies." : "No companies yet. Add your first client."} />
+          <EmptyState icon="🏢" message={listError ? "No companies to show." : deletedView ? "No deleted companies." : "No companies yet. Add your first client."} />
         )}
       </Card>
 
