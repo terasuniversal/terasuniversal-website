@@ -12,7 +12,8 @@ const [leadDetail, leadActions, opportunityDetail, quotationDetail] = await Prom
 assert.match(leadDetail, /href=\"#lead-primary-action\"/, "Lead detail should make its primary workflow action directly reachable from the header");
 assert.match(leadActions, /id=\"lead-primary-action\"/, "Lead conversion action should have a stable in-page target");
 assert.match(leadDetail, /ta-lead-actions-first/, "Lead actions should precede secondary handoff/context cards");
-assert.match(opportunityDetail, /ta-sales-summary/, "Opportunity stage, value, owner and close context should be summarized before detail cards");
+// UX-S1 (D-UX-3) moved the opportunity summary from the .ta-sales-summary tile grid to the shared .ta-summary-card.
+assert.match(opportunityDetail, /ta-summary-card/, "Opportunity stage, value, owner and close context should be summarized before detail cards");
 assert.match(opportunityDetail, /ta-btn-primary ta-btn-sm/, "Opportunity's primary state-appropriate action should be prominent");
 assert.match(quotationDetail, /ta-quotation-summary/, "Quotation identity, status, total and customer relationship should be grouped clearly");
 assert.match(quotationDetail, /ta-quotation-primary-action/, "Quotation action panel should be clearly identified as state-dependent workflow");

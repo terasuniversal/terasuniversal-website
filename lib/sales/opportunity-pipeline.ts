@@ -1,5 +1,5 @@
 import { MYT_TIME_ZONE } from "../date-time";
-import { OPEN_OPPORTUNITY_STAGES, type SalesOpportunityRow, type SalesTaskRow } from "./crm";
+import { OPEN_OPPORTUNITY_STAGES, type SalesOpportunityRow, type SalesOpportunityStage, type SalesTaskRow } from "./crm";
 
 export type OpportunityExpectedCloseState = "none" | "upcoming" | "due_soon" | "overdue";
 
@@ -103,4 +103,25 @@ export function weightedPipelineValue(estimatedValue: number | null, probability
 
 export function formatMoney(value: number | null): string {
   return value == null ? "—" : `RM ${Number(value).toLocaleString("en-MY", { minimumFractionDigits: 2 })}`;
+}
+
+// UX-S1 (D-UX-1): expectedCloseState() stays a pure date calculation. Overdue / Due soon only mean
+// something while an opportunity is still open, so display surfaces and list filters go through this
+// stage-aware wrapper -- the same open-stage rule the "Overdue Close" KPI already applies to its query.
+export type OpportunityDisplayCloseState = OpportunityExpectedCloseState | "resolved";
+
+export function displayCloseState(stage: SalesOpportunityStage, expectedCloseDate: string | null, now: Date = new Date()): OpportunityDisplayCloseState {
+  if (!OPEN_OPPORTUNITY_STAGES.includes(stage)) return expectedCloseDate ? "resolved" : "none";
+  return expectedCloseState(expectedCloseDate, now);
+}
+
+// UX-S1 (D-UX-2): presentation only. weightedPipelineValue() is unchanged; a missing probability is
+// shown as "not set" instead of RM 0.00, a won deal shows its won value, and other closed stages show none.
+export type WeightedValueDisplay = { label: string; value: string; note?: string } | null;
+
+export function weightedValueDisplay(stage: SalesOpportunityStage, estimatedValue: number | null, probability: number | null): WeightedValueDisplay {
+  if (stage === "won") return { label: "Won value", value: formatMoney(estimatedValue) };
+  if (!OPEN_OPPORTUNITY_STAGES.includes(stage)) return null;
+  if (probability == null) return { label: "Weighted", value: "—", note: "Probability not set" };
+  return { label: "Weighted", value: formatMoney(weightedPipelineValue(estimatedValue, probability)) };
 }

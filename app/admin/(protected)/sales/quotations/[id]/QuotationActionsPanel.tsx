@@ -95,7 +95,7 @@ export function QuotationActionsPanel({
               {acceptState.message && <div className="ta-alert ta-alert-error">{acceptState.message}</div>}
               <p style={{ margin: 0, fontSize: 13, color: "var(--ta-muted)" }}>Marks this quotation accepted, the opportunity won, and the source lead won.</p>
               {/* In-page confirmation instead of window.confirm() (UAT F-U14): accessible, and the browser blocks submit until it is ticked. */}
-              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, minHeight: 44 }}>
+              <label className="ta-touch-check" style={{ fontSize: 13 }}>
                 <input type="checkbox" name="confirm_accept" required />
                 <span>I confirm the opportunity and lead will both be marked Won.</span>
               </label>
