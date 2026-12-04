@@ -101,7 +101,7 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
   if (!lead.data) notFound();
   const row = lead.data;
 
-  const [sourceResult, activityResult, attributionResult, campaignsResult, staffResult, profilesResult, opportunityResult, moduleAccessResult, nextActionResult, qualificationResult] = await Promise.all([
+  const [sourceResult, activityResult, attributionResult, campaignsResult, profilesResult, opportunityResult, moduleAccessResult, nextActionResult, qualificationResult] = await Promise.all([
     row.lead_source === "enquiry"
       ? supabase.from("enquiries").select("*").eq("id", row.source_id).maybeSingle()
       : row.lead_source === "proposal_request"
@@ -114,8 +114,9 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
     supabase.from("sales_activity").select("*").eq("lead_metadata_id", id).order("created_at", { ascending: true }),
     supabase.from("sales_lead_attributions").select("*, marketing_campaigns(name)").eq("lead_metadata_id", id).maybeSingle(),
     supabase.from("marketing_campaigns").select("id, name, status").neq("status", "archived").order("name"),
-    supabase.from("profiles").select("id, full_name").eq("is_active", true).order("full_name"),
-    supabase.from("profiles").select("id, full_name"),
+    // B2-g: one RLS-bound profiles read (not row-limited) serves both the active staff picker and the actor names,
+    // so a failure of it now marks both as unavailable.
+    supabase.from("profiles").select("id, full_name, is_active").order("full_name"),
     supabase.from("sales_opportunities").select("id, opportunity_no").eq("lead_metadata_id", id).maybeSingle(),
     supabase.rpc("get_my_module_access"),
     supabase
@@ -137,8 +138,11 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
   const campaignsError = campaignsResult.error;
   const attribution = attributionResult.data as (LeadAttributionRow & { marketing_campaigns?: { name: string } | null }) | null;
   const campaignOptions = (campaignsResult.data ?? []) as { id: string; name: string; status: string }[];
-  const staff = (staffResult.data ?? []) as { id: string; full_name: string }[];
-  const actorNames = new Map(((profilesResult.data ?? []) as { id: string; full_name: string }[]).map((p) => [p.id, p.full_name]));
+  const profileRows = (profilesResult.data ?? []) as { id: string; full_name: string; is_active: boolean | null }[];
+  // Same rows and order as the former active-only query (ordered by full_name, then is_active = true).
+  const staff = profileRows.filter((p) => p.is_active === true).map(({ id: profileId, full_name }) => ({ id: profileId, full_name }));
+  const actorNames = new Map(profileRows.map((p) => [p.id, p.full_name]));
+  const staffResult = { error: profilesResult.error };
   const existingOpportunity = opportunityResult.data;
   const nextAction = nextActionResult.data as { id: string; title: string; status: string; priority: string; due_at: string | null } | null;
   const qualification = qualificationResult.data as { qualification_status: string; temperature: string | null; qualification_reason: string | null; disqualification_reason: string | null; qualification_changed_at: string | null; qualification_changed_by: string | null; created_at: string } | null;

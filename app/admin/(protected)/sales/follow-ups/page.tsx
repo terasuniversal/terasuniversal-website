@@ -37,7 +37,9 @@ export default async function FollowUpsPage({
   const requestedPage = normalizePage(sp.page);
 
   const supabase = await createSupabaseServerClient();
-  const { data: staffRows } = await supabase.from("profiles").select("id, full_name").eq("is_active", true).order("full_name");
+  const { data: staffRows, error: staffError } = await supabase.from("profiles").select("id, full_name").eq("is_active", true).order("full_name");
+  // B2-g: a failed staff read shows the read-error state below instead of a silently empty owner list.
+  if (staffError) console.error("Follow-ups staff read failed", { code: staffError.code ?? null });
   const staff = (staffRows ?? []) as { id: string; full_name: string }[];
   const staffNames = new Map(staff.map((s) => [s.id, s.full_name]));
 
@@ -70,7 +72,7 @@ export default async function FollowUpsPage({
   const page = clampPage(requestedPage, pageCount);
   const range = pageRange(page, SALES_QUEUE_PAGE_SIZE);
   const { data: rows, error: rowsError } = await createQuery("rows").range(range.from, range.to);
-  const hasReadError = Boolean(countError || rowsError);
+  const hasReadError = Boolean(staffError || countError || rowsError);
   const leads = ((rows ?? []) as SalesLeadInboxRow[]).filter((lead) => isCurrentLeadFollowUp(lead.status, lead.follow_up_at));
   const returnTo = `/admin/sales/follow-ups?view=${encodeURIComponent(view)}&owner=${encodeURIComponent(owner)}&page=${page}`;
   const leadIds = leads.map((l) => l.lead_metadata_id);
