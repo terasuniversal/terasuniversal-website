@@ -4,6 +4,7 @@ import { recordTrainingAudit } from "../../../../../lib/audit/server";
 import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
+import { buildIlikeOrFilter } from "../../../../../lib/search";
 
 /**
  * Export participants honouring the current list filters.
@@ -30,6 +31,7 @@ const COLUMNS: [string, string][] = [
   ["registration_date", "Registration Date"],
   ["created_at", "Created"],
 ];
+const SEARCH_COLUMNS = ["full_name", "participant_id", "ic_passport_no", "company"] as const;
 
 export async function GET(request: NextRequest) {
   const profile = await getCurrentProfile();
@@ -38,16 +40,22 @@ export async function GET(request: NextRequest) {
 
   const p = request.nextUrl.searchParams;
   const format = p.get("format") === "excel" ? "excel" : "csv";
+  // An invalid search is refused before any query or audit row, so it can never export the unfiltered list.
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, p.get("q"));
+  if (search.kind === "invalid") return new NextResponse("Invalid search.", { status: 400 });
   const supabase = await createSupabaseServerClient();
 
   let query = supabase.from("participants").select(COLUMNS.map(([k]) => k).join(",")).order("created_at", { ascending: false });
   query = p.get("deleted") === "1" ? query.not("deleted_at", "is", null) : query.is("deleted_at", null);
-  if (p.get("q")) query = query.or(`full_name.ilike.%${p.get("q")}%,participant_id.ilike.%${p.get("q")}%,ic_passport_no.ilike.%${p.get("q")}%,company.ilike.%${p.get("q")}%`);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (p.get("status")) query = query.eq("status", p.get("status") as any);
   if (p.get("company")) query = query.eq("company", p.get("company")!);
 
   const { data, error } = await query;
-  if (error) return new NextResponse(error.message, { status: 500 });
+  if (error) {
+    console.error("Participants export query failed", { code: error.code });
+    return new NextResponse("Export failed. Please try again.", { status: 500 });
+  }
   const rows = (data ?? []) as any[];
 
   // SF-16 / T1-c R2: audited before any data leaves the server; no audit record, no export.

@@ -4,6 +4,7 @@ import { recordTrainingAudit } from "../../../../../lib/audit/server";
 import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
+import { buildIlikeOrFilter } from "../../../../../lib/search";
 
 /**
  * Trainer export.
@@ -16,6 +17,7 @@ const COLUMNS: [string, string][] = [
   ["department", "Department"], ["position", "Position"], ["employment_type", "Employment"],
   ["specialisation", "Specialisation"], ["email", "Email"], ["phone", "Phone"], ["status", "Status"],
 ];
+const SEARCH_COLUMNS = ["full_name", "trainer_id", "department"] as const;
 
 export async function GET(request: NextRequest) {
   const profile = await getCurrentProfile();
@@ -56,12 +58,18 @@ export async function GET(request: NextRequest) {
   }
 
   // --- List export ---
+  // An invalid search is refused before any query or audit row, so it can never export the unfiltered list.
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, p.get("q"));
+  if (search.kind === "invalid") return new NextResponse("Invalid search.", { status: 400 });
   let query = supabase.from("trainers").select(COLUMNS.map(([k]) => k).join(",")).is("deleted_at", null).order("trainer_id");
-  if (p.get("q")) query = query.or(`full_name.ilike.%${p.get("q")}%,trainer_id.ilike.%${p.get("q")}%,department.ilike.%${p.get("q")}%`);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (p.get("status")) query = query.eq("status", p.get("status") as any);
   if (p.get("employment_type")) query = query.eq("employment_type", p.get("employment_type")!);
   const { data, error } = await query;
-  if (error) return new NextResponse(error.message, { status: 500 });
+  if (error) {
+    console.error("Trainers export query failed", { code: error.code });
+    return new NextResponse("Export failed. Please try again.", { status: 500 });
+  }
   const rows = (data ?? []) as any[];
 
   // SF-16 / T1-c R2: audited before any data leaves the server; no audit record, no export.

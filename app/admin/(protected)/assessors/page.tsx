@@ -4,11 +4,13 @@ import { hasModuleCapability, requireModuleCapability } from "../../../../lib/au
 import { PageHead, Card, Badge, EmptyState, Pagination } from "../../../../components/admin/ui";
 import { formatMalaysiaDate } from "../../../../lib/date-time";
 import { setAssessorActive } from "./actions";
+import { buildIlikeOrFilter } from "../../../../lib/search";
 
 export const metadata = { title: "Assessors — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
+const SEARCH_COLUMNS = ["full_name", "organization", "ic_passport_no"] as const;
 
 export default async function AssessorsPage({
   searchParams,
@@ -27,11 +29,25 @@ export default async function AssessorsPage({
     .select("id, full_name, ic_passport_no, organization, qualification, email, phone, is_active, updated_at", { count: "exact" })
     .order("full_name", { ascending: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (sp.q) query = query.or(`full_name.ilike.%${sp.q}%,organization.ilike.%${sp.q}%,ic_passport_no.ilike.%${sp.q}%`);
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, sp.q);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (sp.status === "active") query = query.eq("is_active", true);
   if (sp.status === "inactive") query = query.eq("is_active", false);
 
-  const { data: rows, count } = await query;
+  // An invalid search shows zero rows without running the query, so it can never fall back to the full list.
+  let rows: any[] | null = null;
+  let count: number | null = 0;
+  let listError: string | null = search.kind === "invalid" ? search.message : null;
+  if (search.kind !== "invalid") {
+    const result = await query;
+    if (result.error) {
+      console.error("Assessors list query failed", { code: result.error.code });
+      listError = "Assessors could not be loaded. Please try again.";
+    } else {
+      rows = result.data;
+      count = result.count;
+    }
+  }
   const pageCount = Math.ceil((count ?? 0) / PAGE_SIZE);
   const qsBase: Record<string, string> = {};
   for (const k of ["q", "status"] as const) if (sp[k]) qsBase[k] = sp[k]!;
@@ -56,6 +72,8 @@ export default async function AssessorsPage({
         </select>
         <button type="submit" className="ta-btn ta-btn-outline ta-btn-sm">Apply</button>
       </form>
+
+      {listError && <div className="ta-alert ta-alert-error" role="alert">{listError}</div>}
 
       <Card>
         {rows && rows.length > 0 ? (
@@ -104,8 +122,8 @@ export default async function AssessorsPage({
         ) : (
           <EmptyState
             icon="🗒️"
-            title="No assessors yet"
-            message="Add your first assessor to start assigning assessor verification to training schedules."
+            title={listError ? "No assessors to show" : "No assessors yet"}
+            message={listError ? "Adjust the search and try again." : "Add your first assessor to start assigning assessor verification to training schedules."}
             action={canWrite ? <Link href="/admin/assessors/new" className="ta-btn ta-btn-primary">+ New Assessor</Link> : undefined}
           />
         )}

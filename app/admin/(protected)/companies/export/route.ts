@@ -4,6 +4,7 @@ import { recordCrmAudit } from "../../../../../lib/audit/crm";
 import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../lib/auth/session";
 import { isEditor } from "../../../../../lib/auth/rbac";
+import { buildIlikeOrFilter } from "../../../../../lib/search";
 
 /**
  * Company export.
@@ -16,6 +17,7 @@ const COLUMNS: [string, string][] = [
   ["industry", "Industry"], ["company_type", "Type"], ["state", "State"],
   ["person_in_charge", "PIC"], ["pic_phone", "PIC Phone"], ["email", "Email"], ["status", "Status"],
 ];
+const SEARCH_COLUMNS = ["company_name", "company_id", "industry"] as const;
 
 export async function GET(request: NextRequest) {
   const profile = await getCurrentProfile();
@@ -55,12 +57,18 @@ export async function GET(request: NextRequest) {
     return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
   }
 
+  // An invalid search is refused before any query or audit row, so it can never export the unfiltered list.
+  const search = buildIlikeOrFilter(SEARCH_COLUMNS, p.get("q"));
+  if (search.kind === "invalid") return new NextResponse("Invalid search.", { status: 400 });
   let query = supabase.from("companies").select(COLUMNS.map(([k]) => k).join(",")).is("deleted_at", null).order("company_id");
-  if (p.get("q")) query = query.or(`company_name.ilike.%${p.get("q")}%,company_id.ilike.%${p.get("q")}%,industry.ilike.%${p.get("q")}%`);
+  if (search.kind === "ok") query = query.or(search.filter);
   if (p.get("status")) query = query.eq("status", p.get("status") as any);
   if (p.get("industry")) query = query.eq("industry", p.get("industry")!);
   const { data, error } = await query;
-  if (error) return new NextResponse(error.message, { status: 500 });
+  if (error) {
+    console.error("Companies export query failed", { code: error.code });
+    return new NextResponse("Export failed. Please try again.", { status: 500 });
+  }
   const rows = (data ?? []) as any[];
   // SF-16: audited before any data leaves the server; no audit record, no export. Filter values are not logged.
   const auditFormat = format === "excel" ? "excel" : "csv";
