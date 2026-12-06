@@ -12,13 +12,14 @@ import {
 } from "../../../../../lib/sales/crm";
 import { mytDateFilterBounds } from "../../../../../lib/sales/reports";
 import {
+  displayCloseState,
   expectedCloseState,
   isStalledOpportunity,
   latestOpportunityActivity,
   mytTodayKey,
   nextOpportunityTask,
   shiftMytDateKey,
-  type OpportunityExpectedCloseState,
+  type OpportunityDisplayCloseState,
 } from "../../../../../lib/sales/opportunity-pipeline";
 import { filterActiveOpenOpportunities } from "../../../../../lib/sales/active-state";
 import { OpportunityTable } from "./OpportunityTable";
@@ -34,7 +35,7 @@ const RESOLVED_STAGES = ["won", "lost", "archived", "cancelled"] as const;
 export type OpportunityPipelineRow = SalesOpportunityRow & {
   nextAction: SalesTaskRow | null;
   lastActivityAt: string;
-  expectedCloseState: OpportunityExpectedCloseState;
+  expectedCloseState: OpportunityDisplayCloseState;
   stalled: boolean;
 };
 
@@ -72,7 +73,7 @@ function enrichRows(rows: SalesOpportunityRow[], signals: Awaited<ReturnType<typ
       ...row,
       nextAction: nextOpportunityTask(tasks),
       lastActivityAt,
-      expectedCloseState: expectedCloseState(row.expected_close_date, now),
+      expectedCloseState: displayCloseState(row.stage, row.expected_close_date, now),
       stalled: isStalledOpportunity(row, tasks, activities, now),
     };
   });
@@ -149,8 +150,10 @@ export default async function OpportunitiesPage({
   if (sp.state === "resolved") query = query.in("stage", RESOLVED_STAGES);
   const today = mytTodayKey(now);
   if (sp.close === "none") query = query.is("expected_close_date", null);
-  if (sp.close === "overdue") query = query.lt("expected_close_date", today);
-  if (sp.close === "due_soon") query = query.gte("expected_close_date", today).lte("expected_close_date", shiftMytDateKey(today, 7));
+  // UX-S1 (D-UX-1): Overdue / Due soon are open-stage signals, matching the "Overdue Close" KPI. Combined with
+  // state=resolved these filters intentionally return no rows.
+  if (sp.close === "overdue") query = query.in("stage", OPEN_OPPORTUNITY_STAGES).lt("expected_close_date", today);
+  if (sp.close === "due_soon") query = query.in("stage", OPEN_OPPORTUNITY_STAGES).gte("expected_close_date", today).lte("expected_close_date", shiftMytDateKey(today, 7));
   if (sp.value === "under_10k") query = query.gte("estimated_value", 0).lt("estimated_value", 10000);
   if (sp.value === "10k_50k") query = query.gte("estimated_value", 10000).lt("estimated_value", 50000);
   if (sp.value === "50k_plus") query = query.gte("estimated_value", 50000);
