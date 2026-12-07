@@ -7,6 +7,7 @@ import { revisionLabel, type SalesQuotationItemRow, type SalesQuotationRow } fro
 import { parseQuotationTrainingDetails } from "../../../../lib/documents/quotation-training-details";
 import { DocumentFooter, DocumentHeader } from "../../../../components/admin/documents/DocumentHeader";
 import { quotationTermsText } from "../../../../lib/documents/company";
+import { withPreparedBy } from "../../../../lib/sales/document-defaults";
 import { layoutQuotationPages, type QuotationBlock, type QuotationCard, type QuotationInfoSection, type QuotationRow } from "../../../../lib/documents/quotation-layout";
 import { PRINT_GEOMETRY_ATTRIBUTE, scopePrintGeometry } from "../../../../lib/documents/print-geometry";
 
@@ -98,7 +99,8 @@ export default async function QuotationPdfPage({ params }: { params: Promise<{ i
   const pages = layoutQuotationPages({
     infoSections,
     items: items.map((item) => ({ ...item, packageLabels: packageEntries(item.package_includes_snapshot).map((entry) => String(entry.label)) })),
-    termsText: q.terms || q.notes || q.valid_until ? termsText : null,
+    // SF-UX02 D-B-14: "Prepared by" closes the terms block; no snapshot = the block is exactly as before (D-B-15).
+    termsText: withPreparedBy(q.terms || q.notes || q.valid_until ? termsText : null, q.prepared_by_name_snapshot),
     notes: q.notes,
     trainingNotes: Boolean(training?.inclusions.training_notes),
   });

@@ -5,6 +5,7 @@ import { DocumentFooter, DocumentHeader } from "../../../../components/admin/doc
 import { estimateBlockHeight, paginateMeasuredBlocks } from "../../../../lib/documents/pagination";
 import { PAYMENT_PROVIDER_LABELS, type ReceiptRow, type InvoicePaymentProvider } from "../../../../lib/sales/invoices";
 import { formatMalaysiaShortDate } from "../../../../lib/date-time";
+import { preparedByName } from "../../../../lib/sales/document-defaults";
 
 export const metadata = { title: "Receipt PDF — TERAS UNIVERSAL", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -69,10 +70,13 @@ export default async function ReceiptPdfPage({ params }: { params: Promise<{ id:
   const pageCount = Math.max(1, displayNotePages.length);
   const provider = row.payment_provider_snapshot as InvoicePaymentProvider | null;
   const providerLabel = provider ? PAYMENT_PROVIDER_LABELS[provider] ?? row.payment_provider_snapshot : row.payment_provider_snapshot;
+  const preparedBy = preparedByName(row.prepared_by_name_snapshot);
   const identity = [
     { label: "Receipt No.", value: row.receipt_no },
     { label: "Receipt Date", value: fmtDate(row.receipt_date) },
     { label: "Invoice Ref.", value: row.invoice_number_snapshot },
+    // SF-UX02 D-B-14: a 4th row only when a snapshot exists, so receipts created before B1-M2 keep 3 rows (D-B-15).
+    ...(preparedBy ? [{ label: "Prepared By", value: preparedBy }] : []),
   ];
 
   return <div className="receipt-print-root"><style>{`
