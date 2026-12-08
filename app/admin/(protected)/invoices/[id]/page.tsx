@@ -17,6 +17,7 @@ import { InvoiceDraftForm } from "./InvoiceDraftForm";
 import { InvoiceActionsPanel } from "./InvoiceActionsPanel";
 import { HrdfClaimCard } from "./HrdfClaimCard";
 import { formatMalaysiaShortDate, formatMalaysiaShortDateTime } from "../../../../../lib/date-time";
+import { preparedByName } from "../../../../../lib/sales/document-defaults";
 import type { HrdfClaim } from "../../../../../lib/supabase/database.types";
 
 export const metadata = { title: "Invoice Detail — TERAS UNIVERSAL Admin" };
@@ -181,6 +182,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           <div className="ta-summary-card-item"><span>Grand total</span><strong>{fmt(inv.grand_total)}</strong></div>
           <div className="ta-summary-card-item"><span>Amount paid</span><strong>{fmt(inv.amount_paid)}</strong></div>
           <div className="ta-summary-card-item"><span>Balance due</span><strong>{fmt(inv.balance_due)}</strong></div>
+          {/* SF-UX02 D-B-14: shown only when the creator name was frozen at creation (B1-M2); older invoices show nothing. */}
+          {preparedByName(inv.prepared_by_name_snapshot) && <div className="ta-summary-card-item"><span>Prepared by</span><strong>{preparedByName(inv.prepared_by_name_snapshot)}</strong></div>}
         </div>
       </section>
 

@@ -9,6 +9,7 @@ import { parseQuotationTrainingDetails } from "../../../../lib/documents/quotati
 import { INVOICE_LINE, layoutInvoicePages, type InvoiceFinalBlock } from "../../../../lib/documents/invoice-layout";
 import { INVOICE_SETTLED_TERMS, invoicePaymentMode } from "../../../../lib/documents/invoice-payment-mode";
 import { formatMalaysiaShortDate } from "../../../../lib/date-time";
+import { withPreparedBy } from "../../../../lib/sales/document-defaults";
 
 export const metadata = { title: "Invoice PDF — TERAS UNIVERSAL", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -98,9 +99,10 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
   // invoice carries a status sentence instead, and its free-text payment terms (which can hold bank details) are left
   // off, while every amount, the payment history and the notes stay as they were.
   const paymentMode = invoicePaymentMode(inv);
-  const termsText = paymentMode === "payable"
+  // SF-UX02 D-B-14: "Prepared by" closes the terms block; no snapshot = the block is exactly as before (D-B-15).
+  const termsText = withPreparedBy(paymentMode === "payable"
     ? [invoicePaymentTerms(inv.due_date, fmtDate), inv.payment_terms?.trim() ?? ""].filter(Boolean).join("\n")
-    : paymentMode === "withheld" ? paymentInstructions(inv.invoice_no) : INVOICE_SETTLED_TERMS[paymentMode];
+    : paymentMode === "withheld" ? paymentInstructions(inv.invoice_no) : INVOICE_SETTLED_TERMS[paymentMode], inv.prepared_by_name_snapshot);
   const pages = layoutInvoicePages({
     items,
     billTo: [inv.billing_name, inv.billing_company, inv.billing_registration_no ? `Reg. No. ${inv.billing_registration_no}` : null, inv.billing_address, inv.training_service_address_snapshot ? `Training / Service Address: ${inv.training_service_address_snapshot}` : null, inv.billing_email, inv.billing_phone],

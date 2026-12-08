@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Card, Field } from "../../../../../components/admin/ui";
+import { INVOICE_DUE_DAYS, dueDateForInvoiceDate } from "../../../../../lib/sales/document-defaults";
 import { updateInvoiceDraft, type InvoiceActionState } from "../actions";
 
 const INITIAL: InvoiceActionState = {};
@@ -25,6 +26,7 @@ export function InvoiceDraftForm({
   };
 }) {
   const [state, action, pending] = useActionState(updateInvoiceDraft.bind(null, invoiceId), INITIAL);
+  const [dueDate, setDueDate] = useState(initial.due_date);
 
   return (
     <Card title="Draft — Billing Details">
@@ -35,10 +37,26 @@ export function InvoiceDraftForm({
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           <Field label="Invoice date" name="invoice_date" error={state.errors?.invoice_date} required>
-            <input type="date" name="invoice_date" defaultValue={initial.invoice_date} required />
+            <input
+              type="date"
+              name="invoice_date"
+              defaultValue={initial.invoice_date}
+              required
+              onChange={(event) => {
+                // SF-UX02 D-B-4 (N227-5): a new invoice date moves the due date to that date + 7 days.
+                const next = dueDateForInvoiceDate(event.currentTarget.value);
+                if (next) setDueDate(next);
+              }}
+            />
           </Field>
-          <Field label="Due date" name="due_date" error={state.errors?.due_date} required>
-            <input type="date" name="due_date" defaultValue={initial.due_date} required />
+          <Field
+            label="Due date"
+            name="due_date"
+            error={state.errors?.due_date}
+            required
+            hint={`Invoice date + ${INVOICE_DUE_DAYS} days. Shorten it if the training starts earlier.`}
+          >
+            <input type="date" name="due_date" value={dueDate} onChange={(event) => setDueDate(event.currentTarget.value)} required />
           </Field>
         </div>
         <Field label="Billing name" name="billing_name" error={state.errors?.billing_name} required>

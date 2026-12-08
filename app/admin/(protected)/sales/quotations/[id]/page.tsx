@@ -5,6 +5,7 @@ import { requireRole, requireModuleAccess, hasModuleAccess, isCapabilityRoleElig
 import { PageHead, Card, Badge, EmptyState, ReadErrorState } from "../../../../../../components/admin/ui";
 import { dueDateState, revisionLabel, type SalesActivityRow, type SalesQuotationRow, type SalesQuotationItemRow, type SalesTaskRow } from "../../../../../../lib/sales/crm";
 import { formatMalaysiaDate, formatMalaysiaDateTime } from "../../../../../../lib/date-time";
+import { preparedByName } from "../../../../../../lib/sales/document-defaults";
 import { invoiceStatusLabel, paymentVisibilityLabel, pickNextQuotationTask, QUOTATION_EXPIRY_LABELS, quotationExpiryState } from "../../../../../../lib/sales/quotation-workflow";
 import { getQuotationInvoiceSummaries } from "../../../../../../lib/sales/invoice-summary";
 import { LeadActivityTimeline } from "../../leads/[id]/LeadActivityTimeline";
@@ -160,6 +161,8 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
           <div><span>Related Opportunity</span><strong>{opportunity ? (canViewOpportunities ? <Link href={`/admin/sales/opportunities/${opportunity.id}`}>{opportunity.opportunity_no} →</Link> : opportunity.opportunity_no) : "Opportunity not available"}</strong></div>
           <div><span>Total</span><strong>RM {Number(q.total).toLocaleString("en-MY", { minimumFractionDigits: 2 })}</strong></div>
           <div><span>Issue / Validity</span><strong>{formatMalaysiaDate(q.issue_date)} · {q.valid_until ? formatMalaysiaDate(q.valid_until) : "No expiry"}</strong><small>{QUOTATION_EXPIRY_LABELS[expiry]}</small></div>
+          {/* SF-UX02 D-B-14: shown only when the creator name was frozen at creation (B1-M2); older quotations show nothing. */}
+          {preparedByName(q.prepared_by_name_snapshot) && <div><span>Prepared by</span><strong>{preparedByName(q.prepared_by_name_snapshot)}</strong></div>}
         </div>
         <div className="ta-quotation-summary-history" aria-label="Quotation lifecycle dates">
           {q.sent_at && <span>Sent {formatMalaysiaDateTime(q.sent_at)}</span>}

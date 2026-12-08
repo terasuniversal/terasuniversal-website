@@ -82,6 +82,8 @@ export interface InvoiceRow {
   created_at: string;
   updated_at: string;
   created_by: string | null;
+  /** SF-UX02 B1-M2: creator name frozen at insert; null/absent = no "Prepared by" line (D-B-15). */
+  prepared_by_name_snapshot?: string | null;
   updated_by: string | null;
 }
 
@@ -163,6 +165,8 @@ export interface ReceiptRow {
   refunded_at: string | null;
   voided_at: string | null;
   created_by: string | null;
+  /** SF-UX02 B1-M2: creator name frozen at insert; null/absent = no "Prepared by" line (D-B-15). */
+  prepared_by_name_snapshot?: string | null;
   created_at: string;
 }
 
