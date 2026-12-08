@@ -23,6 +23,7 @@ const BASE = "108cad2d";
 const root = join(import.meta.dirname, "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 const readBase = (p: string) => execFileSync("git", ["show", `${BASE}:${p}`], { cwd: root, encoding: "utf8", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }, maxBuffer: 16 * 1024 * 1024 });
+const readBase2 = (p: string) => execFileSync("git", ["show", `4e838fdb:${p}`], { cwd: root, encoding: "utf8", env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" }, maxBuffer: 16 * 1024 * 1024 });
 const md5 = (s: string) => createHash("md5").update(s, "utf8").digest("hex");
 let checks = 0;
 const ok = (cond: unknown, msg: string) => { assert.ok(cond, msg); checks++; };
@@ -47,7 +48,9 @@ const m3 = read("supabase/migrations/20261208120000_sfux02_b2_m3_settings_driven
 const m1rb = read("docs/security/crm-rbac/20261208100000_sfux02_b2_m1_document_settings.rollback.sql");
 const m2rb = read("docs/security/crm-rbac/20261208110000_sfux02_b2_m2_document_snapshots.rollback.sql");
 const m3rb = read("docs/security/crm-rbac/20261208120000_sfux02_b2_m3_settings_driven_defaults.rollback.sql");
-const sqlFiles = [["m1", m1], ["m2", m2], ["m3", m3], ["m1rb", m1rb], ["m2rb", m2rb], ["m3rb", m3rb]] as const;
+const m4 = read("supabase/migrations/20261208130000_sfux02_b2_m4_audit_changed_fields_fix.sql");
+const m4rb = read("docs/security/crm-rbac/20261208130000_sfux02_b2_m4_audit_changed_fields_fix.rollback.sql");
+const sqlFiles = [["m1", m1], ["m2", m2], ["m3", m3], ["m4", m4], ["m1rb", m1rb], ["m2rb", m2rb], ["m3rb", m3rb], ["m4rb", m4rb]] as const;
 
 // 1. QR allow-list (D-B2-2): one asset, Maybank only, and the file on disk is the one the SQL snapshot names.
 eq(Object.keys(DOCUMENT_QR_ASSETS), ["maybank_duitnow_v1"], "one QR asset key");
@@ -272,6 +275,42 @@ ok(freeze.get("app.stamp_quotation_settings_version")!.includes("new.document_se
 ok(m2rb.includes("tgenabled = 'O'") && /both protective triggers must stay attached/.test(m2rb), "M2 rollback post: both triggers attached and enabled");
 ok(/only ever run AFTER the\n-- application has been rolled back to a pre-B2 deployment/.test(m2rb), "M2 rollback header: any dropping variant only after a pre-B2 app rollback");
 
+// 15. B2-M4 (Gate P PB-2, 22P02): the audit trigger body differs from M1 only by '::text' on the six changed-field
+// appends; guards pin the exact M1 and M4 bodies; the rollback restores the M1 body byte-for-byte. The runtime proof is
+// the local Postgres regression (b2_m4_regression_v1.sql: 7/15 RED before M4, 25/25 GREEN after) and Gate P PB-2B.
+const auditBody = (text: string) => {
+  const m = text.match(/function app\.audit_document_settings_version\(\)[\s\S]*?as \$function\$([\s\S]*?)\$function\$/i);
+  assert.ok(m, "audit_document_settings_version body present");
+  return m[1];
+};
+const M4_FIELDS = ["quotation_validity_days", "quotation_default_terms", "invoice_due_days", "invoice_default_payment_terms", "bank_accounts", "owner_attested"];
+const m1Audit = auditBody(m1), m4Audit = auditBody(m4), m4rbAudit = auditBody(m4rb);
+eq(md5(m1Audit), "07c58244b88fc91f73e59a585c3b8c3c", "M1 audit body md5 = the body applied on Staging");
+eq(md5(m4Audit), "ebfac967f28f9581a5e1e232a09c9c51", "M4 audit body md5");
+eq(m4rbAudit, m1Audit, "M4 rollback restores the M1 audit body byte-for-byte");
+let expectedM4 = m1Audit;
+for (const f of M4_FIELDS) {
+  ok(m1Audit.includes(`v_changed := v_changed || '${f}';`), `M1 carries the defective untyped append for ${f}`);
+  ok(m4Audit.includes(`v_changed := v_changed || '${f}'::text;`), `M4 casts the append for ${f}`);
+  expectedM4 = expectedM4.replace(`v_changed := v_changed || '${f}';`, `v_changed := v_changed || '${f}'::text;`);
+}
+eq(m4Audit, expectedM4, "M4 audit body = M1 body with exactly the six casts and nothing else");
+ok(!/v_changed \|\| '[a-z_]+';/.test(m4Audit), "M4: no untyped literal appended to v_changed");
+for (const [name, text, want] of [["m4", m4, "ebfac967f28f9581a5e1e232a09c9c51"], ["m4rb", m4rb, "07c58244b88fc91f73e59a585c3b8c3c"]] as const) {
+  ok(text.includes("'07c58244b88fc91f73e59a585c3b8c3c'") && text.includes("'ebfac967f28f9581a5e1e232a09c9c51'"), `${name}: guard accepts only the M1 or M4 body`);
+  ok(text.includes(`<> '${want}'`) || text.includes(`is distinct from '${want}'`), `${name}: postcondition pins the resulting body`);
+  ok(/set local lock_timeout = '5s'/.test(text), `${name}: lock_timeout`);
+  ok(/alter function app\.audit_document_settings_version\(\) owner to postgres;/.test(text) && /revoke all on function app\.audit_document_settings_version\(\) from public, anon, authenticated, service_role;/.test(text), `${name}: owner postgres and no EXECUTE grants`);
+  ok(/security definer/i.test(text) && /set search_path to ''/i.test(text), `${name}: SECURITY DEFINER with empty search_path`);
+  ok(!/^\s*(drop|grant|alter table|create table|truncate|delete|update|insert)\b/im.test(topLevel(text)), `${name}: no DROP/GRANT/table DDL/DML at top level`);
+  ok(!/^\s*(begin|commit)\s*;/im.test(text), `${name}: no explicit transaction control`);
+}
+ok(/always first/.test(m4rb) && /M4 -> M3 -> M2 freeze-only -> M1/.test(m4rb), "M4 rollback header: order M4 -> M3 -> M2 freeze-only -> M1, M4 first");
+for (const p of ["supabase/migrations/20261208100000_sfux02_b2_m1_document_settings.sql", "supabase/migrations/20261208110000_sfux02_b2_m2_document_snapshots.sql",
+  "supabase/migrations/20261208120000_sfux02_b2_m3_settings_driven_defaults.sql", "docs/security/crm-rbac/20261208100000_sfux02_b2_m1_document_settings.rollback.sql",
+  "docs/security/crm-rbac/20261208110000_sfux02_b2_m2_document_snapshots.rollback.sql", "docs/security/crm-rbac/20261208120000_sfux02_b2_m3_settings_driven_defaults.rollback.sql"]) {
+  eq(read(p), readBase2(p), `${p} byte-identical to the applied commit 4e838fdb (M1-M3 preserved)`);
+}
 // 14. N234-2/N314-6 style scan: no account-number-like digit runs in the B2 files (timestamps and hex hashes aside).
 const scan: [string, string][] = [...sqlFiles, ["payment-block", read("lib/documents/payment-block.ts")], ["qr-assets", read("lib/documents/qr-assets.ts")], ["document-settings", read("lib/sales/document-settings.ts")], ["action", action], ["page", page], ["form", formTsx], ["contract", read("scripts/sfux02-b2-contract.mts")]];
 for (const [name, text] of scan) {
