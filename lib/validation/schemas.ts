@@ -973,6 +973,92 @@ export const legacyCourseMappingSchema = z.object({
 });
 export type LegacyCourseMappingInput = z.infer<typeof legacyCourseMappingSchema>;
 
+/*
+ * SF-UX02 B2 (N314-5): free-text digit rules for Document Settings, identical to public.save_document_settings_version /
+ * app.document_settings_text_leaks_account (migration 20261208100000):
+ *   - change_reason, bank_label and account_holder: no run of 8 or more digits at all;
+ *   - quotation_default_terms and invoice_default_payment_terms: no digit group (digits joined by single spaces or
+ *     hyphens) whose digits contain an account number of this or the previous version.
+ * Kept in this file (not a separate module) because Node contract tests import schemas.ts without a TS resolver.
+ */
+export const LONG_DIGIT_RUN = /[0-9]{8,}/;
+
+export function hasLongDigitRun(text: string): boolean {
+  return LONG_DIGIT_RUN.test(text);
+}
+
+export function textLeaksAccount(text: string, accountNumbers: readonly string[]): boolean {
+  const numbers = accountNumbers.filter((n) => typeof n === "string" && n.length >= 8);
+  if (numbers.length === 0) return false;
+  for (const match of text.matchAll(/[0-9](?:[ -]?[0-9])*/g)) {
+    const digits = match[0].replace(/[^0-9]/g, "");
+    if (numbers.some((n) => digits.includes(n))) return true;
+  }
+  return false;
+}
+
+/**
+ * SF-UX02 B2: one Document Settings version, as the Super Admin form submits it. The database
+ * (public.save_document_settings_version) re-checks every rule below. Messages are fixed strings: no message ever repeats
+ * what was typed (N314-8). An account number is typed twice; "keep" copies the stored number server-side, so the browser
+ * never holds it (N314-9).
+ */
+export const documentSettingsBankAccountSchema = z
+  .object({
+    bank_code: z.enum(["maybank", "cimb"]),
+    mode: z.enum(["keep", "new"]),
+    bank_label: z.string().trim().min(1, "Enter the bank name shown on invoices").max(80, "Use at most 80 characters")
+      .refine((v) => !hasLongDigitRun(v), "Do not put an account number here"),
+    account_holder: z.string().trim().min(1, "Enter the account holder").max(120, "Use at most 120 characters")
+      .refine((v) => !hasLongDigitRun(v), "Do not put an account number here"),
+    account_number: z.string().trim().optional().or(z.literal("")),
+    account_number_confirm: z.string().trim().optional().or(z.literal("")),
+    show_on_payable: z.boolean(),
+    qr_account_attested: z.boolean(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.mode === "new") {
+      if (!/^[0-9]{8,20}$/.test(d.account_number ?? "")) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["account_number"], message: "Enter 8 to 20 digits, with no spaces" });
+      } else if (d.account_number !== d.account_number_confirm) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["account_number_confirm"], message: "The two account numbers do not match" });
+      }
+    }
+    if (d.bank_code !== "maybank" && d.qr_account_attested) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["qr_account_attested"], message: "Only the Maybank account has a QR" });
+    }
+  });
+
+export const documentSettingsVersionSchema = z
+  .object({
+    base_version: z.coerce.number().int().min(0),
+    quotation_validity_days: z.coerce.number({ error: "Enter a number of days" }).int("Enter whole days").min(1, "Use 1 to 365 days").max(365, "Use 1 to 365 days"),
+    quotation_default_terms: z.string().trim().min(1, "Enter the quotation terms").max(3000, "Use at most 3000 characters"),
+    invoice_due_days: z.coerce.number({ error: "Enter a number of days" }).int("Enter whole days").min(1, "Use 1 to 90 days").max(90, "Use 1 to 90 days"),
+    invoice_default_payment_terms: z.string().trim().min(1, "Enter the invoice payment terms").max(3000, "Use at most 3000 characters"),
+    bank_accounts: z.array(documentSettingsBankAccountSchema).max(2),
+    owner_attested: z.boolean(),
+    change_reason: z.string().trim().min(5, "Give the reason in at least 5 characters").max(500, "Use at most 500 characters")
+      .refine((v) => !hasLongDigitRun(v), "Do not put an account number here"),
+  })
+  .superRefine((d, ctx) => {
+    const codes = d.bank_accounts.map((a) => a.bank_code);
+    if (new Set(codes).size !== codes.length) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["bank_accounts"], message: "Each bank can be listed once" });
+    }
+    if (d.bank_accounts.length > 0 && !d.owner_attested) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["owner_attested"], message: "Confirm that the account details are correct" });
+    }
+    // Numbers typed in this save; the database also checks the previous version's numbers.
+    const typed = d.bank_accounts.filter((a) => a.mode === "new" && a.account_number).map((a) => a.account_number as string);
+    for (const field of ["quotation_default_terms", "invoice_default_payment_terms"] as const) {
+      if (textLeaksAccount(d[field], typed)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: "Do not put an account number here" });
+      }
+    }
+  });
+export type DocumentSettingsVersionInput = z.infer<typeof documentSettingsVersionSchema>;
+
 /** Helper to flatten Zod errors into a { field: message } map for forms. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

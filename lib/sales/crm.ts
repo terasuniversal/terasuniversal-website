@@ -343,6 +343,8 @@ export interface SalesQuotationRow {
   created_by: string | null;
   /** SF-UX02 B1-M2: creator name frozen at insert; null/absent = no "Prepared by" line (D-B-15). */
   prepared_by_name_snapshot?: string | null;
+  /** SF-UX02 B2-M2: Document Settings version active at insert (app.stamp_quotation_settings_version); null = pre-B2 or none. */
+  document_settings_version_id?: string | null;
   created_at: string;
   updated_at: string;
   sent_at: string | null;

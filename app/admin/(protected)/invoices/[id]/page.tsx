@@ -17,7 +17,9 @@ import { InvoiceDraftForm } from "./InvoiceDraftForm";
 import { InvoiceActionsPanel } from "./InvoiceActionsPanel";
 import { HrdfClaimCard } from "./HrdfClaimCard";
 import { formatMalaysiaShortDate, formatMalaysiaShortDateTime } from "../../../../../lib/date-time";
-import { preparedByName } from "../../../../../lib/sales/document-defaults";
+import { INVOICE_DUE_DAYS, preparedByName } from "../../../../../lib/sales/document-defaults";
+import { loadDocumentDefaults } from "../../../../../lib/sales/document-settings";
+import { issuedByName, parsePaymentBlockSnapshot } from "../../../../../lib/documents/payment-block";
 import type { HrdfClaim } from "../../../../../lib/supabase/database.types";
 
 export const metadata = { title: "Invoice Detail — TERAS UNIVERSAL Admin" };
@@ -155,6 +157,12 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const attestEvidenceAt = latestToyyibpayAttempt?.status === "pending"
     ? reconItems.find((item) => item.item_type === "closure_blocked_pending" && item.attempt_id === latestToyyibpayAttempt.id)?.occurred_at ?? null
     : null;
+  // SF-UX02 B2: the draft form recomputes the due date with the active settings' due days (not a fixed 7).
+  const draftDefaults = inv.status === "draft" && canManage ? await loadDocumentDefaults(supabase) : null;
+  // D-B2-5: "Issued by" (invoices only) and the settings version of the frozen payment block. Staff never see the account
+  // number here; it is printed only on the payable invoice PDF.
+  const issuedBy = issuedByName(inv.issued_by_name_snapshot);
+  const paymentBlock = parsePaymentBlockSnapshot(inv.payment_block_snapshot);
 
   return (
     <>
@@ -184,6 +192,10 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           <div className="ta-summary-card-item"><span>Balance due</span><strong>{fmt(inv.balance_due)}</strong></div>
           {/* SF-UX02 D-B-14: shown only when the creator name was frozen at creation (B1-M2); older invoices show nothing. */}
           {preparedByName(inv.prepared_by_name_snapshot) && <div className="ta-summary-card-item"><span>Prepared by</span><strong>{preparedByName(inv.prepared_by_name_snapshot)}</strong></div>}
+          {issuedBy && <div className="ta-summary-card-item"><span>Issued by</span><strong>{issuedBy}</strong></div>}
+          {inv.status !== "draft" && inv.payment_block_snapshot != null && (
+            <div className="ta-summary-card-item"><span>Payment block</span><strong>{paymentBlock.version === 1 ? `Settings v${paymentBlock.settingsVersionNo}` : paymentBlock.version === 0 ? "Default (no account number)" : "Not shown (check with Finance)"}</strong></div>
+          )}
         </div>
       </section>
 
@@ -192,6 +204,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           {inv.status === "draft" && canManage && (
             <InvoiceDraftForm
               invoiceId={id}
+              dueDays={draftDefaults?.invoiceDueDays ?? INVOICE_DUE_DAYS}
               initial={{
                 invoice_date: inv.invoice_date,
                 due_date: inv.due_date,

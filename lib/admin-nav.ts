@@ -108,6 +108,8 @@ export const NAV: NavGroup[] = [
       { key: "backups", label: "Backup Manager", href: "/admin/backups", icon: "backups", minRole: "admin" },
       { key: "audit", label: "Audit Log", href: "/admin/audit", icon: "audit", minRole: "admin" },
       { key: "users", label: "Users & Roles", href: "/admin/users", icon: "users", minRole: "super_admin" },
+      // SF-UX02 B2: Super Admin only; the page, its action, RLS and the save RPC enforce it server-side.
+      { key: "document_settings", label: "Document Settings", href: "/admin/document-settings", icon: "system", minRole: "super_admin" },
     ],
   },
   {

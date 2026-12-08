@@ -41,6 +41,7 @@ assert.deepEqual(
     "news /admin/news", "gallery /admin/gallery", "faq /admin/faq", "downloads /admin/downloads",
     "company /admin/company", "media /admin/media",
     "automation /admin/automation", "system /admin/system", "backups /admin/backups", "audit /admin/audit", "users /admin/users",
+    "document_settings /admin/document-settings", // SF-UX02 B2 (D-B2-1): Super Admin only
     "feedback /admin/feedback", "feedback_responses /admin/feedback/responses",
     "feedback_issues /admin/feedback/issues", "feedback_actions /admin/feedback/actions",
   ],

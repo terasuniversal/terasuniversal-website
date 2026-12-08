@@ -497,6 +497,25 @@ export interface PublicRegistrationPayment {
 }
 
 /**
+ * SF-UX02 B2-M1 (20261208100000): one append-only Document Settings version. Super Admin read only (RLS); written only
+ * by save_document_settings_version. bank_accounts holds FULL account numbers: never send it to a client component;
+ * mask it with lib/sales/document-settings.ts maskBankAccounts first. integrity_salt is never selected by the app.
+ */
+export interface DocumentSettingsVersion {
+  id: string;
+  version_no: number;
+  quotation_validity_days: number;
+  quotation_default_terms: string;
+  invoice_due_days: number;
+  invoice_default_payment_terms: string;
+  bank_accounts: Json;
+  owner_attested: boolean;
+  change_reason: string;
+  created_by: string;
+  created_at: string;
+}
+
+/**
  * Minimal Database shape so `createServerClient<Database>()` is typed. Tables
  * not listed here fall back to `any` via the index signature, so nothing
  * breaks before you run `supabase gen types`.
@@ -582,6 +601,8 @@ export interface Database {
       public_registrations: { Row: PublicRegistration; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
       public_registration_attendees: { Row: PublicRegistrationAttendee; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
       public_registration_payments: { Row: PublicRegistrationPayment; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
+      // No direct writes: append-only, inserted only by save_document_settings_version.
+      document_settings_versions: { Row: DocumentSettingsVersion; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
       // New operational tables are added through migrations. This fallback
       // keeps the client usable before CI regenerates the complete types.
       [key: string]: { Row: any; Insert: any; Update: any; Relationships: [] };
@@ -620,6 +641,32 @@ export interface Database {
       mark_quotation_sent: {
         Args: { p_quotation_id: string };
         Returns: undefined;
+      };
+      // SF-UX02 B2-M1 (20261208100000). Super Admin only; returns the new version_no. P0001 invalid_document_settings
+      // (DETAIL = field code), P0001 stale_version, 42501 forbidden.
+      save_document_settings_version: {
+        Args: {
+          p_base_version: number;
+          p_quotation_validity_days: number;
+          p_quotation_default_terms: string;
+          p_invoice_due_days: number;
+          p_invoice_default_payment_terms: string;
+          p_bank_accounts: Json;
+          p_owner_attested: boolean;
+          p_change_reason: string;
+        };
+        Returns: number;
+      };
+      // SF-UX02 B2-M1: days and texts of the active version, or the B1 constants (version_no null). No bank field.
+      get_document_defaults: {
+        Args: Record<string, never>;
+        Returns: {
+          version_no: number | null;
+          quotation_validity_days: number;
+          quotation_default_terms: string;
+          invoice_due_days: number;
+          invoice_default_payment_terms: string;
+        }[];
       };
       [key: string]: any;
     };

@@ -37,12 +37,13 @@ export function addDaysIso(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function defaultQuotationValidUntil(now: Date = new Date()): string {
-  return addDaysIso(malaysiaTodayIso(now), QUOTATION_VALIDITY_DAYS);
+/** SF-UX02 B2: `days` comes from the active Document Settings version (lib/sales/document-settings.ts). */
+export function defaultQuotationValidUntil(now: Date = new Date(), days: number = QUOTATION_VALIDITY_DAYS): string {
+  return addDaysIso(malaysiaTodayIso(now), days);
 }
 
-export function dueDateForInvoiceDate(invoiceDate: string): string {
-  return addDaysIso(invoiceDate, INVOICE_DUE_DAYS);
+export function dueDateForInvoiceDate(invoiceDate: string, days: number = INVOICE_DUE_DAYS): string {
+  return addDaysIso(invoiceDate, days);
 }
 
 /** D-B-12 / D-B-17: the frozen creator name, or null when there is none to show (no snapshot, or a blank one). */
