@@ -80,6 +80,12 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
   const { data: quotation, error: quotationError } = await supabase.from("sales_quotations").select("*").eq("id", inv.quotation_id).maybeSingle();
   if (quotationError) readFailed("quotation", id, quotationError);
   const training = parseQuotationTrainingDetails((quotation as { training_details?: unknown } | null)?.training_details);
+  // SF-UX02 C3 (D3): a replacement invoice names the invoice it replaces; the original keeps its own number unchanged.
+  const { data: replacesRow, error: replacesError } = inv.replaces_invoice_id
+    ? await supabase.from("invoices").select("invoice_no").eq("id", inv.replaces_invoice_id).maybeSingle()
+    : { data: null, error: null };
+  if (replacesError) readFailed("replaces", id, replacesError);
+  const replacesNo = (replacesRow as { invoice_no: string } | null)?.invoice_no ?? null;
   const showTax = inv.sst_applicable === true || (inv.sst_applicable === null && Number(inv.tax_amount) > 0);
   const taxLabel = taxDisplayLabel(inv.tax_label_snapshot, Number(inv.tax_rate));
   const { data: itemRows, error: itemsError } = await supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order");
@@ -234,6 +240,7 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
         .inv-pdf-payment-details { display: grid; gap: 9px; font-size: 11.5px; line-height: 15px; }
         .inv-pdf-payment-details small { display: block; margin-bottom: 2px; color: #667085; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; }
         .inv-pdf-payment-reference { margin-top: 3px; color: #0B3A63; font-weight: 700; }
+  .inv-pdf-replaces-reference { margin-top: 6px; color: #667085; font-size: 11px; text-align: right; }
         .inv-pdf-payment-details strong { color: #1a2233; }
         /* SF-UX02 B2: a v1 block without any QR (e.g. CIMB only) uses the full width for the account details. */
         .inv-pdf-payment-instructions-noqr { grid-template-columns: 1fr; }
@@ -263,6 +270,7 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
           <div key={pageIndex} className="inv-pdf-page" data-payment-mode={paymentMode} style={{ width: 794, minHeight: 1123, margin: "0 auto", background: "#fff", boxShadow: "0 0 0 1px rgba(0,0,0,.06)", padding: "48px 56px 72px", boxSizing: "border-box", color: "#1a2233", position: "relative", breakAfter: isLastPage ? "auto" : "page", pageBreakAfter: isLastPage ? "auto" : "always" }}>
             {isFirstPage && <>
               <DocumentHeader type="INVOICE" identity={[{ label: "Invoice No.", value: inv.invoice_no }, { label: "Invoice Date", value: fmtDate(inv.invoice_date) }, { label: "Due Date", value: fmtDate(inv.due_date) }, { label: "Quotation Ref.", value: quotation?.quotation_no ?? "—" }]} />
+              {replacesNo && <div className="inv-pdf-replaces-reference">Replaces Invoice No. {replacesNo} (voided for revision).</div>}
             </>}
             {page.billTo?.mode === "full" && <>
               <div className="inv-pdf-head-row">

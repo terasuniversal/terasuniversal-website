@@ -83,6 +83,8 @@ export interface InvoiceRow {
   cancellation_reason?: string | null;
   /** SF-UX02 M-C2: profile id of the staff member who voided it. */
   cancelled_by?: string | null;
+  /** SF-UX02 M-C3a: the invoice this one replaces after a void & revise; written only by create_invoice_from_quotation. */
+  replaces_invoice_id?: string | null;
   created_at: string;
   updated_at: string;
   created_by: string | null;

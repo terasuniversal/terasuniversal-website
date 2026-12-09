@@ -15,6 +15,8 @@ export function QuotationActionsPanel({
   quotationId,
   quotationNo,
   wasAccepted,
+  voidedForRevision,
+  canReviseAfterVoid,
   status,
   canManage,
   canCreateInvoice,
@@ -29,6 +31,10 @@ export function QuotationActionsPanel({
   quotationNo: string;
   /** A cancelled quotation that was accepted first went through the governed reversal; otherwise it was voided (M-C1). */
   wasAccepted: boolean;
+  /** SF-UX02 C3: cancelled together with its invoice by void & revise (marker set by the database only). */
+  voidedForRevision: boolean;
+  /** voidedForRevision and no later revision exists yet. */
+  canReviseAfterVoid: boolean;
   status: SalesQuotationStatus;
   canManage: boolean;
   /** Admin with Invoices edit access; the invoice is written to that module. */
@@ -198,7 +204,25 @@ export function QuotationActionsPanel({
         </Card>
       )}
 
-      {status === "cancelled" && (
+      {status === "cancelled" && voidedForRevision && (
+        <Card title="Revision">
+          <form action={revisionAction} className="ta-card-pad" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {revisionState.message && <div className="ta-alert ta-alert-error">{revisionState.message}</div>}
+            <input type="hidden" name="request_id" value={revisionRequestId} />
+            <p style={{ margin: 0, fontSize: 13, color: "var(--ta-muted)" }}>
+              This accepted quotation was voided together with its invoice so that it can be revised. The opportunity stays won.
+              {canReviseAfterVoid ? " Create the revision, send it and accept it; its invoice will record which invoice it replaces." : " Its revision has already been created: open the latest revision in the chain."}
+            </p>
+            {canReviseAfterVoid && (
+              <button type="submit" className="ta-btn ta-btn-primary ta-btn-sm" disabled={revisionPending}>
+                {revisionPending ? "Creating…" : "Create Revision"}
+              </button>
+            )}
+          </form>
+        </Card>
+      )}
+
+      {status === "cancelled" && !voidedForRevision && (
         <Card title="Status">
           <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>
             {wasAccepted

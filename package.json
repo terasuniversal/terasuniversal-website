@@ -78,6 +78,7 @@
     "test:sfux02-c0": "node --experimental-strip-types --no-warnings scripts/sfux02-c0-contract.mts",
     "test:sfux02-c1": "node --experimental-strip-types --no-warnings scripts/sfux02-c1-contract.mts",
     "test:sfux02-c2": "node --experimental-strip-types --no-warnings scripts/sfux02-c2-contract.mts",
+    "test:sfux02-c3": "node --experimental-strip-types --no-warnings scripts/sfux02-c3-contract.mts",
     "test:crm-mc1-marketing-contact-number-grant": "node --experimental-strip-types scripts/crm-mc1-marketing-contact-number-grant-contract.mts",
     "test:toyyibpay-inactive-bill-classifier": "node --experimental-transform-types --experimental-test-module-mocks --no-warnings scripts/toyyibpay-inactive-bill-classifier.test.mts",
     "test:fpay1-cancel-invoice-toyyibpay": "node --experimental-transform-types --experimental-test-module-mocks --no-warnings scripts/fpay1-cancel-invoice-toyyibpay.test.mts",

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
 import { requireRole, requireModuleAccess, hasModuleAccess, isCapabilityRoleEligible } from "../../../../../lib/auth/session";
+import { isAdmin } from "../../../../../lib/auth/rbac";
 import { PageHead, Card, Badge, EmptyState } from "../../../../../components/admin/ui";
 import {
   effectiveInvoiceStatus,
@@ -116,6 +117,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     { data: claimRow, error: claimError },
     { data: paymentRows, error: paymentsError },
     { data: reconRows, error: reconError },
+    { data: replacesRow, error: replacesError },
+    { data: replacedByRow, error: replacedByError },
   ] = await Promise.all([
     supabase.from("sales_quotations").select("id, quotation_no").eq("id", inv.quotation_id).maybeSingle(),
     supabase.from("sales_opportunities").select("id, opportunity_no, company_name").eq("id", inv.opportunity_id).maybeSingle(),
@@ -124,12 +127,21 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: false }),
     // SF-FT02 W1 B2-INV amendment (R-2, B2-N1): see the reconciliation note below.
     supabase.rpc("get_invoice_reconciliation_items", { p_invoice_id: id }),
+    // SF-UX02 C3: the two ends of a void & revise replacement (M-C3a: at most one replacement per original).
+    inv.replaces_invoice_id
+      ? supabase.from("invoices").select("id, invoice_no").eq("id", inv.replaces_invoice_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    supabase.from("invoices").select("id, invoice_no").eq("replaces_invoice_id", id).maybeSingle(),
   ]);
   if (quotationError) readFailed("quotation", id, quotationError);
   if (opportunityError) readFailed("opportunity", id, opportunityError);
   if (itemsError) readFailed("items", id, itemsError);
   const items = (itemRows ?? []) as InvoiceItemRow[];
   if (claimError) readFailed("hrdf_claim", id, claimError);
+  if (replacesError) readFailed("replaces", id, replacesError);
+  if (replacedByError) readFailed("replaced_by", id, replacedByError);
+  const replaces = (replacesRow ?? null) as { id: string; invoice_no: string } | null;
+  const replacedBy = (replacedByRow ?? null) as { id: string; invoice_no: string } | null;
   const hrdfClaim = (claimRow ?? null) as HrdfClaim | null;
   if (paymentsError) readFailed("payments", id, paymentsError);
   const payments = (paymentRows ?? []) as InvoicePaymentRow[];
@@ -154,6 +166,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const reconItems = ((reconRows ?? []) as ReconciliationItem[]);
   // Super Admin attested close (D-SBX1-5): only the real Super Admin role sees the form; the action and the database re-check it.
   const isSuperAdmin = profile.role === "super_admin" && profile.is_active === true;
+  // SF-UX02 C3 (C-6): void & revise needs the Admin role AND Invoices Admin; the action and void_and_revise_invoice() re-check it.
+  const canVoidAndRevise = canAdminInvoices && isAdmin(profile.role);
   const attestEvidenceAt = latestToyyibpayAttempt?.status === "pending"
     ? reconItems.find((item) => item.item_type === "closure_blocked_pending" && item.attempt_id === latestToyyibpayAttempt.id)?.occurred_at ?? null
     : null;
@@ -193,6 +207,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           {/* SF-UX02 D-B-14: shown only when the creator name was frozen at creation (B1-M2); older invoices show nothing. */}
           {preparedByName(inv.prepared_by_name_snapshot) && <div className="ta-summary-card-item"><span>Prepared by</span><strong>{preparedByName(inv.prepared_by_name_snapshot)}</strong></div>}
           {issuedBy && <div className="ta-summary-card-item"><span>Issued by</span><strong>{issuedBy}</strong></div>}
+          {replaces && <div className="ta-summary-card-item"><span>Replaces</span><strong><Link href={`/admin/invoices/${replaces.id}`}>{replaces.invoice_no}</Link></strong><small>voided for revision</small></div>}
+          {replacedBy && <div className="ta-summary-card-item"><span>Replaced by</span><strong><Link href={`/admin/invoices/${replacedBy.id}`}>{replacedBy.invoice_no}</Link></strong></div>}
           {inv.status !== "draft" && inv.payment_block_snapshot != null && (
             <div className="ta-summary-card-item"><span>Payment block</span><strong>{paymentBlock.version === 1 ? `Settings v${paymentBlock.settingsVersionNo}` : paymentBlock.version === 0 ? "Default (no account number)" : "Not shown (check with Finance)"}</strong></div>
           )}
@@ -406,6 +422,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             amountPaid={Number(inv.amount_paid)}
             canManage={canManage}
             canAdminInvoices={canAdminInvoices}
+            canVoidAndRevise={canVoidAndRevise}
             toyyibpayEnabled={toyyibpayEnabled}
             toyyibpayIsSandbox={toyyibpayIsSandbox}
             latestToyyibpayAttempt={latestToyyibpayAttempt}
