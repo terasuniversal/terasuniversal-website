@@ -34,7 +34,8 @@ begin
     raise exception 'c0_precondition_failed: expected exactly one UPDATE policy, found % - nothing changed', v_n using errcode = 'P0001';
   end if;
   select md5(qual), md5(with_check) into v_q, v_c from pg_policies
-   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update' and cmd = 'UPDATE' and permissive = 'PERMISSIVE';
+   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update' and cmd = 'UPDATE' and permissive = 'PERMISSIVE'
+     and roles = '{authenticated}'::name[];
   if v_q is null or v_q <> v_c or v_q not in ('70527913ba9b5ec53f96b9ff69e5da94', 'bdf40f1e9fef9aae4e769d43df2a1af5') then
     raise exception 'c0_precondition_failed: unexpected sales_opportunities_update expression - nothing changed' using errcode = 'P0001';
   end if;
@@ -51,7 +52,8 @@ begin
   select count(*) into v_n from pg_policies
    where schemaname = 'public' and tablename = 'sales_opportunities' and cmd in ('UPDATE', 'ALL');
   select md5(qual), md5(with_check) into v_q, v_c from pg_policies
-   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update';
+   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update'
+     and cmd = 'UPDATE' and permissive = 'PERMISSIVE' and roles = '{authenticated}'::name[];  -- §390 nit: TO/PERMISSIVE drift is visible
   if v_n <> 1 or v_q is distinct from 'bdf40f1e9fef9aae4e769d43df2a1af5' or v_c is distinct from 'bdf40f1e9fef9aae4e769d43df2a1af5'
      or not (select relrowsecurity from pg_class where oid = 'public.sales_opportunities'::regclass) then
     raise exception 'c0_postcondition_failed: policy state not as designed - rolled back' using errcode = 'P0001';

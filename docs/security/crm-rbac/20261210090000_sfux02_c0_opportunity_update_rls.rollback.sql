@@ -15,7 +15,8 @@ begin
   select count(*) into v_n from pg_policies
    where schemaname = 'public' and tablename = 'sales_opportunities' and cmd in ('UPDATE', 'ALL');
   select md5(qual), md5(with_check) into v_q, v_c from pg_policies
-   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update' and cmd = 'UPDATE' and permissive = 'PERMISSIVE';
+   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update' and cmd = 'UPDATE' and permissive = 'PERMISSIVE'
+     and roles = '{authenticated}'::name[];
   if v_n <> 1 or v_q is null or v_q <> v_c or v_q not in ('bdf40f1e9fef9aae4e769d43df2a1af5', '70527913ba9b5ec53f96b9ff69e5da94') then
     raise exception 'c0_rollback_precondition_failed: unexpected policy state - nothing changed' using errcode = 'P0001';
   end if;
@@ -30,7 +31,8 @@ do $c0_rb_post$
 declare v_q text; v_c text;
 begin
   select md5(qual), md5(with_check) into v_q, v_c from pg_policies
-   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update';
+   where schemaname = 'public' and tablename = 'sales_opportunities' and policyname = 'sales_opportunities_update'
+     and cmd = 'UPDATE' and permissive = 'PERMISSIVE' and roles = '{authenticated}'::name[];  -- §390 nit: TO/PERMISSIVE drift is visible
   if v_q is distinct from '70527913ba9b5ec53f96b9ff69e5da94' or v_c is distinct from '70527913ba9b5ec53f96b9ff69e5da94' then
     raise exception 'c0_rollback_postcondition_failed: policy not restored - rolled back' using errcode = 'P0001';
   end if;

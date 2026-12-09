@@ -52,4 +52,9 @@ echo "$out" | grep -q 'expected exactly one UPDATE policy' && log "second UPDATE
 # c) USING differs from WITH CHECK
 out=$( { echo "begin;"; echo "alter policy sales_opportunities_update on public.sales_opportunities with check (true);"; cat $MIG; echo "rollback;"; } | q 2>&1 )
 echo "$out" | grep -q 'c0_precondition_failed: unexpected' && log "USING<>WITH CHECK: aborted" || log "USING<>WITH CHECK: NOT ABORTED"
+# d) §390: same expression, but TO widened to public (role drift)
+out=$( { echo "begin;"; echo "alter policy sales_opportunities_update on public.sales_opportunities to public;"; cat $MIG; echo "rollback;"; } | q 2>&1 )
+echo "$out" | grep -q 'c0_precondition_failed: unexpected' && log "role drift (TO public): aborted" || log "role drift (TO public): NOT ABORTED"
+out=$( { echo "begin;"; echo "alter policy sales_opportunities_update on public.sales_opportunities to public;"; cat $RBK; echo "rollback;"; } | q 2>&1 )
+echo "$out" | grep -q 'precondition_failed' && log "rollback on role drift: aborted" || log "rollback on role drift: NOT ABORTED"
 [ "$(q -c "$FP")" = "$FP0" ] && log "state after fail-closed tests equals pre: yes" || log "state after fail-closed tests equals pre: NO"
