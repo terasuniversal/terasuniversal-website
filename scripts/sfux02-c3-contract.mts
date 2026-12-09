@@ -97,6 +97,7 @@ for (const [fn, md5] of Object.entries(PRE)) ok(rbk.includes(md5) && rbk.include
 ok(/drop function if exists public\.void_and_revise_invoice\(uuid, text\);/.test(rbk) && /drop function if exists public\.reverse_won_opportunity\(uuid, text, text, uuid\);/.test(rbk), "rollback removes the two functions M-C3b added");
 ok(!/drop (table|column)/i.test(rbk), "rollback keeps the M-C3a columns (forward-only)");
 ok(/c3b_rollback_precondition_failed/.test(rbk) && /c3b_rollback_postcondition_failed/.test(rbk), "rollback is md5-guarded both ways");
+ok(/m\.void_and_revise_invoice_id is not null\s+and o\.stage = 'won'\s+and not exists \(select 1 from public\.sales_quotations a where a\.opportunity_id = m\.opportunity_id and a\.status = 'accepted'\)/.test(rbk) && /v_stranded > 0 and coalesce\(current_setting\('app\.c3b_rollback_allow_stranded', true\), ''\) <> 'owner_approved'/.test(rbk) && rbk.indexOf("v_stranded > 0") < rbk.indexOf("CREATE OR REPLACE FUNCTION"), "RB-1: rollback refused, before any change, while a won opportunity waits for its void & revise revision (Owner override only)");
 
 // 4. Application
 const actions = read("app/admin/(protected)/invoices/actions.ts");

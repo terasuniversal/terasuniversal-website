@@ -6,7 +6,7 @@
 # 3. GREEN: M-C3a + M-C3b + the same suites, rolled back.
 # 4. C-2 / R-19: the C3-R19 lines (reverse mode: code and end state per case) must be identical in RED and GREEN.
 # 5. Legacy: crm_rbac B1/B2-INV/amend chain and W2 chain, without and with M-C3; PASS/FAIL label sets must be equal.
-# 6. Fail-closed: drifted functions / a value in an M-C3a column (rows from the synthetic suites) -> M-C3b aborts with nothing changed.
+# 6. Fail-closed (incl. RB-1: rollback refused while a void & revise revision is pending): drifted functions / a value in an M-C3a column (rows from the synthetic suites) -> M-C3b aborts with nothing changed.
 # 7. Rollback cycle: apply -> re-run (no-op) -> rollback -> md5 = wave 1 -> rollback re-run -> re-apply -> GREEN.
 # 8. Concurrency K-01 (wave 2), K-04..K-06 (committed synthetic data, separate sessions, M-C3 applied).
 set -u; export MSYS_NO_PATHCONV=1
@@ -59,7 +59,14 @@ out=$( { echo "begin;"; cat $MA; suite; echo "set local session_replication_role
 echo "$out" | grep -q 'c3b_precondition_failed: M-C3a columns already hold values' && log "value written into an M-C3a column before M-C3b: aborted" || log "value written into an M-C3a column before M-C3b: NOT ABORTED"
 out=$( { echo "begin;"; cat $MB; echo "rollback;"; } | q 2>&1 ); echo "$out" | grep -q 'c3b_precondition_failed: M-C3a columns missing' && log "M-C3b without M-C3a: aborted" || log "M-C3b without M-C3a: NOT ABORTED"
 fc "create or replace function app.guard_quotation_lifecycle() returns trigger language plpgsql as \$f\$ begin return new; end \$f\$;" $RBK 'c3b_rollback_precondition_failed' "rollback on drifted lifecycle guard"
-[ "$(q -c "$FN")" = "$F0" ] && log "state after fail-closed tests equals pre: yes" || log "state after fail-closed tests equals pre: NO"
+# RB-1 (Website §392): the synthetic suites leave won opportunities whose void & revise revision is not accepted yet.
+rb1=$( { echo "begin;"; cat $MA $MB; suite; echo "select 'rb1 stranded: ' || count(distinct m.opportunity_id) from public.sales_quotations m join public.sales_opportunities o on o.id = m.opportunity_id where m.void_and_revise_invoice_id is not null and o.stage = 'won' and not exists (select 1 from public.sales_quotations a where a.opportunity_id = m.opportunity_id and a.status = 'accepted');"; cat $RBK; echo "select 'rb1 rollback ran';"; echo "rollback;"; } | q 2>&1 )
+log "RB-1 fixture: $(echo "$rb1" | grep -o 'rb1 stranded: [0-9]*' | head -1)"
+echo "$rb1" | grep -q 'c3b_rollback_precondition_failed: [0-9]* won opportunities are waiting for their void & revise revision' && ! echo "$rb1" | grep -q 'rb1 rollback ran' && log "RB-1 rollback with waiting void & revise families: aborted" || log "RB-1 rollback with waiting void & revise families: NOT ABORTED"
+rb1o=$( { echo "begin;"; cat $MA $MB; suite; echo "set local app.c3b_rollback_allow_stranded = 'owner_approved';"; cat $RBK; echo "select 'rb1 override rollback ran';"; echo "rollback;"; } | q 2>&1 )
+echo "$rb1o" | grep -q 'rb1 override rollback ran' && ! echo "$rb1o" | grep -q '^ERROR\|psql:.*ERROR' && log "RB-1 rollback with the Owner-approved override: applies" || log "RB-1 rollback with the Owner-approved override: FAILED $(echo "$rb1o" | grep -m1 ERROR)"
+rb1w=$( { echo "begin;"; cat $MA $MB; suite; echo "set local app.c3b_rollback_allow_stranded = 'yes';"; cat $RBK; echo "select 'rb1 wrong override ran';"; echo "rollback;"; } | q 2>&1 )
+echo "$rb1w" | grep -q 'c3b_rollback_precondition_failed: [0-9]* won opportunities' && log "RB-1 rollback with a wrong override value: aborted" || log "RB-1 rollback with a wrong override value: NOT ABORTED"[ "$(q -c "$FN")" = "$F0" ] && log "state after fail-closed tests equals pre: yes" || log "state after fail-closed tests equals pre: NO"
 
 log "== Rollback cycle (committed in the throwaway container)"
 q -1 < $MA > /dev/null 2>"$OUT/rc_apply_a.err" && log "apply M-C3a: ok" || log "apply M-C3a: FAIL $(grep ERROR "$OUT/rc_apply_a.err" | head -1)"

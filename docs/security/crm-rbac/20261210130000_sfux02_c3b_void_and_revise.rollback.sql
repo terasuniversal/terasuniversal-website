@@ -5,7 +5,14 @@
 -- through them are kept (forward-only, no DROP COLUMN): after rollback void_and_revise_invoice_id falls back under the
 -- R8 lock of guard_quotation_lifecycle and replaces_invoice_id is no longer written by any function.
 -- Guarded: every function must hold the M-C3b body or already the pre-M-C3b body (re-run = no-op). Anything else = STOP.
-
+-- RB-1 (Website §392): after a real void & revise, the opportunity stays won with its accepted quotation cancelled until
+-- the revision is accepted. The wave 1 functions can neither re-accept nor reverse such an opportunity
+-- (accepted_quotation_not_found), so rolling back while one is waiting would strand it. The pre-block therefore counts
+-- won opportunities that carry a void & revise marker and have no accepted quotation, and aborts with nothing changed
+-- when the count is > 0, unless the Owner-approved override is set in the same transaction:
+--   set local app.c3b_rollback_allow_stranded = 'owner_approved';
+-- Recovery before a rollback: finish each waiting revision (send, accept) - see
+-- crm-bugs/sf-ux02/phase-c/RB1_ROLLBACK_RECOVERY_RUNBOOK_20261209.md.
 set local lock_timeout = '15s';
 
 do $c3b_rbk_pre$
@@ -19,8 +26,23 @@ declare
     ['public.accept_quotation_unguarded(uuid)', '884eac7f2a31c698136be2b0a42f527d', 'a7ae9008d29216029884d64a4e491ef7'],
     ['public.create_invoice_from_quotation_unguarded(uuid)', 'c078c0e7499cd7a905b112e4b62aec01', 'b5ea704727d1531fcf94daad9c71c9ce']];
   v_md5 text;
+  v_stranded int := 0;
   i int;
 begin
+  -- RB-1: no void & revise family may be waiting for its revision (unless the Owner-approved override is set).
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'sales_quotations' and column_name = 'void_and_revise_invoice_id') then
+    execute $q$
+      select count(distinct m.opportunity_id)::int
+      from public.sales_quotations m
+      join public.sales_opportunities o on o.id = m.opportunity_id
+      where m.void_and_revise_invoice_id is not null
+        and o.stage = 'won'
+        and not exists (select 1 from public.sales_quotations a where a.opportunity_id = m.opportunity_id and a.status = 'accepted')
+    $q$ into v_stranded;
+  end if;
+  if v_stranded > 0 and coalesce(current_setting('app.c3b_rollback_allow_stranded', true), '') <> 'owner_approved' then
+    raise exception 'c3b_rollback_precondition_failed: % won opportunities are waiting for their void & revise revision - nothing changed', v_stranded using errcode = 'P0001';
+  end if;
   for i in 1 .. array_length(v_pairs, 1) loop
     v_md5 := md5(pg_get_functiondef(to_regprocedure(v_pairs[i][1])));
     if v_md5 is distinct from v_pairs[i][2] and v_md5 is distinct from v_pairs[i][3] then
