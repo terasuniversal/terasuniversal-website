@@ -162,6 +162,9 @@ export const MODULE_ACCESS: Record<string, UserRole> = {
   // MODULE_CATALOG, so Staff User Management cannot assign them. Only Super Admin
   // reaches /admin/executive (requireRole("super_admin") in the page and loader).
   executive: "super_admin",
+  // SF-UX02 B2 (D-B2-1): /admin/document-settings - Super Admin only (requireRole("super_admin") in the page and the
+  // action; RLS on document_settings_versions and the save RPC check app.is_super_admin()). Not grantable per module.
+  document_settings: "super_admin",
   // /admin/registrations: Admin and above (requireRole("admin") in the page and loader;
   // RLS on the registration tables allows only app.is_admin() reads).
   registrations: "admin",

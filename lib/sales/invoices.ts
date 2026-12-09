@@ -84,6 +84,12 @@ export interface InvoiceRow {
   created_by: string | null;
   /** SF-UX02 B1-M2: creator name frozen at insert; null/absent = no "Prepared by" line (D-B-15). */
   prepared_by_name_snapshot?: string | null;
+  /** SF-UX02 B2-M2: frozen at issue by app.snapshot_invoice_issue; all null on drafts and pre-B2 invoices. */
+  document_settings_version_id?: string | null;
+  /** {"v":1,...} | {"v":0} | null; read only through lib/documents/payment-block.ts parsePaymentBlockSnapshot. */
+  payment_block_snapshot?: unknown;
+  issued_by?: string | null;
+  issued_by_name_snapshot?: string | null;
   updated_by: string | null;
 }
 

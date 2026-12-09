@@ -2,16 +2,19 @@
 
 import { useActionState, useState } from "react";
 import { Card, Field } from "../../../../../components/admin/ui";
-import { INVOICE_DUE_DAYS, dueDateForInvoiceDate } from "../../../../../lib/sales/document-defaults";
+import { dueDateForInvoiceDate } from "../../../../../lib/sales/document-defaults";
 import { updateInvoiceDraft, type InvoiceActionState } from "../actions";
 
 const INITIAL: InvoiceActionState = {};
 
 export function InvoiceDraftForm({
   invoiceId,
+  dueDays,
   initial,
 }: {
   invoiceId: string;
+  /** SF-UX02 B2: due days of the active Document Settings version (7 when none is saved). */
+  dueDays: number;
   initial: {
     invoice_date: string;
     due_date: string;
@@ -43,8 +46,8 @@ export function InvoiceDraftForm({
               defaultValue={initial.invoice_date}
               required
               onChange={(event) => {
-                // SF-UX02 D-B-4 (N227-5): a new invoice date moves the due date to that date + 7 days.
-                const next = dueDateForInvoiceDate(event.currentTarget.value);
+                // SF-UX02 D-B-4 (N227-5) / B2: a new invoice date moves the due date to that date + the settings' due days.
+                const next = dueDateForInvoiceDate(event.currentTarget.value, dueDays);
                 if (next) setDueDate(next);
               }}
             />
@@ -54,7 +57,7 @@ export function InvoiceDraftForm({
             name="due_date"
             error={state.errors?.due_date}
             required
-            hint={`Invoice date + ${INVOICE_DUE_DAYS} days. Shorten it if the training starts earlier.`}
+            hint={`Invoice date + ${dueDays} days. Shorten it if the training starts earlier.`}
           >
             <input type="date" name="due_date" value={dueDate} onChange={(event) => setDueDate(event.currentTarget.value)} required />
           </Field>

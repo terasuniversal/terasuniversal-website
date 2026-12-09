@@ -7,7 +7,8 @@ import { QuotationItemsEditor } from "../QuotationItemsEditor";
 import { createQuotation } from "../actions";
 import type { SalesOpportunityRow } from "../../../../../../lib/sales/crm";
 import { loadCourseCommercialOptions } from "../../../../../../lib/sales/course-commercial";
-import { QUOTATION_DEFAULT_TERMS, defaultQuotationValidUntil } from "../../../../../../lib/sales/document-defaults";
+import { defaultQuotationValidUntil } from "../../../../../../lib/sales/document-defaults";
+import { loadDocumentDefaults } from "../../../../../../lib/sales/document-settings";
 
 export const metadata = { title: "New Quotation — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
@@ -40,6 +41,8 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
   const customerContact = company?.person_in_charge ?? opp.contact_person ?? "";
   const billingAddress = company?.billing_address ?? company?.address ?? "";
   const courseOptions = await loadCourseCommercialOptions(supabase);
+  // SF-UX02 B2: terms and validity from the active Document Settings version (the B1 values when none is saved).
+  const defaults = await loadDocumentDefaults(supabase);
 
   return (
     <>
@@ -67,9 +70,9 @@ export default async function NewQuotationPage({ searchParams }: { searchParams:
           customer_phone: customerPhone,
           billing_address: billingAddress,
           training_service_address: "",
-          // SF-UX02 D-B-1 / D-B-2: a new quotation starts with the staff T&C and a 30-day validity from today (MYT).
-          valid_until: defaultQuotationValidUntil(),
-          terms: QUOTATION_DEFAULT_TERMS,
+          // SF-UX02 D-B-1 / D-B-2 / B2: the settings' T&C and validity, counted from today (MYT).
+          valid_until: defaultQuotationValidUntil(new Date(), defaults.quotationValidityDays),
+          terms: defaults.quotationDefaultTerms,
         }}
         courseOptions={courseOptions}
         submitLabel="Create Quotation"

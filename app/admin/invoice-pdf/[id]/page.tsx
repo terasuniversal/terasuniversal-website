@@ -10,6 +10,7 @@ import { INVOICE_LINE, layoutInvoicePages, type InvoiceFinalBlock } from "../../
 import { INVOICE_SETTLED_TERMS, invoicePaymentMode } from "../../../../lib/documents/invoice-payment-mode";
 import { formatMalaysiaShortDate } from "../../../../lib/date-time";
 import { withPreparedBy } from "../../../../lib/sales/document-defaults";
+import { parsePaymentBlockSnapshot, type PaymentBlockAccount } from "../../../../lib/documents/payment-block";
 
 export const metadata = { title: "Invoice PDF — TERAS UNIVERSAL", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -98,7 +99,11 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
   // Only a payable invoice carries the QR, the bank details and "Payment is due by"; a paid, cancelled or inconsistent
   // invoice carries a status sentence instead, and its free-text payment terms (which can hold bank details) are left
   // off, while every amount, the payment history and the notes stay as they were.
-  const paymentMode = invoicePaymentMode(inv);
+  // SF-UX02 B2: the payment block frozen at issue. null (pre-B2) and {"v":0} print the existing block (v0) exactly as
+  // before; a snapshot that fails validation prints no payment details at all (fail closed, like "withheld").
+  const paymentBlock = parsePaymentBlockSnapshot(inv.payment_block_snapshot);
+  const basePaymentMode = invoicePaymentMode(inv);
+  const paymentMode = basePaymentMode === "payable" && paymentBlock.version === "invalid" ? "withheld" : basePaymentMode;
   // SF-UX02 D-B-14: "Prepared by" closes the terms block; no snapshot = the block is exactly as before (D-B-15).
   const termsText = withPreparedBy(paymentMode === "payable"
     ? [invoicePaymentTerms(inv.due_date, fmtDate), inv.payment_terms?.trim() ?? ""].filter(Boolean).join("\n")
@@ -114,6 +119,20 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
     notes: inv.notes,
   });
   const pageCount = pages.length;
+  // SF-UX02 B2 (v1): up to two accounts frozen at issue, each with its full number; the allow-listed QR only beside the
+  // Maybank account it was confirmed for. The frame, corners and sizes are the v0 ones, so the closing reservation holds.
+  const renderPayableAccounts = (accounts: PaymentBlockAccount[]) => {
+    const qr = accounts.find((account) => account.qr)?.qr ?? null;
+    return (
+      <div><h2 className="inv-pdf-section-title">Payment Instructions</h2><div className={`inv-pdf-payment-instructions${qr ? "" : " inv-pdf-payment-instructions-noqr"}`}>
+        {qr && <div className="inv-pdf-payment-qr-column"><span className="inv-pdf-payment-qr-frame"><img className="inv-pdf-payment-qr" src={qr.path} alt="Official TERAS Universal DuitNow QR for customer payment" /><i className="inv-pdf-payment-qr-corner tl" /><i className="inv-pdf-payment-qr-corner tr" /><i className="inv-pdf-payment-qr-corner bl" /><i className="inv-pdf-payment-qr-corner br" /></span><div className="inv-pdf-payment-qr-label"><span className="inv-pdf-payment-qr-scan">Scan to Pay</span><span className="inv-pdf-payment-qr-brand">{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.qrLabel}</span></div></div>}
+        <div className="inv-pdf-payment-details">
+          {accounts.map((account) => <div key={account.bankCode}><small>{account.bankLabel}</small><strong className="inv-pdf-payment-account-number">{account.accountNumber}</strong><div>{account.accountHolder}</div></div>)}
+          <div className="inv-pdf-payment-reference"><small>Payment Reference</small>Please use Invoice No. {inv.invoice_no} as your payment reference.</div>
+        </div>
+      </div></div>
+    );
+  };
   const renderItems = (rows: InvoiceItemRow[]) => (
     <table className="inv-pdf-table" style={{ marginBottom: 16 }}>
       <thead>
@@ -216,6 +235,9 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
         .inv-pdf-payment-details small { display: block; margin-bottom: 2px; color: #667085; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; }
         .inv-pdf-payment-reference { margin-top: 3px; color: #0B3A63; font-weight: 700; }
         .inv-pdf-payment-details strong { color: #1a2233; }
+        /* SF-UX02 B2: a v1 block without any QR (e.g. CIMB only) uses the full width for the account details. */
+        .inv-pdf-payment-instructions-noqr { grid-template-columns: 1fr; }
+        .inv-pdf-payment-account-number { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
         .inv-pdf-continuation-header { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #0B3A63; padding-bottom: 10px; margin-bottom: 18px; }
         .inv-pdf-continuation-logo { width: 72px; height: auto; object-fit: contain; }
         .inv-pdf-continuation-title { color: #0B3A63; font-size: 15px; font-weight: 800; letter-spacing: 1.5px; }
@@ -268,7 +290,9 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
             {pageItems.length > 0 && renderItems(pageItems)}
             {page.final.map((block: InvoiceFinalBlock, blockIndex) => {
               switch (block.kind) {
-                case "closing": return <section key={blockIndex} className="inv-pdf-section inv-pdf-closing">{paymentMode === "payable"
+                case "closing": return <section key={blockIndex} className="inv-pdf-section inv-pdf-closing">{paymentMode === "payable" && paymentBlock.version === 1
+                ? renderPayableAccounts(paymentBlock.accounts)
+                : paymentMode === "payable"
                 ? <div><h2 className="inv-pdf-section-title">Payment Instructions</h2><div className="inv-pdf-payment-instructions"><div className="inv-pdf-payment-qr-column"><span className="inv-pdf-payment-qr-frame"><img className="inv-pdf-payment-qr" src={COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.assetPath} alt="Official TERAS Universal DuitNow QR for customer payment" /><i className="inv-pdf-payment-qr-corner tl" /><i className="inv-pdf-payment-qr-corner tr" /><i className="inv-pdf-payment-qr-corner bl" /><i className="inv-pdf-payment-qr-corner br" /></span><div className="inv-pdf-payment-qr-label"><span className="inv-pdf-payment-qr-scan">Scan to Pay</span><span className="inv-pdf-payment-qr-brand">{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.qrLabel}</span></div></div><div className="inv-pdf-payment-details"><div><small>Bank</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.bankLabel}</strong></div><div><small>Account Name</small><strong>{COMPANY_DOCUMENT_CONFIG.invoicePaymentQr.accountHolder}</strong></div><div className="inv-pdf-payment-reference"><small>Payment Reference</small>Please use Invoice No. {inv.invoice_no} as your payment reference.</div></div></div></div>
                 : <div><h2 className="inv-pdf-section-title">Payment Status</h2>{paymentMode === "paid"
                   ? <div className="inv-pdf-settled"><span className="inv-pdf-settled-mark">PAID IN FULL</span><div>This invoice has been paid in full. No further payment is required. Thank you.</div></div>

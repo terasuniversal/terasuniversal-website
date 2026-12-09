@@ -1086,3 +1086,25 @@ form[data-locked="true"] select:disabled, form[data-locked="true"] input[readonl
 .ta-reg-attention-label { display: block; margin-bottom: 6px; color: var(--ta-muted); font-size: 12px; font-weight: 600; }
 .ta-reg .ta-card, .ta-reg .ta-sales-report-kpis > * { min-width: 0; }
 @media (max-width: 900px) { .ta-reg-kpis { grid-template-columns: minmax(0, 1fr); } .ta-reg-card .ta-lead-card-action > .ta-btn { min-height: 44px; } .ta-reg .ta-filter-date-group { flex: 1 1 100%; } }
+
+/* SF-UX02 B2: Document Settings (Super Admin). Table on wide screens, cards at phone width; 44px touch targets. */
+.ta-doc-settings-form { display: grid; gap: 14px; }
+.ta-doc-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ta-doc-settings-bank { display: grid; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--ta-line, #e3e9f0); border-radius: 8px; min-width: 0; }
+.ta-doc-settings-bank legend { padding: 0 6px; font-weight: 700; }
+.ta-doc-settings-bank[data-included="false"] .ta-doc-settings-bank-body { display: none; }
+.ta-doc-settings-attest { display: grid; gap: 8px; padding: 10px 12px; border-left: 4px solid var(--ta-gold, #D4AF37); background: var(--ta-soft, #f5f8fb); }
+.ta-doc-settings-form .ta-check { min-height: 44px; }
+.ta-doc-settings-form .ta-check input { width: 20px; height: 20px; }
+.ta-doc-settings-form .ta-btn { min-height: 44px; }
+.ta-doc-settings-cards { display: none; list-style: none; margin: 0; padding: 0 14px 14px; gap: 10px; }
+.ta-doc-settings-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--ta-line, #e3e9f0); border-radius: 8px; min-width: 0; }
+.ta-doc-settings-card-head { display: flex; gap: 8px; align-items: center; }
+.ta-doc-settings-card dl { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.ta-doc-settings-card dt { color: var(--ta-muted); font-weight: 600; }
+.ta-doc-settings-card dd { margin: 0; }
+@media (max-width: 720px) {
+  .ta-doc-settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .ta-doc-settings-table { display: none; }
+  .ta-doc-settings-cards { display: grid; }
+}

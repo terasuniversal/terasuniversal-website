@@ -94,9 +94,11 @@ ok(quotationPdf.includes("termsText: withPreparedBy(q.terms || q.notes || q.vali
 ok(/const termsText = withPreparedBy\(paymentMode === "payable"[\s\S]*?, inv\.prepared_by_name_snapshot\);/.test(invoicePdf), "invoice PDF: Prepared by closes the terms block in every payment mode");
 ok(receiptPdf.includes("...(preparedBy ? [{ label: \"Prepared By\", value: preparedBy }] : [])") && receiptPdf.includes("preparedByName(row.prepared_by_name_snapshot)"), "receipt PDF: 4th identity row only with a snapshot");
 const newQuotation = read("app/admin/(protected)/sales/quotations/new/page.tsx");
-ok(newQuotation.includes("valid_until: defaultQuotationValidUntil(),") && newQuotation.includes("terms: QUOTATION_DEFAULT_TERMS,"), "new quotation: REQ-04 and +30 MYT defaults");
+// SF-UX02 B2 (D-B2-3/9): the REQ-04 text and +30 / +7 now come from Document Settings, falling back to these B1
+// constants while no version is saved (checked in sfux02-b2-contract.mts).
+ok(newQuotation.includes("valid_until: defaultQuotationValidUntil(new Date(), defaults.quotationValidityDays),") && newQuotation.includes("terms: defaults.quotationDefaultTerms,"), "new quotation: settings-driven REQ-04 and MYT validity defaults");
 const draftForm = read("app/admin/(protected)/invoices/[id]/InvoiceDraftForm.tsx");
-ok(draftForm.includes("dueDateForInvoiceDate(event.currentTarget.value)") && draftForm.includes("value={dueDate}"), "invoice draft: due date follows the invoice date (N227-5)");
+ok(draftForm.includes("dueDateForInvoiceDate(event.currentTarget.value, dueDays)") && draftForm.includes("value={dueDate}"), "invoice draft: due date follows the invoice date (N227-5)");
 ok(draftForm.includes("Shorten it if the training starts earlier."), "invoice draft: N234-1 hint");
 ok(read("app/admin/(protected)/sales/quotations/[id]/page.tsx").includes("preparedByName(q.prepared_by_name_snapshot) &&"), "quotation detail: Prepared by only with a snapshot");
 ok(read("app/admin/(protected)/invoices/[id]/page.tsx").includes("preparedByName(inv.prepared_by_name_snapshot) &&"), "invoice detail: Prepared by only with a snapshot");

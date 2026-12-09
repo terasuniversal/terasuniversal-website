@@ -10,7 +10,8 @@ const primitives = readFileSync(new URL("../components/admin/documents/DocumentH
 
 assert.match(config, /201201003207 \(976732-P\)/);
 assert.match(config, /Tel: 019-512 3834 · Web: www\.terasuniversal\.com\.my/);
-assert.match(config, /SSM TERBARU\.pdf/);
+// SF-UX02 B2 (SEC-OBS-DOCPATH-01 / AC-17): the local registration-source path is gone from the shipped config.
+assert.doesNotMatch(config, /SSM TERBARU\.pdf|registrationSource|D:\//);
 assert.match(primitives, /COMPANY_DOCUMENT_CONFIG\.legalName/);
 assert.match(primitives, /DocumentFooter/);
 assert.match(primitives, /COMPANY_DOCUMENT_CONFIG\.contactLine/);
