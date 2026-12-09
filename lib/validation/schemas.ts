@@ -781,8 +781,9 @@ export const recordHrdfPaymentSchema = z.object({
 });
 export type RecordHrdfPaymentInput = z.infer<typeof recordHrdfPaymentSchema>;
 
+// SF-UX02 M-C2 (D-C-3, C-4): the reason is mandatory, 10..500 after trim, matching cancel_invoice_unguarded().
 export const cancelInvoiceSchema = z.object({
-  reason: z.string().trim().max(500).optional().or(z.literal("")),
+  reason: z.string().trim().min(10, "Give a reason of at least 10 characters.").max(500, "Keep the reason under 500 characters."),
 });
 export type CancelInvoiceInput = z.infer<typeof cancelInvoiceSchema>;
 

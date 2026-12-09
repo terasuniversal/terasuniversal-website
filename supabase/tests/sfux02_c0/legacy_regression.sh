@@ -12,7 +12,9 @@ T=supabase/tests/crm_rbac
   echo "begin;"
   for f in "$@"; do echo "\\echo == apply $f"; cat "$f"; echo; done
   echo "set local stg.b1 = 'post'; set local stg.b2 = 'post'; set local stg.amend = 'post'; set local stg.w2 = 'post';"
-  case "$*" in *sfux02_c1*) echo "set local stg.c1 = 'post';";; esac
+  # Phase C flags follow what is actually in the fixture (M-C1 may already be part of the built baseline).
+  echo "select set_config('stg.c1', case when to_regprocedure('public.void_quotation(uuid,text)') is not null then 'post' else 'pre' end, true),"
+  echo "  set_config('stg.c2', case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'invoices' and column_name = 'cancellation_reason') then 'post' else 'pre' end, true);"
   for f in 10_seed 20_matrix 30_checks 40_m10 50_m11 60_t1 ${SUITES:-65_sfft02_b1 66_sfft02_b2inv 67_sfft02_b2inv_amend}; do
     echo "\\echo == $f"; cat $T/$f.sql; echo
   done

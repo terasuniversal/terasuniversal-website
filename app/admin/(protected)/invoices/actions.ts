@@ -86,6 +86,7 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   payment_reference_required: "A bank transaction reference or cheque number is required for this payment method.",
   duplicate_payment_reference: "A successful payment with this reference is already recorded on this invoice. Check the payment history before recording it again.",
   already_cancelled: "This invoice is already cancelled.",
+  cancellation_reason_required: "Give a reason of 10 to 500 characters for voiding this invoice.",
   cannot_cancel_invoice_with_payments: "An invoice that has received a payment cannot be cancelled directly.",
   cancel_issued_requires_admin: "Only an Invoices administrator can cancel an issued invoice. Ask an Invoices administrator to cancel it.",
   active_toyyibpay_attempt: "A ToyyibPay payment link is still active for this invoice. Deactivate it before cancelling.",
@@ -553,7 +554,7 @@ export async function cancelInvoiceAction(invoiceId: string, _prev: InvoiceActio
     }
   }
 
-  const { error } = await supabase.rpc("cancel_invoice", { p_invoice_id: invoiceId, p_reason: parsed.data.reason || null });
+  const { error } = await supabase.rpc("cancel_invoice", { p_invoice_id: invoiceId, p_reason: parsed.data.reason });
   if (error) {
     if (active?.has_active_attempt) {
       // The bill is already inactive and the attempt superseded, so nothing is payable; say so plainly.

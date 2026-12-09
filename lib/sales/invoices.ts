@@ -79,6 +79,10 @@ export interface InvoiceRow {
   issued_at: string | null;
   paid_at: string | null;
   cancelled_at: string | null;
+  /** SF-UX02 M-C2: why the invoice was voided (10..500, set only by cancel_invoice); null on invoices voided before M-C2. */
+  cancellation_reason?: string | null;
+  /** SF-UX02 M-C2: profile id of the staff member who voided it. */
+  cancelled_by?: string | null;
   created_at: string;
   updated_at: string;
   created_by: string | null;

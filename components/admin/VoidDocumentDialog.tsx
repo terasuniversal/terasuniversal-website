@@ -3,8 +3,9 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 
 // SF-UX02 Phase C (D-C-8): voiding a quotation or an invoice is irreversible, so it lives in its own warning dialog,
-// away from Accept/Send/Issue, with a mandatory reason and the document number typed back. The checks here are UX only;
-// the Server Action re-checks the number and the database enforces the reason and the transition.
+// away from Accept/Send/Issue, with a mandatory reason and the document number typed back. The checks here are UX only:
+// the Server Actions re-check the reason (and, for quotations, the number) and the database enforces the reason and the
+// transition. The typed number guards against a slip, not against a deliberate caller.
 export type VoidDialogState = { message?: string; errors?: Record<string, string>; done?: boolean };
 
 export const VOID_REASON_MIN = 10;

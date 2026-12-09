@@ -410,6 +410,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             toyyibpayIsSandbox={toyyibpayIsSandbox}
             latestToyyibpayAttempt={latestToyyibpayAttempt}
             invoiceNo={inv.invoice_no}
+            cancellationReason={inv.cancellation_reason ?? null}
             initialPaymentKey={crypto.randomUUID()}
             currentUserId={profile.id}
             isSuperAdmin={isSuperAdmin}

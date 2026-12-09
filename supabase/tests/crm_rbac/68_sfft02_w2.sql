@@ -556,7 +556,8 @@ begin
   v_r := rbac_test.w2_as('FA', format('select public.cancel_invoice(%L, null)', v_inv));
   perform rbac_test.w2_expect('CX3 FA with a pending ToyyibPay attempt: active_toyyibpay_attempt (unchanged)', v_r, 'err:P0001:active_toyyibpay_attempt%');
   v_inv := rbac_test.w2_invoice(true);
-  v_r := rbac_test.w2_as('FA', format('select public.cancel_invoice(%L, null)', v_inv));
+  -- SF-UX02 M-C2: a 10..500 reason is mandatory; CX1-CX3 keep null to prove the existing refusals still come first.
+  v_r := rbac_test.w2_as('FA', format('select public.cancel_invoice(%L, %L)', v_inv, case when current_setting('stg.c2', true) = 'post' then 'W2 fixture cancel' end));
   perform rbac_test.w2_check('CX4 FA cancels an issued unpaid invoice; one audit row, actor FA', v_r = 'ok'
     and (select status from public.invoices where id = v_inv) = 'cancelled'
     and (select count(*) from public.audit_logs where entity_type = 'invoices' and entity_id = v_inv::text and actor_id = 'aaaaaaaa-0000-4000-8000-000000000069') = 1, v_r);
@@ -902,9 +903,9 @@ begin
     v_q := rbac_test.w2_quote('sent', 100, v_today - 1);
     v_r := rbac_test.w2_as(v_cnt.p, format('select public.accept_quotation(%L)', v_q));
     insert into w2_matrix values (v_cnt.p, 'accept_expired', v_cnt.ce, case when v_r = 'ok' then 'Y' else 'N' end);
-    v_r := rbac_test.w2_as(v_cnt.p, format('select public.cancel_invoice(%L, null)', rbac_test.w2_invoice(false)));
+    v_r := rbac_test.w2_as(v_cnt.p, format('select public.cancel_invoice(%L, %L)', rbac_test.w2_invoice(false), case when current_setting('stg.c2', true) = 'post' then 'W2 fixture cancel' end));
     insert into w2_matrix values (v_cnt.p, 'cancel_draft', v_cnt.cd, case when v_r = 'ok' then 'Y' else 'N' end);
-    v_r := rbac_test.w2_as(v_cnt.p, format('select public.cancel_invoice(%L, null)', rbac_test.w2_invoice(true)));
+    v_r := rbac_test.w2_as(v_cnt.p, format('select public.cancel_invoice(%L, %L)', rbac_test.w2_invoice(true), case when current_setting('stg.c2', true) = 'post' then 'W2 fixture cancel' end));
     insert into w2_matrix values (v_cnt.p, 'cancel_issued', v_cnt.ci, case when v_r = 'ok' then 'Y' else 'N' end);
     if v_cnt.p in ('LF', 'FS') then
       perform rbac_test.w2_expect('CX6 ' || v_cnt.p || ' (invoices=edit) issued cancel: cancel_issued_requires_admin', v_r, 'err:P0001:cancel_issued_requires_admin%');
