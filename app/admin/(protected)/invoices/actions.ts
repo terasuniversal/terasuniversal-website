@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { requireRole, requireModuleCapability, hasModuleCapability } from "../../../../lib/auth/session";
+import { isAdmin } from "../../../../lib/auth/rbac";
 import { inactivateBill, getBillTransactions, type InactivateBillOutcome, type ProviderBillTransaction } from "../../../../lib/payments/toyyibpay";
 import { assessClosure, type ClosureAssessment } from "../../../../lib/payments/toyyibpay-closure";
 import {
@@ -86,6 +87,7 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   payment_reference_required: "A bank transaction reference or cheque number is required for this payment method.",
   duplicate_payment_reference: "A successful payment with this reference is already recorded on this invoice. Check the payment history before recording it again.",
   already_cancelled: "This invoice is already cancelled.",
+  cancellation_reason_required: "Give a reason of 10 to 500 characters for voiding this invoice.",
   cannot_cancel_invoice_with_payments: "An invoice that has received a payment cannot be cancelled directly.",
   cancel_issued_requires_admin: "Only an Invoices administrator can cancel an issued invoice. Ask an Invoices administrator to cancel it.",
   active_toyyibpay_attempt: "A ToyyibPay payment link is still active for this invoice. Deactivate it before cancelling.",
@@ -105,6 +107,15 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   provider_assessment_not_closable: "ToyyibPay's current status does not allow this link to be closed. Nothing was changed.",
   attestation_too_early: "This link can be attest-closed only 24 hours after ToyyibPay was first seen to have it inactive. Nothing was changed.",
   attempt_not_found: "This ToyyibPay payment link was not found. Reload the page.",
+  // SF-UX02 C3 void_and_revise_invoice (D3: a safe message for every refusal)
+  payment_dependency_exists: "A payment is recorded on this opportunity, so this invoice cannot be voided and revised (paid documents: Phase D).",
+  invoice_dependency_exists: "Another live invoice exists for this opportunity. Nothing was voided.",
+  training_handoff_dependency_exists: "Training has already been handed over for this opportunity. Cancel the training handoff first, then void and revise.",
+  registration_dependency_exists: "Participants are still registered for this opportunity's training. Withdraw the registrations first, then void and revise.",
+  invoice_opportunity_mismatch: "This invoice does not belong to the opportunity's accepted quotation. Nothing was voided.",
+  invoice_quotation_mismatch: "This invoice does not belong to the opportunity's accepted quotation. Nothing was voided.",
+  accepted_quotation_not_found: "This invoice's quotation is no longer accepted. Reload the page.",
+  invalid_transition: "This opportunity is no longer won, so the invoice cannot be voided and revised. Reload the page.",
 };
 
 /**
@@ -553,7 +564,7 @@ export async function cancelInvoiceAction(invoiceId: string, _prev: InvoiceActio
     }
   }
 
-  const { error } = await supabase.rpc("cancel_invoice", { p_invoice_id: invoiceId, p_reason: parsed.data.reason || null });
+  const { error } = await supabase.rpc("cancel_invoice", { p_invoice_id: invoiceId, p_reason: parsed.data.reason });
   if (error) {
     if (active?.has_active_attempt) {
       // The bill is already inactive and the attempt superseded, so nothing is payable; say so plainly.
@@ -696,4 +707,33 @@ export async function attestCloseToyyibpayAttemptAction(invoiceId: string, _prev
       ? "This payment link was already closed by attestation. Nothing changed."
       : "The payment link was closed by Super Admin attestation (based on the CRM's own ToyyibPay check). No payment was recorded or changed; a later ToyyibPay payment would still be flagged for reconciliation.",
   };
+}
+
+/**
+ * SF-UX02 C3 (D-C-1, D-C-5 (a)): void & revise. One void_and_revise_invoice() transaction cancels this unpaid invoice
+ * (through the same cancel_invoice_unguarded body as Void, with the reason and the actor) and its accepted quotation,
+ * marks the quotation as voided for revision and leaves the opportunity won; the next step is a revision of that
+ * quotation, whose invoice then records which invoice it replaces.
+ *
+ * Admin role AND Invoices Admin (C-6), the same rule the function checks first. Unlike Void, this action never calls
+ * ToyyibPay: an open payment link makes the function refuse (active_toyyibpay_attempt, AC-6 fail-closed), so the
+ * link is closed through Void or reconciliation first. The function is the arbiter of every other refusal.
+ */
+export async function voidAndReviseInvoiceAction(invoiceId: string, _prev: InvoiceActionState, formData: FormData): Promise<InvoiceActionState> {
+  const profile = await requireModuleCapability("invoices", "admin");
+  if (!isAdmin(profile.role)) return { message: rpcMessage({ message: "not_authorized" }) };
+  const parsed = cancelInvoiceSchema.safeParse({ reason: formData.get("reason") ?? "" });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: existing, error: existingError } = await supabase.from("invoices").select("opportunity_id, quotation_id").eq("id", invoiceId).maybeSingle();
+  if (existingError) return { message: "Could not load this invoice. Nothing was voided — please try again." };
+  if (!existing) return { message: rpcMessage({ message: "invoice_not_found" }) };
+
+  const { error } = await supabase.rpc("void_and_revise_invoice", { p_invoice_id: invoiceId, p_reason: parsed.data.reason });
+  if (error) return { message: rpcMessage(error) };
+
+  revalidateInvoice(invoiceId, existing.opportunity_id, existing.quotation_id);
+  revalidatePath("/admin/sales/quotations");
+  redirect(`/admin/sales/quotations/${existing.quotation_id}`);
 }

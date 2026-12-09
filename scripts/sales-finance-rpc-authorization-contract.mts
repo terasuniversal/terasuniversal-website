@@ -212,5 +212,33 @@ for (const [table, sets] of Object.entries(tables)) {
   }
 }
 
+// ---- 4. Later single-body guarded RPCs (SF-UX02 Phase C, R-12) --------------------------------------------------
+// These are not M-S4b wrappers: the module check sits at the top of the one SECURITY DEFINER body. The contract is the
+// same: the database module requirement equals the Server Action's edit guard, it runs before any write, it raises
+// the standard forbidden/42501, and only authenticated may EXECUTE.
+const laterRpcs: Record<string, { file: string; sig: string; module: string }> = {
+  void_quotation: { file: "20261210100000_sfux02_c1_quotation_void.sql", sig: "uuid, text", module: "sales_quotations" },
+};
+for (const [fn, r] of Object.entries(laterRpcs)) {
+  check(`${fn}: module guard first, equals the Server Action edit guard, authenticated-only EXECUTE`, () => {
+    const t = strip(readFileSync(join(migDir, r.file), "utf8"));
+    const body = t.match(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${fn}\\([\\s\\S]*?\\n\\$function\\$;`))?.[0] ?? "";
+    assert.ok(body, "definition not found");
+    assert.ok(/SECURITY DEFINER/.test(body), "security definer");
+    const mods = new Set([...body.matchAll(/app\.can_module\('([a-z_]+)', 'edit'\)/g)].map((m) => m[1]));
+    assert.deepEqual([...mods], [r.module], "exactly one module edit requirement");
+    const guardAt = body.indexOf("app.can_module(");
+    const writeAt = body.search(/\b(update|insert into)\s+public\./i);
+    assert.ok(guardAt > 0 && writeAt > guardAt, "module check precedes every write");
+    assert.ok(body.slice(guardAt, writeAt).includes("raise exception 'forbidden' using errcode = '42501'"), "forbidden / 42501");
+    assert.ok(t.includes(`revoke all on function public.${fn}(${r.sig}) from public, anon, authenticated, service_role;`), "revoke from every client role");
+    assert.ok(t.includes(`grant execute on function public.${fn}(${r.sig}) to authenticated;`), "grant authenticated");
+    assert.ok(!new RegExp(`grant[^;]*${fn}[^;]*\\bto\\s+(anon|public|service_role)\\b`, "i").test(t), "no grant to anon/public/service_role");
+    const guards = rpcGuards(fn);
+    assert.ok(guards.length, "no application caller found");
+    for (const g of guards) assert.deepEqual([...g], [r.module], "Server Action edit guard equals the database requirement");
+  });
+}
+
 console.log(failures ? `${failures} check(s) FAILED, ${passed} passed.` : `${passed} check(s) passed.`);
 process.exit(failures ? 1 : 0);

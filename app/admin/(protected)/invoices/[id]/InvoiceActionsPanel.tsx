@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Card, Field, Badge } from "../../../../../components/admin/ui";
-import { issueInvoiceAction, recordManualPaymentAction, cancelInvoiceAction, checkManualPaymentAttemptAction, closeStalePaymentLinkAction, attestCloseToyyibpayAttemptAction, type InvoiceActionState } from "../actions";
+import { issueInvoiceAction, recordManualPaymentAction, cancelInvoiceAction, voidAndReviseInvoiceAction, checkManualPaymentAttemptAction, closeStalePaymentLinkAction, attestCloseToyyibpayAttemptAction, type InvoiceActionState } from "../actions";
+import { VoidDocumentDialog } from "../../../../../components/admin/VoidDocumentDialog";
 import { generateToyyibpayPaymentLinkAction, refreshToyyibpayStatusAction, type ToyyibpayLinkState, type ToyyibpayRefreshState } from "../toyyibpayActions";
 import { MANUAL_PAYMENT_PROVIDERS, PAYMENT_PROVIDER_LABELS, type InvoiceStatus, type InvoicePaymentRow } from "../../../../../lib/sales/invoices";
 import { formatMalaysiaShortDateTime, malaysiaTodayIso } from "../../../../../lib/date-time";
@@ -65,11 +66,13 @@ function fmtDateTime(d: string | null) {
 export function InvoiceActionsPanel({
   invoiceId,
   invoiceNo,
+  cancellationReason,
   status,
   balanceDue,
   amountPaid,
   canManage,
   canAdminInvoices,
+  canVoidAndRevise,
   toyyibpayEnabled,
   toyyibpayIsSandbox,
   latestToyyibpayAttempt,
@@ -80,12 +83,16 @@ export function InvoiceActionsPanel({
 }: {
   invoiceId: string;
   invoiceNo: string;
+  /** SF-UX02 M-C2: the recorded void reason (null for invoices voided before M-C2). */
+  cancellationReason: string | null;
   status: InvoiceStatus;
   balanceDue: number;
   amountPaid: number;
   canManage: boolean;
   /** SF-FT02 W1 B2-INV (S-A): Invoices Admin (app.can_module('invoices','admin')); only shows the stale-link action. */
   canAdminInvoices: boolean;
+  /** SF-UX02 C3 (C-6): Admin role AND Invoices Admin; only shows the Void & revise card. The database re-checks it. */
+  canVoidAndRevise: boolean;
   /** Server-derived capability flag (TOYYIBPAY_ENV is "sandbox" or "production") -- never a raw env var or secret, just this one boolean. A deployment with TOYYIBPAY_ENV unset/invalid renders no ToyyibPay card at all. */
   toyyibpayEnabled: boolean;
   /** Server-derived, from the same capability check -- true only when TOYYIBPAY_ENV === "sandbox". Controls the SANDBOX/TEST PAYMENT badge and copy only; never the actual request routing (that's lib/payments/toyyibpay.ts's own resolver). */
@@ -103,7 +110,6 @@ export function InvoiceActionsPanel({
 }) {
   const [issueState, issueAction, issuePending] = useActionState(issueInvoiceAction.bind(null, invoiceId), INITIAL);
   const [paymentState, paymentAction, paymentPending] = useActionState(recordManualPaymentSafely.bind(null, invoiceId), INITIAL);
-  const [cancelState, cancelAction, cancelPending] = useActionState(cancelInvoiceAction.bind(null, invoiceId), INITIAL);
   const [closeStaleState, closeStaleAction, closeStalePending] = useActionState(closeStalePaymentLinkAction.bind(null, invoiceId), INITIAL);
   const [attestState, attestAction, attestPending] = useActionState(attestCloseToyyibpayAttemptAction.bind(null, invoiceId), INITIAL);
   const attestEarliest = attestEvidenceAt ? new Date(new Date(attestEvidenceAt).getTime() + 24 * 60 * 60 * 1000) : null;
@@ -717,36 +723,77 @@ export function InvoiceActionsPanel({
       {/* SF-FT02 W2 B6-F6: an issued invoice can be cancelled only with Invoices Admin (the database re-checks it). */}
       {status === "issued" && amountPaid === 0 && !canAdminInvoices && (
         <Card title="Cancellation">
-          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>Cancelling an issued invoice requires Invoices Admin access.</div>
+          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>Voiding an issued invoice requires Invoices Admin access.</div>
         </Card>
       )}
+      {/* SF-UX02 M-C2 (D-C-3, D-C-8): voiding is irreversible, so it sits in its own warning dialog with a mandatory reason
+          and the invoice number typed back. Draft: invoices=edit. Issued, unpaid: Invoices Admin only (W2 R1-6). */}
       {(status === "draft" || (status === "issued" && amountPaid === 0 && canAdminInvoices)) && (
-        <Card title="Cancel">
-          <form action={cancelAction} className="ta-card-pad" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {cancelState.message && <div className="ta-alert ta-alert-error">{cancelState.message}</div>}
-            <Field label="Reason (optional)" name="reason" error={cancelState.errors?.reason}>
-              <textarea name="reason" rows={2} maxLength={500} />
-            </Field>
-            <button
-              type="submit"
-              className="ta-btn ta-btn-outline ta-btn-sm"
-              disabled={cancelPending}
-              onClick={(e) => { if (!confirm("Cancel this invoice? This cannot be undone.")) e.preventDefault(); }}
-            >
-              {cancelPending ? "Cancelling…" : "Cancel Invoice"}
-            </button>
-          </form>
+        <Card title="Void">
+          <div className="ta-card-pad" style={{ display: "grid", gap: 10, fontSize: 13 }}>
+            <div style={{ color: "var(--ta-muted)" }}>
+              {status === "draft" ? "Void this draft if it should never be issued." : "Void this issued invoice if it was issued in error and nothing has been paid."}
+            </div>
+            <div>
+              <VoidDocumentDialog
+                label="Void invoice"
+                title={`Void invoice ${invoiceNo}`}
+                effects={[
+                  "The invoice becomes Cancelled and can no longer be issued, paid or edited.",
+                  "An open ToyyibPay payment link is deactivated first; if that cannot be confirmed, nothing is voided.",
+                  "Your reason and your name are kept in the audit trail.",
+                ]}
+                documentNumber={invoiceNo}
+                confirmLabel="Void invoice"
+                action={cancelInvoiceAction.bind(null, invoiceId)}
+              />
+            </div>
+          </div>
         </Card>
       )}
 
+      {/* SF-UX02 C3 (D3, D-C-5 (a)): void & revise, kept apart from Issue and Void, behind its own warning dialog. Draft or
+          issued and unpaid; Admin with Invoices Admin. An open ToyyibPay link blocks it (AC-6): the function would refuse. */}
+      {canVoidAndRevise && (status === "draft" || (status === "issued" && amountPaid === 0)) && (
+        <Card title="Void & revise">
+          <div className="ta-card-pad" style={{ display: "grid", gap: 10, fontSize: 13 }}>
+            <div style={{ color: "var(--ta-muted)" }}>
+              Use this when the accepted quotation must change (dates, items, price). The opportunity stays won; you then create a revision of the quotation and invoice it.
+            </div>
+            {latestToyyibpayAttempt?.status === "pending" ? (
+              <div className="ta-alert ta-alert-warning" role="status">
+                A ToyyibPay payment link is open for this invoice, so it cannot be voided and revised. Close or reconcile the payment link first.
+              </div>
+            ) : (
+              <div>
+                <VoidDocumentDialog
+                  label="Void & revise"
+                  title={`Void ${invoiceNo} and revise its quotation`}
+                  effects={[
+                    "This invoice becomes Cancelled, keeping its number; the replacement invoice gets a new number.",
+                    "The accepted quotation becomes Cancelled and can then be revised; the opportunity stays won.",
+                    "Refused if a payment, a training handoff or an active registration exists.",
+                    "Your reason and your name are kept in the audit trail of both documents.",
+                  ]}
+                  documentNumber={invoiceNo}
+                  confirmLabel="Void & revise"
+                  action={voidAndReviseInvoiceAction.bind(null, invoiceId)}
+                />
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
       {status === "paid" && (
         <Card title="Status">
-          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>This invoice is fully paid — no further changes possible.</div>
+          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>This invoice is fully paid — no further changes possible. Paid documents cannot be voided (Phase D).</div>
         </Card>
       )}
       {status === "cancelled" && (
         <Card title="Status">
-          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>This invoice was cancelled.</div>
+          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>
+            This invoice was voided.{cancellationReason ? <> Reason: <span style={{ color: "var(--ta-ink)" }}>{cancellationReason}</span></> : null}
+          </div>
           {latestToyyibpayAttempt?.status === "pending" && (
             <div className="ta-card-pad" style={{ display: "grid", gap: 8, fontSize: 13 }}>
               <div className="ta-alert ta-alert-warning" role="status">
@@ -792,9 +839,9 @@ export function InvoiceActionsPanel({
           </div>
         </Card>
       )}
-      {status === "issued" && amountPaid > 0 && (
+      {((status === "issued" && amountPaid > 0) || status === "partially_paid") && (
         <Card title="Cancellation">
-          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>This invoice has received a payment and can no longer be cancelled directly.</div>
+          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>This invoice has received a payment and can no longer be voided. Paid documents cannot be voided (Phase D).</div>
         </Card>
       )}
     </>

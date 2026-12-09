@@ -681,6 +681,16 @@ export const quotationRejectSchema = z.object({
 export type QuotationRejectInput = z.infer<typeof quotationRejectSchema>;
 
 /**
+ * SF-UX02 Phase C (M-C1, D-C-6/D-C-8): voiding a sent quotation. The reason bounds match void_quotation() (btrim,
+ * 10..500); confirm_number is compared with the quotation number on the server.
+ */
+export const voidQuotationSchema = z.object({
+  reason: z.string().trim().min(10, "Give a reason of at least 10 characters").max(500, "Keep the reason under 500 characters"),
+  confirm_number: z.string().trim().min(1, "Type the quotation number to confirm"),
+});
+export type VoidQuotationInput = z.infer<typeof voidQuotationSchema>;
+
+/**
  * SF-FT02 W2: the request id of a quotation create or revision form. It comes from the rendered page, so a double
  * submit or a retry after a lost response is the same request; the database (create_quotation_with_items,
  * create_quotation_revision) enforces it. This only rejects a malformed request early.
@@ -771,8 +781,9 @@ export const recordHrdfPaymentSchema = z.object({
 });
 export type RecordHrdfPaymentInput = z.infer<typeof recordHrdfPaymentSchema>;
 
+// SF-UX02 M-C2 (D-C-3, C-4): the reason is mandatory, 10..500 after trim, matching cancel_invoice_unguarded().
 export const cancelInvoiceSchema = z.object({
-  reason: z.string().trim().max(500).optional().or(z.literal("")),
+  reason: z.string().trim().min(10, "Give a reason of at least 10 characters.").max(500, "Keep the reason under 500 characters."),
 });
 export type CancelInvoiceInput = z.infer<typeof cancelInvoiceSchema>;
 

@@ -3,15 +3,20 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Card, Field } from "../../../../../../components/admin/ui";
-import { markQuotationSent, acceptQuotationAction, rejectQuotationAction, createRevision, type SalesActionState } from "../actions";
+import { markQuotationSent, acceptQuotationAction, rejectQuotationAction, createRevision, voidQuotationAction, type SalesActionState } from "../actions";
 import type { SalesQuotationStatus } from "../../../../../../lib/sales/crm";
 import { createInvoiceFromQuotationAction, type InvoiceActionState } from "../../../invoices/actions";
+import { VoidDocumentDialog } from "../../../../../../components/admin/VoidDocumentDialog";
 
 const INITIAL: SalesActionState = {};
 const INVOICE_INITIAL: InvoiceActionState = {};
 
 export function QuotationActionsPanel({
   quotationId,
+  quotationNo,
+  wasAccepted,
+  voidedForRevision,
+  canReviseAfterVoid,
   status,
   canManage,
   canCreateInvoice,
@@ -22,6 +27,14 @@ export function QuotationActionsPanel({
   deniedReason,
 }: {
   quotationId: string;
+  /** Typed back in the void dialog (D-C-8). */
+  quotationNo: string;
+  /** A cancelled quotation that was accepted first went through the governed reversal; otherwise it was voided (M-C1). */
+  wasAccepted: boolean;
+  /** SF-UX02 C3: cancelled together with its invoice by void & revise (marker set by the database only). */
+  voidedForRevision: boolean;
+  /** voidedForRevision and no later revision exists yet. */
+  canReviseAfterVoid: boolean;
   status: SalesQuotationStatus;
   canManage: boolean;
   /** Admin with Invoices edit access; the invoice is written to that module. */
@@ -139,6 +152,29 @@ export function QuotationActionsPanel({
         </Card>
       )}
 
+      {/* SF-UX02 M-C1 (D-C-8): kept apart from Accept/Send, below Revision, and behind its own warning dialog. */}
+      {status === "sent" && (
+        <Card title="Void">
+          <div className="ta-card-pad" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--ta-muted)" }}>
+              Voids this sent quotation when it was issued in error or the request was withdrawn. It cannot be accepted afterwards.
+            </p>
+            <VoidDocumentDialog
+              label="Void quotation"
+              title={`Void quotation ${quotationNo}?`}
+              effects={[
+                "The quotation becomes Cancelled and can no longer be accepted or rejected.",
+                "The opportunity is not changed; create a new quotation if the client still needs one.",
+                "Your reason and your name are recorded in the quotation history and audit log.",
+              ]}
+              documentNumber={quotationNo}
+              confirmLabel="Void quotation"
+              action={voidQuotationAction.bind(null, quotationId)}
+            />
+          </div>
+        </Card>
+      )}
+
       {status === "accepted" && (
         <Card title="Invoice">
           {hasExistingInvoice ? (
@@ -168,9 +204,31 @@ export function QuotationActionsPanel({
         </Card>
       )}
 
-      {status === "cancelled" && (
+      {status === "cancelled" && voidedForRevision && (
+        <Card title="Revision">
+          <form action={revisionAction} className="ta-card-pad" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {revisionState.message && <div className="ta-alert ta-alert-error">{revisionState.message}</div>}
+            <input type="hidden" name="request_id" value={revisionRequestId} />
+            <p style={{ margin: 0, fontSize: 13, color: "var(--ta-muted)" }}>
+              This accepted quotation was voided together with its invoice so that it can be revised. The opportunity stays won.
+              {canReviseAfterVoid ? " Create the revision, send it and accept it; its invoice will record which invoice it replaces." : " Its revision has already been created: open the latest revision in the chain."}
+            </p>
+            {canReviseAfterVoid && (
+              <button type="submit" className="ta-btn ta-btn-primary ta-btn-sm" disabled={revisionPending}>
+                {revisionPending ? "Creating…" : "Create Revision"}
+              </button>
+            )}
+          </form>
+        </Card>
+      )}
+
+      {status === "cancelled" && !voidedForRevision && (
         <Card title="Status">
-          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>This accepted quotation was cancelled through the governed reversal flow and is excluded from current revenue.</div>
+          <div className="ta-card-pad" style={{ color: "var(--ta-muted)", fontSize: 13 }}>
+            {wasAccepted
+              ? "This accepted quotation was cancelled through the governed reversal flow and is excluded from current revenue."
+              : "This quotation was voided before acceptance. It cannot be accepted, and it is excluded from revenue."}
+          </div>
         </Card>
       )}
     </>

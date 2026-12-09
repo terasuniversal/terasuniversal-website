@@ -70,6 +70,7 @@ export const EDIT_SCOPE: Readonly<Record<string, readonly EditScopeAction[]>> = 
     quote("Mark as Sent", "markQuotationSent"),
     quote("Accept quotations", "acceptQuotationAction"),
     quote("Reject quotations", "rejectQuotationAction"),
+    quote("Void sent quotations", "voidQuotationAction"),
     quote("Create revisions", "createRevision"),
   ],
   sales_tasks: [
@@ -84,7 +85,7 @@ export const EDIT_SCOPE: Readonly<Record<string, readonly EditScopeAction[]>> = 
     invoice("Issue invoices", "issueInvoiceAction"),
     invoice("Record manual payments", "recordManualPaymentAction"),
     invoice("Generate receipts", "generateReceiptAction"),
-    invoice("Cancel invoices", "cancelInvoiceAction"),
+    invoice("Cancel draft invoices (issued: Admin)", "cancelInvoiceAction"),
     invoice("ToyyibPay payment links and status checks", "generateToyyibpayPaymentLinkAction", "invoices/toyyibpayActions.ts"),
   ],
   // Training Operations (T1, OWNER-TRAINING-T1-20261125). "capability" = Admin, or an Editor with Custom access

@@ -63,6 +63,7 @@ const UNLISTED = new Set([
   "invoices/toyyibpayActions.ts#refreshToyyibpayStatusAction", // covered by the ToyyibPay entry
   "invoices/actions.ts#closeStalePaymentLinkAction", // SF-FT02 B2-INV: Invoices ADMIN only (S-A), not an Edit item; guard checked by sfft02-b2inv.test
   "invoices/actions.ts#attestCloseToyyibpayAttemptAction", // SF-FT02 B2-INV amendment: real Super Admin only (D-SBX1-5); guards checked by sfft02-b2inv-amend.test
+  "invoices/actions.ts#voidAndReviseInvoiceAction", // SF-UX02 C3: Admin role AND Invoices ADMIN (C-6), not an Edit item; guard checked by sfux02-c3-contract
 ]);
 
 function runAll(src: Sources, table: Table): string[] {

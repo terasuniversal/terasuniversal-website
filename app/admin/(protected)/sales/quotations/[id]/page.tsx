@@ -107,6 +107,10 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
 
   const chain: { id: string; revision_no: number; status: string; total: number; created_at: string; sent_at: string | null; accepted_at: string | null; rejected_at: string | null; superseded_at: string | null }[] = chainResult.chainRows ?? [];
   const chainReadError: unknown = chainResult.chainError;
+  // SF-UX02 C3: a quotation voided with its invoice for revision may be revised once; a later revision in the chain ends that.
+  // A failed chain read hides the action (the database refuses a second revision anyway: quotation_revision_exists).
+  const voidedForRevision = q.status === "cancelled" && Boolean(q.void_and_revise_invoice_id);
+  const canReviseAfterVoid = voidedForRevision && !chainReadError && !chain.some((row) => row.revision_no > q.revision_no);
 
   const primaryAction = q.status === "draft" && canManage && !itemReadError
     ? <Link href="#quotation-editor" className="ta-btn ta-btn-primary">Edit draft</Link>
@@ -171,6 +175,8 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
           {q.cancelled_at && <span>Cancelled {formatMalaysiaDateTime(q.cancelled_at)}</span>}
           {q.rejection_reason && <span>Rejection reason: {q.rejection_reason}</span>}
           {q.cancellation_reason && <span>Cancellation reason: {q.cancellation_reason}</span>}
+          {/* SF-UX02 M-C1: the voiding user; their name is already loaded with the activity actors (the void writes one row). */}
+          {q.cancelled_by && <span>Voided by: {actorNames.get(q.cancelled_by) ?? "Staff member"}</span>}
         </div>
       </section>
 
@@ -247,7 +253,7 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div id="quotation-primary-action" className="ta-quotation-primary-action"><QuotationActionsPanel quotationId={id} status={q.status} canManage={(q.status === "accepted" ? canCreateInvoice : canManage) && !(q.status === "accepted" && invoiceReadError)} canCreateInvoice={canCreateInvoice} hasExistingInvoice={Boolean(existingInvoice)} existingInvoiceId={existingInvoice?.invoice_id ?? null} isExpired={expiry === "expired"} revisionRequestId={crypto.randomUUID()} deniedReason={q.status === "accepted" ? (invoiceReadError ? "Invoice status could not be loaded. Refresh the page to try again." : invoiceDeniedReason) : statusDeniedReason} /></div>
+          <div id="quotation-primary-action" className="ta-quotation-primary-action"><QuotationActionsPanel quotationId={id} quotationNo={q.quotation_no ?? ""} wasAccepted={Boolean(q.accepted_at)} voidedForRevision={voidedForRevision} canReviseAfterVoid={canReviseAfterVoid} status={q.status} canManage={(q.status === "accepted" ? canCreateInvoice : canManage) && !(q.status === "accepted" && invoiceReadError)} canCreateInvoice={canCreateInvoice} hasExistingInvoice={Boolean(existingInvoice)} existingInvoiceId={existingInvoice?.invoice_id ?? null} isExpired={expiry === "expired"} revisionRequestId={crypto.randomUUID()} deniedReason={q.status === "accepted" ? (invoiceReadError ? "Invoice status could not be loaded. Refresh the page to try again." : invoiceDeniedReason) : statusDeniedReason} /></div>
           <Card title="Quotation Documents">
             <div className="ta-card-pad" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link href={`/admin/quotation-pdf/${id}`} className="ta-btn ta-btn-outline ta-btn-sm" target="_blank">Print / PDF</Link></div>
           </Card>
