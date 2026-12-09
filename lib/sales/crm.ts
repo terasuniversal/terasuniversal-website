@@ -353,6 +353,8 @@ export interface SalesQuotationRow {
   superseded_at: string | null;
   cancelled_at: string | null;
   cancellation_reason: string | null;
+  /** SF-UX02 M-C1: who voided the quotation; null for pre-M-C1 rows and the accepted -> cancelled reversal. */
+  cancelled_by?: string | null;
   customer_company_name: string | null;
   customer_contact_name: string | null;
   customer_registration_no: string | null;

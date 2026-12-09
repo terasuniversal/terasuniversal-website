@@ -9,6 +9,7 @@ import {
   quotationRejectSchema,
   quotationRequestSchema,
   quotationDraftVersionSchema,
+  voidQuotationSchema,
   fieldErrors,
   type QuotationHeaderInput,
 } from "../../../../../lib/validation/schemas";
@@ -16,6 +17,7 @@ import type { Json } from "../../../../../lib/supabase/database.types";
 import { canonicalizePackageSnapshot, commercialName, type CourseCommercialProfileData, type PackageIncludeSnapshot } from "../../../../../lib/sales/course-commercial";
 import { runQuotationRevision } from "../../../../../lib/sales/quotation-revision";
 import { runQuotationAccept, quotationRpcErrorMessage } from "../../../../../lib/sales/quotation-workflow";
+import type { VoidDialogState } from "../../../../../components/admin/VoidDocumentDialog";
 
 export type SalesActionState = { message?: string; errors?: Record<string, string> };
 
@@ -271,6 +273,34 @@ export async function rejectQuotationAction(quotationId: string, _prev: SalesAct
 
   revalidateQuotation(quotationId, existing?.opportunity_id);
   return {};
+}
+
+/**
+ * SF-UX02 Phase C M-C1: void a SENT quotation (sent -> cancelled). void_quotation() is the only writer and enforces
+ * the module grant, the 10..500 reason and the transition; the typed-back number is the D-C-8 confirmation.
+ */
+export async function voidQuotationAction(quotationId: string, _prev: VoidDialogState, formData: FormData): Promise<VoidDialogState> {
+  await requireModuleCapability("sales_quotations", "edit");
+  const parsed = voidQuotationSchema.safeParse({ reason: formData.get("reason") ?? "", confirm_number: formData.get("confirm_number") ?? "" });
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: existing, error: readError } = await supabase.from("sales_quotations").select("opportunity_id, quotation_no").eq("id", quotationId).maybeSingle();
+  if (readError) return { message: "The quotation could not be loaded. Reload the page and try again." };
+  if (!existing) return { message: "Quotation not found." };
+  const row = existing as { opportunity_id: string | null; quotation_no: string | null };
+  if (!row.quotation_no || parsed.data.confirm_number.toUpperCase() !== row.quotation_no.trim().toUpperCase()) {
+    return { errors: { confirm_number: "The number does not match this quotation." } };
+  }
+
+  const { error } = await supabase.rpc("void_quotation", { p_quotation_id: quotationId, p_reason: parsed.data.reason });
+  if (error) {
+    console.error("void_quotation failed", { code: error.code ?? null });
+    return { message: quotationRpcErrorMessage(error) };
+  }
+
+  revalidateQuotation(quotationId, row.opportunity_id);
+  return { done: true };
 }
 
 /**

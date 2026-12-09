@@ -570,7 +570,9 @@ begin
   declare
     v_from text; v_to text; v_set text; v_api text; v_x uuid; v_y uuid; v_opp uuid; v_k int;
     v_allowed text[] := array['draft>sent', 'sent>accepted', 'sent>rejected', 'sent>superseded', 'rejected>superseded',
-                              'expired>superseded', 'accepted>cancelled'];
+                              'expired>superseded', 'accepted>cancelled']
+                        -- SF-UX02 M-C1 (stg.c1 = 'post'): sent -> cancelled (void_quotation) joins the allowlist.
+                        || case when current_setting('stg.c1', true) = 'post' then array['sent>cancelled'] else '{}'::text[] end;
     v_got text[] := '{}'; v_bad text[] := '{}';
     v_qn bigint; v_in bigint; v_an bigint; v_on text;
   begin
@@ -586,7 +588,7 @@ begin
         v_x := rbac_test.w2_quote(v_from, 100);
         v_set := format('status = %L', v_to) || case v_to when 'sent' then ', sent_at = now()' when 'accepted' then ', accepted_at = now()'
           when 'rejected' then ', rejected_at = now(), rejection_reason = ''FH''' when 'superseded' then ', superseded_at = now()'
-          when 'cancelled' then ', cancelled_at = now(), cancellation_reason = ''FH''' else '' end;
+          when 'cancelled' then ', cancelled_at = now(), cancellation_reason = ''FH''' || case when current_setting('stg.c1', true) = 'post' then ', cancelled_by = ''aaaaaaaa-0000-4000-8000-000000000001''' else '' end else '' end;
         perform rbac_test.claims('SA');
         perform set_config('app.sales_revenue_transition', case v_to when 'accepted' then 'accept' when 'cancelled' then 'reverse' else '' end, true);
         v_r := rbac_test.w2_pg(format('update public.sales_quotations set %s where id = %L', v_set, v_x));
@@ -598,7 +600,7 @@ begin
         end if;
       end loop;
     end loop;
-    perform rbac_test.w2_check('FH1 7x7 transition matrix: exactly the 7 allowlisted pairs succeed, the other 35 are quotation_status_transition_forbidden',
+    perform rbac_test.w2_check('FH1 7x7 transition matrix: exactly the allowlisted pairs succeed (7; 8 with M-C1), the others are quotation_status_transition_forbidden',
       (select array_agg(x order by x) from unnest(v_got) x) = (select array_agg(x order by x) from unnest(v_allowed) x) and cardinality(v_bad) = 0,
       array_to_string(v_got, ',') || ' | ' || array_to_string(v_bad, ','));
     v_bad := '{}';

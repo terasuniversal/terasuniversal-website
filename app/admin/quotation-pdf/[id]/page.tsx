@@ -105,6 +105,7 @@ export default async function QuotationPdfPage({ params }: { params: Promise<{ i
     trainingNotes: Boolean(training?.inclusions.training_notes),
   });
   const pageCount = pages.length;
+  const docState = q.status === "cancelled" || q.status === "superseded" ? q.status : undefined;
   const identity = [{ label: "Quotation No.", value: q.quotation_no }, { label: "Revision", value: revisionLabel(q.revision_no) }, { label: "Issue Date", value: formatMalaysiaDate(q.issue_date) }, { label: "Valid Until", value: q.valid_until ? formatMalaysiaDate(q.valid_until) : "No expiry" }];
 
   function renderItems(pageItems: SalesQuotationItemRow[]) {
@@ -152,11 +153,14 @@ export default async function QuotationPdfPage({ params }: { params: Promise<{ i
     .quotation-print-course{margin-bottom:5px;color:${NAVY};font-size:12px;font-weight:800}.quotation-print-hrdf{color:${GOLD};font-size:9px;font-weight:800;letter-spacing:.5px}.quotation-print-description{white-space:pre-wrap;overflow-wrap:anywhere}.quotation-print-package{margin-top:7px;color:${MUTED};font-size:10px}.quotation-print-package span:not(:last-child)::after{content:"  |  ";color:${GOLD}}
     .quotation-print-totals-wrap{display:flex;justify-content:flex-end;margin-top:14px;break-inside:avoid;page-break-inside:avoid}.quotation-print-totals{width:270px;border-collapse:collapse;font-size:11px}.quotation-print-totals td{padding:5px 8px}.quotation-print-totals td:last-child{text-align:right}.quotation-print-grand td{padding-top:8px;border-top:2px solid ${NAVY};border-bottom:2px solid ${GOLD};background:#F5F8FB;color:${NAVY};font-size:14px;font-weight:800}
     .quotation-print-terms{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}.teras-document-running-footer{position:absolute;bottom:22px;left:52px;right:52px;padding-top:8px;border-top:1px solid ${BORDER};background:#fff;color:${MUTED};font-size:8px;display:flex;justify-content:space-between;gap:12px;z-index:2}
+    /* SF-UX02 D-C-9: a voided or superseded quotation carries a stamp beside the title, same style as the W3 invoice CANCELLED mark; it adds no height, so pagination is unchanged. */
+    .quotation-print-paper[data-doc-state="cancelled"] .teras-document-title::after,.quotation-print-paper[data-doc-state="superseded"] .teras-document-title::after{display:inline-block;margin-left:10px;padding:2px 8px;border:1.5px solid currentColor;border-radius:3px;font-size:12px;font-weight:800;letter-spacing:.14em;vertical-align:middle}
+    .quotation-print-paper[data-doc-state="cancelled"] .teras-document-title::after{content:"CANCELLED";color:#B42318}.quotation-print-paper[data-doc-state="superseded"] .teras-document-title::after{content:"SUPERSEDED";color:#667085}
     .quotation-print-row-gap{height:10px}.quotation-print-row-label{margin-top:4px;color:${MUTED};font-size:10px;font-weight:700;text-transform:uppercase}
     /* CSS-1: app/globals.css "body:has(.teras-admin) section { padding-block: 86px }" (0,1,2) outranks the section class; two classes restore the designed spacing on screen (print below). Screen papers use 84px bottom padding so a paper that grows past A4 keeps its running footer (bottom 22px, up to 56px tall) clear. */
     .quotation-print-root .quotation-print-section{padding-block:10px 0}
     @media print{${printGeometry}.loading-screen,[data-print-hide]{display:none!important}}
     ${scopePrintGeometry(printGeometry)}
     @media screen and (max-width:840px){.quotation-print-root{padding:10px;overflow-x:auto}.quotation-print-paper{margin:0}}
-  `}</style><DocumentPrintController paperSelector=".quotation-print-paper" documentLabel="Quotation" verifyA4Fit printGeometryAttribute={PRINT_GEOMETRY_ATTRIBUTE} />{pages.map((page, pageIndex) => <main className="quotation-print-paper" key={pageIndex}><DocumentHeader type="QUOTATION" identity={identity} />{page.blocks.map(renderBlock)}<DocumentFooter documentNumber={q.quotation_no} customerName={customer.company} pageNumber={pageIndex + 1} pageCount={pageCount} /></main>)}</div>;
+  `}</style><DocumentPrintController paperSelector=".quotation-print-paper" documentLabel="Quotation" verifyA4Fit printGeometryAttribute={PRINT_GEOMETRY_ATTRIBUTE} />{pages.map((page, pageIndex) => <main className="quotation-print-paper" key={pageIndex} data-doc-state={docState}><DocumentHeader type="QUOTATION" identity={identity} />{page.blocks.map(renderBlock)}<DocumentFooter documentNumber={q.quotation_no} customerName={customer.company} pageNumber={pageIndex + 1} pageCount={pageCount} /></main>)}</div>;
 }

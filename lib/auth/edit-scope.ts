@@ -70,6 +70,7 @@ export const EDIT_SCOPE: Readonly<Record<string, readonly EditScopeAction[]>> = 
     quote("Mark as Sent", "markQuotationSent"),
     quote("Accept quotations", "acceptQuotationAction"),
     quote("Reject quotations", "rejectQuotationAction"),
+    quote("Void sent quotations", "voidQuotationAction"),
     quote("Create revisions", "createRevision"),
   ],
   sales_tasks: [
