@@ -44,7 +44,7 @@ for (const [needle, why] of [
   ["revisionLabel(q.revision_no)", "revision label"],
   ["Superseded; view history only", "superseded history note"],
   ["q.superseded_at &&", "superseded pill"],
-  ["q.sales_opportunities?.opportunity_no", "opportunity number link"],
+  ["refOf(q)?.opportunity_no", "opportunity number link"],
   ["formatMalaysiaDate(q.valid_until)", "valid-until date"],
   ["formatMalaysiaDate(q.issue_date)", "issue date"],
   ["pickNextQuotationTask", "next-action task selection (kept above the card)"],
@@ -59,7 +59,11 @@ assert.match(card, /data-state=\{expiry\}/, "the existing expiry state drives th
 assert.match(card, /taskState === "overdue" \? "var\(--ta-danger\)"/, "overdue next action keeps its danger colour");
 
 // 4. No data, calculation or status-logic change.
-assert.match(page, /\.select\("\*, sales_opportunities\(opportunity_no, company_name\)", \{ count: "exact" \}\)/, "the quotation query is unchanged");
+// SF-UX02 Q0: the opportunity embed became a second step through get_opportunity_refs; the quotation query itself
+// keeps its columns, count, order and pagination.
+assert.match(page, /\.from\("sales_quotations"\)\s*\.select\("\*", \{ count: "exact" \}\)/, "the quotation query reads the same quotation columns and exact count");
+assert.doesNotMatch(page, /sales_opportunities\(/, "no sales_opportunities embed remains");
+assert.match(page, /fetchOpportunityRefs\(supabase, quotationRows\.map\(\(row\) => row\.opportunity_id\)\)/, "opportunity number and company come from the reference RPC for the displayed rows");
 assert.match(page, /const expiry = quotationExpiryState\(q\.valid_until\);/, "expiry still comes from quotationExpiryState");
 assert.ok(!/q\.total\s*[-+*/]|Number\(q\.total\)\s*[-+*/]|\.reduce\(/.test(card), "the total is displayed, never recalculated");
 assert.ok(!/status\s*===|\.status\s*==|status\s*!==/.test(card), "the card adds no status logic");

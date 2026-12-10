@@ -50,8 +50,20 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
   // B2-b: everything below depends only on the quotation id / head row, so it runs together. The real chains stay
   // in order inside their own step: opportunity -> company, activity -> actor names, head -> revision chain.
   // Each section keeps its own error, exactly as before.
+  // SF-UX02 Q0: reference fields and the contact fallback come from two definer RPCs, never a sales_opportunities
+  // read. The fallback returns an opportunity contact value only where this quotation's own snapshot field is NULL,
+  // which is exactly when the ?? chains below reach it.
   const loadOpportunityAndCompany = async () => {
-    const { data: opportunity, error: opportunityReadError } = await supabase.from("sales_opportunities").select("id, opportunity_no, company_name, contact_person, contact_email, contact_phone, company_id").eq("id", q.opportunity_id).maybeSingle();
+    const [refsResult, fallbackResult] = await Promise.all([
+      supabase.rpc("get_opportunity_refs", { p_ids: [q.opportunity_id] }),
+      supabase.rpc("get_quotation_customer_fallback", { p_quotation_id: q.id }),
+    ]);
+    const opportunityReadError = refsResult.error ?? fallbackResult.error;
+    const ref = ((refsResult.data ?? []) as { id: string; opportunity_no: string; company_name: string | null; company_id: string | null }[])[0] ?? null;
+    const fallback = ((fallbackResult.data ?? []) as { contact_name: string | null; email: string | null; phone: string | null }[])[0] ?? null;
+    const opportunity = ref
+      ? { ...ref, contact_person: fallback?.contact_name ?? null, contact_email: fallback?.email ?? null, contact_phone: fallback?.phone ?? null }
+      : null;
     const { data: company, error: companyReadError } = opportunity?.company_id
       ? await supabase.from("companies").select("company_name, registration_no, email, phone, person_in_charge, pic_email, pic_phone, billing_address, address").eq("id", opportunity.company_id).maybeSingle()
       : { data: null, error: null };

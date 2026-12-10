@@ -668,6 +668,24 @@ export interface Database {
           invoice_default_payment_terms: string;
         }[];
       };
+      // SF-UX02 M-Q0a (20261211090000): Finance-safe reads that replace direct sales_opportunities selects.
+      // All raise 42501 forbidden first, then P0001 invalid_input:<field>.
+      get_opportunity_refs: {
+        Args: { p_ids: string[] };
+        Returns: { id: string; opportunity_no: string; company_name: string | null; company_id: string | null }[];
+      };
+      get_quotation_customer_fallback: {
+        Args: { p_quotation_id: string };
+        Returns: { contact_name: string | null; email: string | null; phone: string | null }[];
+      };
+      list_quotable_opportunities: {
+        Args: { p_search: string | null; p_limit: number; p_offset: number };
+        Returns: { id: string; opportunity_no: string; company_name: string | null; title: string | null; programme: string | null; stage: string }[];
+      };
+      get_sales_report_metrics: {
+        Args: { p_start: string; p_end: string };
+        Returns: Json;
+      };
       [key: string]: any;
     };
     Enums: {

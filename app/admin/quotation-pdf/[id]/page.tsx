@@ -49,8 +49,19 @@ export default async function QuotationPdfPage({ params }: { params: Promise<{ i
   if (!quotation) notFound();
   const q = quotation as SalesQuotationRow;
   const training = parseQuotationTrainingDetails((q as unknown as { training_details?: unknown }).training_details);
-  const { data: opportunity, error: opportunityError } = await supabase.from("sales_opportunities").select("opportunity_no, company_name, contact_person, contact_email, contact_phone, company_id").eq("id", q.opportunity_id).maybeSingle();
-  if (opportunityError) return <QuotationReadFailure />;
+  // SF-UX02 Q0: reference fields and the contact fallback come from two definer RPCs, never a sales_opportunities
+  // read. The fallback returns an opportunity contact value only where this quotation's own snapshot field is NULL,
+  // which is exactly when the ?? chains below reach it.
+  const [refsResult, fallbackResult] = await Promise.all([
+    supabase.rpc("get_opportunity_refs", { p_ids: [q.opportunity_id] }),
+    supabase.rpc("get_quotation_customer_fallback", { p_quotation_id: q.id }),
+  ]);
+  if (refsResult.error || fallbackResult.error) return <QuotationReadFailure />;
+  const ref = ((refsResult.data ?? []) as { opportunity_no: string; company_name: string | null; company_id: string | null }[])[0] ?? null;
+  const fallback = ((fallbackResult.data ?? []) as { contact_name: string | null; email: string | null; phone: string | null }[])[0] ?? null;
+  const opportunity = ref
+    ? { ...ref, contact_person: fallback?.contact_name ?? null, contact_email: fallback?.email ?? null, contact_phone: fallback?.phone ?? null }
+    : null;
   const { data: company, error: companyError } = opportunity?.company_id
     ? await supabase.from("companies").select("company_name, registration_no, email, phone, person_in_charge, pic_email, pic_phone, billing_address, address").eq("id", opportunity.company_id).maybeSingle()
     : { data: null, error: null };

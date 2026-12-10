@@ -5,8 +5,9 @@ const source = readFileSync(new URL("../app/admin/quotation-pdf/[id]/page.tsx", 
 const quotationRead = source.indexOf("const { data: quotation, error: quotationError }");
 const quotationErrorGuard = source.indexOf("if (quotationError) return <QuotationReadFailure />;");
 const quotationNotFound = source.indexOf("if (!quotation) notFound();");
-const opportunityRead = source.indexOf("const { data: opportunity, error: opportunityError }");
-const opportunityErrorGuard = source.indexOf("if (opportunityError) return <QuotationReadFailure />;");
+// SF-UX02 Q0: the opportunity reference and contact fallback come from two definer RPCs read together.
+const opportunityRead = source.indexOf("const [refsResult, fallbackResult] = await Promise.all([");
+const opportunityErrorGuard = source.indexOf("if (refsResult.error || fallbackResult.error) return <QuotationReadFailure />;");
 const companyRead = source.indexOf("const { data: company, error: companyError }");
 const companyErrorGuard = source.indexOf("if (companyError) return <QuotationReadFailure />;");
 const itemsRead = source.indexOf("const { data: itemRows, error: itemsError }");
@@ -34,6 +35,9 @@ assert.ok(itemFallback < totals && itemFallback < normalQuotation, "successful r
 assert.match(source, /function QuotationReadFailure\(\)[\s\S]*?role="alert"[\s\S]*?This quotation was not generated[\s\S]*?no totals or printable quotation are available/);
 assert.match(source, /opportunity\?\.company_id[\s\S]*?: \{ data: null, error: null \}/, "missing optional company relationship remains a valid null result");
 assert.match(source, /if \(!quotation\) notFound\(\)/, "a valid query with no quotation remains not-found");
+assert.doesNotMatch(source, /from\("sales_opportunities"\)/, "SF-UX02 Q0: the PDF never reads sales_opportunities rows directly");
+assert.match(source, /rpc\("get_opportunity_refs", \{ p_ids: \[q\.opportunity_id\] \}\)/, "SF-UX02 Q0: reference fields for this quotation's own opportunity only");
+assert.match(source, /rpc\("get_quotation_customer_fallback", \{ p_quotation_id: q\.id \}\)/, "SF-UX02 Q0: contact fallback for this quotation only");
 assert.match(source, /const items = \(itemRows \?\? \[\]\)/, "a valid empty item result retains existing behavior");
 
 console.log("Quotation read-error fail-closed contract: PASS");

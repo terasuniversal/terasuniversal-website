@@ -9,6 +9,7 @@ import { invoiceStatusLabel, paymentVisibilityLabel, pickNextQuotationTask, QUOT
 import { buildQuotationSearchFilter } from "../../../../../lib/sales/search";
 import { clampPage, normalizePage, pageCountFor, pageRange } from "../../../../../lib/sales/pagination";
 import { getQuotationInvoiceSummaries, type QuotationInvoiceSummary } from "../../../../../lib/sales/invoice-summary";
+import { fetchOpportunityRefs, type OpportunityRef } from "../../../../../lib/sales/opportunity-refs";
 
 export const metadata = { title: "Quotations — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
@@ -36,24 +37,14 @@ export default async function QuotationsPage({
   const supabase = await createSupabaseServerClient();
 
   const term = sp.q ? sanitizeSearchTerm(sp.q) : "";
-  let matchingOpportunityIds: string[] = [];
-  let opportunitySearchError: unknown = null;
-  if (term) {
-    const { data: matchingOpportunities, error } = await supabase
-      .from("sales_opportunities")
-      .select("id")
-      .or(`company_name.ilike.%${term}%,contact_person.ilike.%${term}%`);
-    opportunitySearchError = error;
-    matchingOpportunityIds = (matchingOpportunities ?? []).map((opportunity: { id: string }) => opportunity.id);
-  }
 
   let query = supabase
     .from("sales_quotations")
-    .select("*, sales_opportunities(opportunity_no, company_name)", { count: "exact" })
+    .select("*", { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id", { ascending: true });
 
-  if (term) query = query.or(buildQuotationSearchFilter(term, matchingOpportunityIds));
+  if (term) query = query.or(buildQuotationSearchFilter(term));
   if (sp.status) query = query.eq("status", sp.status);
 
   const requestedRange = pageRange(page, PAGE_SIZE);
@@ -69,8 +60,12 @@ export default async function QuotationsPage({
     quotationReadError = correctedResult.error;
     pageCount = pageCountFor(count ?? 0, PAGE_SIZE);
   }
-  const quotationRows = (rows ?? []) as (SalesQuotationRow & { sales_opportunities: { opportunity_no: string; company_name: string | null } | null })[];
+  const quotationRows = (rows ?? []) as SalesQuotationRow[];
   const quotationIds = quotationRows.map((row) => row.id);
+  // Company and opportunity number come from the reference RPC, not a sales_opportunities embed (SF-UX02 Q0).
+  const opportunityRefs = quotationReadError ? new Map<string, OpportunityRef>() : await fetchOpportunityRefs(supabase, quotationRows.map((row) => row.opportunity_id));
+  const opportunityRefError = opportunityRefs === null;
+  const refOf = (row: SalesQuotationRow) => opportunityRefs?.get(row.opportunity_id) ?? null;
   // Invoice/payment context comes from the summary RPC: Quotations users never read full finance rows (M-S5b).
   const [{ data: taskRows, error: taskReadError }, { data: invoiceSummaries, error: invoiceReadError }] = quotationIds.length > 0
     ? await Promise.all([
@@ -92,7 +87,7 @@ export default async function QuotationsPage({
   for (const k of ["q", "status"] as const) if (sp[k]) qsBase[k] = sp[k]!;
   const filtersApplied = Object.keys(qsBase).length > 0;
   const activeFilterCount = Object.keys(qsBase).length;
-  const hasReadError = Boolean(opportunitySearchError || quotationReadError || taskReadError || invoiceReadError);
+  const hasReadError = Boolean(opportunityRefError || quotationReadError || taskReadError || invoiceReadError);
 
   return (
     <>
@@ -130,7 +125,7 @@ export default async function QuotationsPage({
                     return (
                     <tr key={q.id}>
                       <td><Link href={`/admin/sales/quotations/${q.id}`} className="ta-sales-record-link"><code style={{ fontSize: 12 }}>{q.quotation_no}</code></Link><div className="ta-lead-sub">{revisionLabel(q.revision_no)}{q.superseded_at ? " · Superseded" : ""}</div></td>
-                      <td>{q.sales_opportunities?.company_name ?? "—"}<div className="ta-lead-sub">{q.sales_opportunities?.opportunity_no ? (canViewOpportunities ? <Link href={`/admin/sales/opportunities/${q.opportunity_id}`}>{q.sales_opportunities.opportunity_no}</Link> : q.sales_opportunities.opportunity_no) : "Opportunity context unavailable"}</div></td>
+                      <td>{refOf(q)?.company_name ?? "—"}<div className="ta-lead-sub">{refOf(q)?.opportunity_no ? (canViewOpportunities ? <Link href={`/admin/sales/opportunities/${q.opportunity_id}`}>{refOf(q)?.opportunity_no}</Link> : refOf(q)?.opportunity_no) : "Opportunity context unavailable"}</div></td>
                       <td><div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}><Badge status={q.status} />{q.superseded_at && <span className="ta-badge-pill ta-badge-muted">Superseded revision</span>}<span style={{ fontSize: 11, color: expiry === "expired" ? "var(--ta-danger)" : "var(--ta-muted)" }}>{QUOTATION_EXPIRY_LABELS[expiry]}</span></div></td>
                       <td>RM {Number(q.total).toLocaleString("en-MY", { minimumFractionDigits: 2 })}</td>
                       <td><div>Issued {formatMalaysiaDate(q.issue_date)}</div><div className="ta-lead-sub">Valid to {q.valid_until ? formatMalaysiaDate(q.valid_until) : "No expiry"}</div>{q.sent_at && <div className="ta-lead-sub">Sent {formatMalaysiaDate(q.sent_at)}</div>}</td>
@@ -159,8 +154,8 @@ export default async function QuotationsPage({
                     <div className="ta-q-card-status"><Badge status={q.status} />{q.superseded_at && <span className="ta-badge-pill ta-badge-muted">Superseded</span>}</div>
                   </div>
                   <div className="ta-q-card-customer">
-                    <strong>{q.sales_opportunities?.company_name ?? "—"}</strong>
-                    {q.sales_opportunities?.opportunity_no && <div className="ta-lead-sub">{canViewOpportunities ? <Link href={`/admin/sales/opportunities/${q.opportunity_id}`}>{q.sales_opportunities.opportunity_no}</Link> : q.sales_opportunities.opportunity_no}</div>}
+                    <strong>{refOf(q)?.company_name ?? "—"}</strong>
+                    {refOf(q)?.opportunity_no && <div className="ta-lead-sub">{canViewOpportunities ? <Link href={`/admin/sales/opportunities/${q.opportunity_id}`}>{refOf(q)?.opportunity_no}</Link> : refOf(q)?.opportunity_no}</div>}
                   </div>
                   <div className="ta-q-card-total">
                     <span className="ta-q-card-total-label">Total</span>
