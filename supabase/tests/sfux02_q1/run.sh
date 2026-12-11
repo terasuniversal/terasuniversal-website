@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SF-UX02 Q1 local PostgreSQL regression (OWNER GO-Q1-LOCAL v1.1; readiness v1.1 §5 and §11). Docker only, --network none.
 #   bash supabase/tests/sfux02_q1/run.sh [container] [evidence-dir]
-# 1. build_full.sh = Baseline V3 + every later migration (Production function set); SKIP_BUILD=1 reuses the container.
+# 1. build_full.sh = Baseline V3 + every later migration up to, not including, M-Q1a (STOP_BEFORE), so the fixture is
+#    the pre-Q1 state even though the Q1 files are in the repo; SKIP_BUILD=1 reuses the container.
 # 2. RED: seed + suite, Q1 absent. 3. GREEN: seed + M-Q1a..d + suite. 4. T-28 report key diff (before/after M-Q1d).
 # 5. Regression with and without Q1: sfux02_q0a suite, Phase C M-C0 suite, crm_rbac matrix (incl. M-05/M-10/M-11).
 # 6. T-29 rollback cycle, committed in the throwaway container, with a global fingerprint. 7. Fail-closed.
@@ -20,8 +21,12 @@ filt(){ sed 's/^psql:[^ ]* NOTICE:  //; s/^NOTICE:  //' | grep -E '^(CHECK|ERROR
 cnt(){ echo "$(grep -c 'CHECK PASS' "$1") pass, $(grep -c 'CHECK FAIL' "$1") fail, $(grep -c 'ERROR' "$1") error"; }
 allq1(){ cat $QA $QB $QC $QD; }
 : > "$OUT/run.log"; log "evidence: $OUT"
-[ "${SKIP_BUILD:-0}" = 1 ] || { bash supabase/tests/sfux02_c0/build_full.sh $C > "$OUT/build.log" 2>&1; grep -E '^(FAIL|skip)' "$OUT/build.log" | tee -a "$OUT/run.log"; }
+[ "${SKIP_BUILD:-0}" = 1 ] || { STOP_BEFORE=20261212090000 bash supabase/tests/sfux02_c0/build_full.sh $C > "$OUT/build.log" 2>&1; grep -E '^(FAIL|skip)' "$OUT/build.log" | tee -a "$OUT/run.log"; }
 log "fixture: $(q -c "select count(*)||' migrations, max '||max(version) from supabase_migrations.schema_migrations")"
+# Fail closed: every stage below assumes the pre-Q1 state.
+[ "$(q -c "select count(*) from supabase_migrations.schema_migrations where version >= '20261212090000'")" = 0 ] \
+  && [ "$(q -c "select count(*) from information_schema.columns where table_schema='public' and table_name='sales_internal_lead_sources' and column_name='intake_channel'")" = 0 ] \
+  || { log "FAIL fixture is not the pre-Q1 state (a Q1 migration or the intake_channel column is present); use a fresh container"; exit 1; }
 # Global fingerprint: every public policy, every public/app function (definition, owner, ACL), public table/view grants.
 FP="select md5((select coalesce(string_agg(tablename||'|'||policyname||'|'||cmd||'|'||permissive||'|'||roles::text||'|'||coalesce(qual,'')||'|'||coalesce(with_check,''), E'\n' order by tablename, policyname),'') from pg_policies where schemaname='public')
  ||(select string_agg(p.oid::regprocedure::text||'|'||md5(pg_get_functiondef(p.oid))||'|'||pg_get_userbyid(p.proowner)||'|'||coalesce(p.proacl::text,''), E'\n' order by p.oid::regprocedure::text) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app') and p.prokind='f')
