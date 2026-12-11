@@ -5,13 +5,12 @@ import { PageHead, Card, Badge, EmptyState, Pagination } from "../../../../compo
 import { sanitizeSearchTerm } from "../../../../lib/sales/crm";
 import { INVOICE_STATUS_ORDER, INVOICE_STATUS_LABELS, effectiveInvoiceStatus, type InvoiceRow } from "../../../../lib/sales/invoices";
 import { buildInvoiceSearchFilter } from "../../../../lib/sales/search";
+import { fetchOpportunityRefs } from "../../../../lib/sales/opportunity-refs";
 
 export const metadata = { title: "Invoices — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
-
-type InvoiceListRow = InvoiceRow & { sales_opportunities: { opportunity_no: string; company_name: string | null } | null };
 
 export default async function InvoicesPage({
   searchParams,
@@ -26,7 +25,7 @@ export default async function InvoicesPage({
 
   let query = supabase
     .from("invoices")
-    .select("*, sales_opportunities(opportunity_no, company_name)", { count: "exact" })
+    .select("*", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
@@ -34,7 +33,11 @@ export default async function InvoicesPage({
   if (term) query = query.or(buildInvoiceSearchFilter(term));
   if (sp.status) query = query.eq("status", sp.status);
 
-  const { data: rows, count } = await query;
+  const { data: rowsRaw, count, error: rowsError } = await query;
+  const rows = (rowsRaw ?? []) as InvoiceRow[];
+  // Company fallback comes from the opportunity reference RPC, not a sales_opportunities embed (SF-UX02 Q0).
+  const opportunityRefs = rowsError ? null : await fetchOpportunityRefs(supabase, rows.map((inv) => inv.opportunity_id));
+  const loadFailed = Boolean(rowsError) || opportunityRefs === null;
   const pageCount = Math.ceil((count ?? 0) / PAGE_SIZE);
   const qsBase: Record<string, string> = {};
   for (const k of ["q", "status"] as const) if (sp[k]) qsBase[k] = sp[k]!;
@@ -57,17 +60,19 @@ export default async function InvoicesPage({
       </form>
 
       <Card>
-        {rows && rows.length > 0 ? (
+        {loadFailed ? (
+          <div className="ta-alert ta-alert-error" role="alert">Invoices could not be loaded. Please try again.</div>
+        ) : rows.length > 0 ? (
           <div className="ta-table-wrap">
             <table className="ta-table">
               <thead>
                 <tr><th>Invoice No</th><th>Company</th><th>Status</th><th>Grand Total</th><th>Paid</th><th>Balance</th><th>Due Date</th><th></th></tr>
               </thead>
               <tbody>
-                {(rows as InvoiceListRow[]).map((inv) => (
+                {rows.map((inv) => (
                   <tr key={inv.id}>
                     <td><code style={{ fontSize: 12 }}>{inv.invoice_no}</code></td>
-                    <td>{inv.billing_company ?? inv.sales_opportunities?.company_name ?? inv.billing_name}</td>
+                    <td>{inv.billing_company ?? opportunityRefs?.get(inv.opportunity_id ?? "")?.company_name ?? inv.billing_name}</td>
                     <td><Badge status={effectiveInvoiceStatus(inv)} /></td>
                     <td>RM {Number(inv.grand_total).toLocaleString("en-MY", { minimumFractionDigits: 2 })}</td>
                     <td>RM {Number(inv.amount_paid).toLocaleString("en-MY", { minimumFractionDigits: 2 })}</td>

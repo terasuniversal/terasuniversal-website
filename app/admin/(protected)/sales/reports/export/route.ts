@@ -4,8 +4,7 @@ import { recordCrmAudit } from "../../../../../../lib/audit/crm";
 import { AUDIT_UNAVAILABLE_EXPORT } from "../../../../../../lib/audit/training-audit-core";
 import { getCurrentProfile, hasModuleAccess } from "../../../../../../lib/auth/session";
 import { isEditor } from "../../../../../../lib/auth/rbac";
-import { resolveReportDateRange, buildMonthlyTrend, REPORT_RANGE_KEYS, type ReportRangeKey } from "../../../../../../lib/sales/reports";
-import { qualifiedNowLeadIds } from "../../../../../../lib/sales/active-state";
+import { resolveReportDateRange, REPORT_RANGE_KEYS, type ReportRangeKey } from "../../../../../../lib/sales/reports";
 import { malaysiaTodayIso } from "../../../../../../lib/date-time";
 
 /**
@@ -18,6 +17,17 @@ import { malaysiaTodayIso } from "../../../../../../lib/date-time";
  * The current qualification estimate excludes archived lead/opportunity
  * state, also matching the page.
  */
+interface MonthlyTrendRow {
+  month: string;
+  leads: number;
+  qualified: number;
+  opportunities: number;
+  quotations_sent: number;
+  won: number;
+  lost: number;
+  accepted_value: number | string;
+}
+
 export async function GET(request: NextRequest) {
   const profile = await getCurrentProfile();
   if (!profile || !profile.is_active || !isEditor(profile.role)) return new NextResponse("Forbidden", { status: 403 });
@@ -27,69 +37,22 @@ export async function GET(request: NextRequest) {
   const rangeKey: ReportRangeKey = (REPORT_RANGE_KEYS as readonly string[]).includes(p.get("range") ?? "") ? (p.get("range") as ReportRangeKey) : "this_month";
   const range = resolveReportDateRange(rangeKey, { from: p.get("from") ?? undefined, to: p.get("to") ?? undefined });
 
-  // Same source table + timestamp per metric as the report page itself
-  // (Task 19) — never a different, inconsistent shortcut for the export.
-  // Test/demo chains (is_test=true) are excluded.
+  // SF-UX02 Q0: the same get_sales_report_metrics RPC as the report page, so the two cannot diverge and the export
+  // needs no row access to leads, opportunities or quotations. Test/demo chains (is_test=true) are excluded there.
   const supabase = await createSupabaseServerClient();
-  const leadsQuery = supabase.from("sales_lead_metadata").select("id, created_at, status").eq("is_test", false).gte("created_at", range.startUtc).lt("created_at", range.endUtc);
-  const opportunitiesQuery = supabase.from("sales_opportunities").select("id, created_at, stage, lead_metadata_id").eq("is_test", false).gte("created_at", range.startUtc).lt("created_at", range.endUtc);
-  const quotationsSentQuery = supabase
-    .from("sales_quotations")
-    .select("opportunity_id, sent_at")
-    .eq("is_test", false)
-    .not("sent_at", "is", null)
-    .gte("sent_at", range.startUtc)
-    .lt("sent_at", range.endUtc);
-  const wonQuery = supabase.from("sales_opportunities").select("id, won_at").eq("is_test", false).eq("stage", "won").not("won_at", "is", null).gte("won_at", range.startUtc).lt("won_at", range.endUtc);
-  const lostQuery = supabase.from("sales_opportunities").select("id, lost_at").eq("is_test", false).eq("stage", "lost").not("lost_at", "is", null).gte("lost_at", range.startUtc).lt("lost_at", range.endUtc);
-  const acceptedQuery = supabase
-    .from("sales_quotations")
-    .select("opportunity_id, total, accepted_at")
-    .eq("is_test", false)
-    .eq("status", "accepted")
-    .not("accepted_at", "is", null)
-    .gte("accepted_at", range.startUtc)
-    .lt("accepted_at", range.endUtc);
-
-  const [
-    { data: leadsRaw, error: e1 },
-    { data: oppsRaw, error: e2 },
-    { data: quotationsSentRaw, error: e3 },
-    { data: wonRaw, error: e4 },
-    { data: lostRaw, error: e5 },
-    { data: acceptedRaw, error: e6 },
-  ] = await Promise.all([leadsQuery, opportunitiesQuery, quotationsSentQuery, wonQuery, lostQuery, acceptedQuery]);
-  const error = e1 || e2 || e3 || e4 || e5 || e6;
-  if (error) return new NextResponse("Sales report export unavailable", { status: 500 });
-
-  const leads = leadsRaw ?? [];
-  const opps = oppsRaw ?? [];
-  const quotationsSent = quotationsSentRaw ?? [];
-  const won = wonRaw ?? [];
-  const lost = lostRaw ?? [];
-  const accepted = acceptedRaw ?? [];
-
-  // Same current-state qualification calculation as the report page;
-  // archived leads and archived-only opportunity chains are excluded.
-  const leadIds = leads.map((l: any) => l.id);
-  const { data: leadsWithOppRaw, error: leadsWithOppError } = leadIds.length
-    ? await supabase.from("sales_opportunities").select("id, stage, lead_metadata_id").eq("is_test", false).in("lead_metadata_id", leadIds)
-    : { data: [] as any[], error: null };
-  if (leadsWithOppError) return new NextResponse("Sales report export unavailable", { status: 500 });
-
-  const qualifiedLeadIds = qualifiedNowLeadIds(leads, leadsWithOppRaw ?? []);
-
-  // Use the same source rows and date buckets as the page's Monthly Trend.
-  const rows = buildMonthlyTrend({
-    range,
-    leads,
-    qualifiedLeadIds,
-    opps,
-    quotationsSent,
-    won,
-    lost,
-    accepted,
-  });
+  const { data: metricsRaw, error: metricsError } = await supabase.rpc("get_sales_report_metrics", { p_start: range.startUtc, p_end: range.endUtc });
+  if (metricsError || !metricsRaw) return new NextResponse("Sales report export unavailable", { status: 500 });
+  const trend = ((metricsRaw as { monthly_trend?: MonthlyTrendRow[] | null }).monthly_trend ?? []) as MonthlyTrendRow[];
+  const rows = trend.map((m) => ({
+    month: m.month,
+    leads: m.leads,
+    qualified: m.qualified,
+    opportunities: m.opportunities,
+    quotationsSent: m.quotations_sent,
+    won: m.won,
+    lost: m.lost,
+    acceptedQuotationValue: Number(m.accepted_value),
+  }));
 
   // SF-17: the session log_event call could never succeed (authenticated has no EXECUTE), so this fail-closed export
   // always returned 500. Audited through the server-only entry point before the CSV is sent; no audit, no export.

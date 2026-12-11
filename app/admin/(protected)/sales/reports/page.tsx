@@ -14,23 +14,22 @@ import {
 } from "../../../../../lib/sales/crm";
 import {
   resolveReportDateRange,
-  buildMonthlyTrend,
-  isTaskInArchivedReportChain,
-  buildAcceptedQuotationOwnerSummary,
   conversionRate,
-  resolveReportArchiveState,
+  monthKeyLabel,
   REPORT_RANGE_KEYS,
   REPORT_RANGE_LABELS,
   type ReportRangeKey,
 } from "../../../../../lib/sales/reports";
-import { qualifiedNowLeadIds } from "../../../../../lib/sales/active-state";
 
 export const metadata = { title: "Sales Reports — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
 
 /**
  * Sales CRM Phase 4C — real Sales Reports & Analytics, replacing the
- * SalesPlaceholder demo stub. Every number below is computed from live
+ * SalesPlaceholder demo stub. SF-UX02 Q0: every number below now comes from
+ * the get_sales_report_metrics RPC (M-Q0a), which runs the same aggregation
+ * in the database so this page needs no direct row reads; the map below still
+ * describes that aggregation. Originally every number was computed from live
  * sales_lead_metadata / sales_opportunities / sales_quotations /
  * sales_tasks rows fetched in a small, fixed set of batched queries (no
  * N+1, no per-row queries) and aggregated in memory — data volumes on this
@@ -119,6 +118,17 @@ function Bar({ label, value, max, suffix }: { label: string; value: number; max:
   );
 }
 
+interface SalesReportMetrics {
+  funnel: { lead_count: number; qualified_count: number; opportunity_count: number; quotation_sent_opp_count: number; won_count: number; lost_count: number };
+  lead_sources: { source: SalesLeadSourceKind; total: number; qualified: number; opportunities: number; won: number }[];
+  stage_counts: Record<string, number>;
+  quotations: { sent_count: number; accepted_among_sent: number; rejected_among_sent: number; accepted_count: number; accepted_value: number | string; created_status_counts: Record<string, number> };
+  lost_reason_counts: Record<string, number>;
+  top_programmes: { programme: string; count: number; value: number | string; participants: number }[];
+  monthly_trend: { month: string; leads: number; qualified: number; opportunities: number; quotations_sent: number; won: number; lost: number; accepted_value: number | string }[];
+  owner_rows: { owner_key: string; name: string; leads: number; opportunities: number; follow_ups: number; tasks_due: number; won: number; accepted_value: number | string }[];
+}
+
 function money(n: number) {
   return `RM ${n.toLocaleString("en-MY", { minimumFractionDigits: 2 })}`;
 }
@@ -140,180 +150,23 @@ export default async function SalesReportsPage({
 
   const supabase = await createSupabaseServerClient();
 
-  // ---- One fixed batch of independent queries — no await inside the array literal (CLAUDE.md §5/§13). ----
-  // Test/demo chains (is_test=true) are excluded from every report metric.
-  const leadsQuery = supabase.from("sales_lead_metadata").select("*").eq("is_test", false).gte("created_at", range.startUtc).lt("created_at", range.endUtc);
-  const opportunitiesQuery = supabase.from("sales_opportunities").select("*").eq("is_test", false).gte("created_at", range.startUtc).lt("created_at", range.endUtc);
-  const quotationsCreatedQuery = supabase.from("sales_quotations").select("*").eq("is_test", false).gte("created_at", range.startUtc).lt("created_at", range.endUtc);
-  const quotationsSentQuery = supabase
-    .from("sales_quotations")
-    .select("*")
-    .eq("is_test", false)
-    .not("sent_at", "is", null)
-    .gte("sent_at", range.startUtc)
-    .lt("sent_at", range.endUtc);
-  const acceptedQuotationsQuery = supabase
-    .from("sales_quotations")
-    .select("*")
-    .eq("is_test", false)
-    .eq("status", "accepted")
-    .not("accepted_at", "is", null)
-    .gte("accepted_at", range.startUtc)
-    .lt("accepted_at", range.endUtc);
-  const wonOpportunitiesQuery = supabase
-    .from("sales_opportunities")
-    .select("*")
-    .eq("is_test", false)
-    .eq("stage", "won")
-    .not("won_at", "is", null)
-    .gte("won_at", range.startUtc)
-    .lt("won_at", range.endUtc);
-  const lostOpportunitiesQuery = supabase
-    .from("sales_opportunities")
-    .select("*")
-    .eq("is_test", false)
-    .eq("stage", "lost")
-    .not("lost_at", "is", null)
-    .gte("lost_at", range.startUtc)
-    .lt("lost_at", range.endUtc);
-  const tasksDueQuery = supabase
-    .from("sales_tasks")
-    .select("*")
-    .is("deleted_at", null)
-    .not("due_at", "is", null)
-    .gte("due_at", range.startUtc)
-    .lt("due_at", range.endUtc)
-    .not("status", "in", "(completed,cancelled)");
-  const staffQuery = supabase.from("profiles").select("id, full_name").eq("is_active", true).order("full_name");
-
-  const [
-    { data: leadsRaw, error: leadsError },
-    { data: oppsRaw, error: oppsError },
-    { data: quotationsCreatedRaw, error: quotationsCreatedError },
-    { data: quotationsSentRaw, error: quotationsSentError },
-    { data: acceptedRaw, error: acceptedError },
-    { data: wonRaw, error: wonError },
-    { data: lostRaw, error: lostError },
-    { data: tasksDueRaw, error: tasksDueError },
-    { data: staffRaw, error: staffError },
-  ] = await Promise.all([
-    leadsQuery,
-    opportunitiesQuery,
-    quotationsCreatedQuery,
-    quotationsSentQuery,
-    acceptedQuotationsQuery,
-    wonOpportunitiesQuery,
-    lostOpportunitiesQuery,
-    tasksDueQuery,
-    staffQuery,
-  ]);
-  if (leadsError || oppsError || quotationsCreatedError || quotationsSentError || acceptedError || wonError || lostError || tasksDueError || staffError) return <ReportUnavailable />;
-
-  const leads = leadsRaw ?? [];
-  const opps = oppsRaw ?? [];
-  const quotationsCreated = quotationsCreatedRaw ?? [];
-  const quotationsSent = quotationsSentRaw ?? [];
-  const accepted = acceptedRaw ?? [];
-  // Accepted quotations can belong to opportunities created before this
-  // range, so resolve their current owners independently of `opps`.
-  const acceptedOpportunityIds = Array.from(new Set(accepted.map((q: any) => q.opportunity_id).filter(Boolean)));
-  const { data: acceptedOpportunityOwnersRaw, error: acceptedOpportunityOwnersError } = acceptedOpportunityIds.length
-    ? await supabase
-        .from("sales_opportunities")
-        .select("id, assigned_to, owner:profiles!sales_opportunities_assigned_to_fkey(full_name)")
-        .in("id", acceptedOpportunityIds)
-    : { data: [] as any[], error: null };
-  if (acceptedOpportunityOwnersError) return <ReportUnavailable />;
-  const acceptedQuotationOwnerSummary = buildAcceptedQuotationOwnerSummary(accepted, acceptedOpportunityOwnersRaw ?? []);
-  const won = wonRaw ?? [];
-  const lost = lostRaw ?? [];
-  const tasksDue = tasksDueRaw ?? [];
-  const staff = (staffRaw ?? []) as { id: string; full_name: string }[];
-
-  // ---- Qualified-now is a current-state estimate, not a historical
-  // event. The shared helper preserves the status-or-opportunity model while
-  // excluding archived leads and archived-only opportunity chains. ----
-  const leadIds = leads.map((l: any) => l.id);
-  const { data: leadsWithOppRaw, error: leadsWithOppError } = leadIds.length
-    ? await supabase.from("sales_opportunities").select("id, stage, lead_metadata_id").eq("is_test", false).in("lead_metadata_id", leadIds)
-    : { data: [] as any[], error: null };
-  if (leadsWithOppError) return <ReportUnavailable />;
-  const qualifiedLeadIds = qualifiedNowLeadIds(leads, leadsWithOppRaw ?? []);
-
-  // ---- Archive exclusion — ACTIVE-pipeline surfaces only. Official rule:
-  // archived != test/demo. A real archived chain never loses its legitimate
-  // historical Won/lost/value standing, so the historical metrics below
-  // (funnel, conversions, lead source, quotation performance, won/lost, sales
-  // value, top programmes, monthly trend, CSV) deliberately keep archived
-  // REAL records. Only the Owner Summary's active-workload columns (leads /
-  // opportunities / follow-ups / tasks due) hide archived chains, matching
-  // the Dashboard, Follow-ups queue and Stage Distribution, which already
-  // treat 'archived' as an administratively hidden/dead record. Date-
-  // unfiltered lookups are required because tasks are due-dated inside the
-  // range while their lead/opportunity may predate it. ----
-  const workloadOppIds = new Set<string>([...opps.map((o: any) => o.id), ...tasksDue.map((t: any) => t.opportunity_id).filter(Boolean)]);
-  const taskQuotationIds = tasksDue.filter((t: any) => t.quotation_id && !t.opportunity_id).map((t: any) => t.quotation_id);
-  const { data: taskQuotationRowsRaw, error: taskQuotationRowsError } = taskQuotationIds.length
-    ? await supabase.from("sales_quotations").select("id, opportunity_id").eq("is_test", false).in("id", taskQuotationIds)
-    : { data: [] as any[], error: null };
-  if (taskQuotationRowsError) return <ReportUnavailable />;
-  const taskQuotationToOpp = new Map<string, string>((taskQuotationRowsRaw ?? []).map((q: any) => [q.id, q.opportunity_id]));
-  for (const oppId of taskQuotationToOpp.values()) if (oppId) workloadOppIds.add(oppId);
-
-  const outOfRangeOppIds = [...workloadOppIds].filter((id) => !opps.some((o: any) => o.id === id));
-  const { data: outOfRangeOppRowsRaw, error: outOfRangeOppRowsError } = outOfRangeOppIds.length
-    ? await supabase.from("sales_opportunities").select("id, stage, lead_metadata_id").eq("is_test", false).in("id", outOfRangeOppIds)
-    : { data: [] as any[], error: null };
-  if (outOfRangeOppRowsError) return <ReportUnavailable />;
-
-  const workloadLeadIds = new Set<string>([
-    ...leads.map((l: any) => l.id),
-    ...tasksDue.map((t: any) => t.lead_metadata_id).filter(Boolean),
-    ...(outOfRangeOppRowsRaw ?? []).map((o: any) => o.lead_metadata_id).filter(Boolean),
-  ]);
-  const outOfRangeLeadIds = [...workloadLeadIds].filter((id) => !leads.some((l: any) => l.id === id));
-  const { data: outOfRangeLeadRowsRaw, error: outOfRangeLeadRowsError } = outOfRangeLeadIds.length
-    ? await supabase.from("sales_lead_metadata").select("id, status").eq("is_test", false).in("id", outOfRangeLeadIds)
-    : { data: [] as any[], error: null };
-  if (outOfRangeLeadRowsError) return <ReportUnavailable />;
-
-  const { excludedLeadIds, excludedOppIds } = resolveReportArchiveState(
-    leads as any[],
-    opps as any[],
-    [...(leads as any[]), ...(outOfRangeLeadRowsRaw ?? [])],
-    [...(opps as any[]), ...(leadsWithOppRaw ?? []), ...(outOfRangeOppRowsRaw ?? [])]
-  );
-  const taskInArchivedChain = (t: any) => isTaskInArchivedReportChain(t, { excludedLeadIds, excludedOppIds }, taskQuotationToOpp);
-  const activeWorkloadLeads = leads.filter((l: any) => !excludedLeadIds.has(l.id));
-  const activeWorkloadOpps = opps.filter((o: any) => !excludedOppIds.has(o.id));
-  const activeWorkloadTasks = tasksDue.filter((t: any) => !taskInArchivedChain(t));
-
-  // ---- Top Programmes: participant counts, only where a real handoff exists (Phase 3 traceability). ----
-  const wonOppIds = won.map((o: any) => o.id);
-  const { data: schedulesForWon, error: schedulesForWonError } = wonOppIds.length
-    ? await supabase.from("course_schedules").select("id, source_opportunity_id").in("source_opportunity_id", wonOppIds)
-    : { data: [] as any[], error: null };
-  if (schedulesForWonError) return <ReportUnavailable />;
-  const scheduleIds = (schedulesForWon ?? []).map((s: any) => s.id);
-  const { data: enrolledRows, error: enrolledRowsError } = scheduleIds.length
-    ? await supabase.from("schedule_participants").select("schedule_id").in("schedule_id", scheduleIds).is("deleted_at", null).neq("registration_status", "cancelled")
-    : { data: [] as any[], error: null };
-  if (enrolledRowsError) return <ReportUnavailable />;
-  const scheduleToOpp = new Map<string, string>((schedulesForWon ?? []).map((s: any) => [s.id, s.source_opportunity_id]));
-  const participantsByOpp = new Map<string, number>();
-  for (const row of enrolledRows ?? []) {
-    const oppId = scheduleToOpp.get((row as any).schedule_id);
-    if (oppId) participantsByOpp.set(oppId, (participantsByOpp.get(oppId) ?? 0) + 1);
-  }
+  // SF-UX02 Q0: every metric comes from get_sales_report_metrics (M-Q0a), the same source as the CSV export, so a
+  // Sales Reports user needs no row access to leads, opportunities or quotations. The RPC mirrors the former in-page
+  // aggregation exactly (parity-checked on the local fixture) and returns counts, sums, month keys, programme text and
+  // staff display names only. Ratios and labels stay here.
+  const { data: metricsRaw, error: metricsError } = await supabase.rpc("get_sales_report_metrics", { p_start: range.startUtc, p_end: range.endUtc });
+  if (metricsError || !metricsRaw) return <ReportUnavailable />;
+  const metrics = metricsRaw as unknown as SalesReportMetrics;
 
   // ==================================================================
   // Task 2/3 — Period activity and directional ratios
   // ==================================================================
-  const leadCount = leads.length;
-  const qualifiedCount = qualifiedLeadIds.size;
-  const opportunityCount = opps.length;
-  const quotationSentOppCount = new Set(quotationsSent.map((q: any) => q.opportunity_id)).size;
-  const wonCount = won.length;
+  const leadCount = metrics.funnel.lead_count;
+  const qualifiedCount = metrics.funnel.qualified_count;
+  const opportunityCount = metrics.funnel.opportunity_count;
+  const quotationSentOppCount = metrics.funnel.quotation_sent_opp_count;
+  const wonCount = metrics.funnel.won_count;
+  const lostCount = metrics.funnel.lost_count;
 
   const funnel = [
     { label: "Leads Created", value: leadCount },
@@ -334,13 +187,10 @@ export default async function SalesReportsPage({
   // ==================================================================
   // Task 4 — Lead source
   // ==================================================================
+  const sourceRowsBySource = new Map(metrics.lead_sources.map((r) => [r.source, r]));
   const leadSourceRows = LEAD_SOURCES.map((source) => {
-    const sourceLeads = leads.filter((l: any) => l.lead_source === source);
-    const sourceLeadIds = new Set(sourceLeads.map((l: any) => l.id));
-    const sourceQualified = sourceLeads.filter((lead: any) => qualifiedLeadIds.has(lead.id)).length;
-    const sourceOpps = opps.filter((o: any) => sourceLeadIds.has(o.lead_metadata_id)).length;
-    const sourceWon = won.filter((o: any) => sourceLeadIds.has(o.lead_metadata_id)).length;
-    return { source, label: SOURCE_LABELS[source], total: sourceLeads.length, qualified: sourceQualified, opportunities: sourceOpps, won: sourceWon };
+    const r = sourceRowsBySource.get(source);
+    return { source, label: SOURCE_LABELS[source], total: r?.total ?? 0, qualified: r?.qualified ?? 0, opportunities: r?.opportunities ?? 0, won: r?.won ?? 0 };
   });
 
   // ==================================================================
@@ -349,84 +199,70 @@ export default async function SalesReportsPage({
   const stageRows = REPORTABLE_STAGES.map((stage) => ({
     stage,
     label: OPPORTUNITY_STAGE_LABELS[stage],
-    count: opps.filter((o: any) => o.stage === stage).length,
+    count: metrics.stage_counts[stage] ?? 0,
   }));
   const stageMax = Math.max(1, ...stageRows.map((r) => r.count));
 
   // ==================================================================
   // Task 6 — Quotation performance
   // ==================================================================
-  const sentCount = quotationsSent.length;
-  const acceptedAmongSent = quotationsSent.filter((q: any) => q.status === "accepted").length;
-  const rejectedAmongSent = quotationsSent.filter((q: any) => q.status === "rejected").length;
-  const avgAcceptedValue = accepted.length > 0 ? accepted.reduce((sum: number, q: any) => sum + Number(q.total), 0) / accepted.length : null;
+  const qp = metrics.quotations;
+  const sentCount = qp.sent_count;
+  const acceptedAmongSent = qp.accepted_among_sent;
+  const rejectedAmongSent = qp.rejected_among_sent;
+  // sales_quotations.status is NOT NULL, so the per-status counts add up to every quotation created in the range.
+  const quotationsCreatedCount = Object.values(qp.created_status_counts).reduce((sum, n) => sum + n, 0);
+  const acceptedValue = Number(qp.accepted_value);
+  const avgAcceptedValue = qp.accepted_count > 0 ? acceptedValue / qp.accepted_count : null;
   const quotationStatusRows = ["draft", "sent", "accepted", "rejected", "expired", "superseded", "cancelled"].map((status) => ({
     status,
-    count: quotationsCreated.filter((q: any) => q.status === status).length,
+    count: qp.created_status_counts[status] ?? 0,
   }));
 
   // ==================================================================
   // Task 7 — Won / Lost
   // ==================================================================
-  const winRate = conversionRate(wonCount, wonCount + lost.length);
+  const winRate = conversionRate(wonCount, wonCount + lostCount);
   const lostReasonRows: { reason: SalesCrmLostReason; label: string; count: number }[] = LOST_REASONS.map((reason) => ({
     reason,
     label: LOST_REASON_LABELS[reason],
-    count: lost.filter((o: any) => o.lost_reason === reason).length,
+    count: metrics.lost_reason_counts[reason] ?? 0,
   })).filter((r) => r.count > 0);
-
-  // ==================================================================
-  // Task 8 — Sales value
-  // ==================================================================
-  const acceptedValue = accepted.reduce((sum: number, q: any) => sum + Number(q.total), 0);
-
 
   // ==================================================================
   // Task 9 — Top programmes (won opportunities only, exact programme text)
   // ==================================================================
-  const acceptedByOpp = new Map<string, number>();
-  for (const q of accepted) acceptedByOpp.set((q as any).opportunity_id, ((acceptedByOpp.get((q as any).opportunity_id) ?? 0)) + Number((q as any).total));
-  const programmeMap = new Map<string, { count: number; value: number; participants: number }>();
-  for (const o of won as any[]) {
-    const key = o.programme?.trim() || "(No programme recorded)";
-    const entry = programmeMap.get(key) ?? { count: 0, value: 0, participants: 0 };
-    entry.count += 1;
-    entry.value += acceptedByOpp.get(o.id) ?? 0;
-    entry.participants += participantsByOpp.get(o.id) ?? 0;
-    programmeMap.set(key, entry);
-  }
-  const topProgrammes = Array.from(programmeMap.entries())
-    .map(([programme, v]) => ({ programme, ...v }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 10);
+  const topProgrammes = metrics.top_programmes.slice(0, 10).map((p) => ({ programme: p.programme, count: p.count, value: Number(p.value), participants: p.participants }));
 
   // ==================================================================
   // Task 10 — Monthly trend
   // ==================================================================
-  const monthlyTrend = buildMonthlyTrend({ range, leads, qualifiedLeadIds, opps, quotationsSent, won, lost, accepted });
+  const monthlyTrend = (metrics.monthly_trend ?? []).map((m) => ({
+    month: m.month,
+    label: monthKeyLabel(m.month),
+    leads: m.leads,
+    qualified: m.qualified,
+    opportunities: m.opportunities,
+    quotationsSent: m.quotations_sent,
+    won: m.won,
+    lost: m.lost,
+    acceptedQuotationValue: Number(m.accepted_value),
+  }));
 
   // ==================================================================
-  // Task 11 — Owner summary (operational visibility, not a scoring/ranking)
+  // Task 11 — Owner summary (operational visibility, not a scoring/ranking). Rows with no activity are already
+  // dropped by the RPC; staff rows come first in name order, then unassigned/unavailable/inactive owners.
   // ==================================================================
-  const acceptedByOwnerId = new Map<string, number>();
-  for (const row of acceptedQuotationOwnerSummary) {
-    if (row.ownerId) acceptedByOwnerId.set(row.ownerId, row.acceptedQuotationValue);
-  }
-  const activeOwnerIds = new Set(staff.map((s) => s.id));
-  const ownerRows = [
-    ...staff.map((s) => {
-      const ownerLeads = activeWorkloadLeads.filter((l: any) => l.assigned_to === s.id).length;
-      const ownerOpps = activeWorkloadOpps.filter((o: any) => o.assigned_to === s.id).length;
-      const ownerFollowUps = activeWorkloadLeads.filter((l: any) => l.assigned_to === s.id && l.follow_up_at && !["won", "lost", "archived"].includes(l.status)).length;
-      const ownerTasksDue = activeWorkloadTasks.filter((t: any) => t.assigned_to === s.id).length;
-      const ownerWonOpps = won.filter((o: any) => o.assigned_to === s.id);
-      return { ownerKey: s.id, name: s.full_name, leads: ownerLeads, opportunities: ownerOpps, followUps: ownerFollowUps, tasksDue: ownerTasksDue, won: ownerWonOpps.length, acceptedQuotationValue: acceptedByOwnerId.get(s.id) ?? 0 };
-    }),
-    ...acceptedQuotationOwnerSummary
-      .filter((row) => !row.ownerId || !activeOwnerIds.has(row.ownerId))
-      .map((row) => ({ ownerKey: row.key, name: row.name, leads: 0, opportunities: 0, followUps: 0, tasksDue: 0, won: 0, acceptedQuotationValue: row.acceptedQuotationValue })),
-  ].filter((r) => r.leads > 0 || r.opportunities > 0 || r.followUps > 0 || r.tasksDue > 0 || r.won > 0 || r.acceptedQuotationValue > 0);
-
+  const ownerRows = metrics.owner_rows.map((r) => ({
+    ownerKey: r.owner_key,
+    name: r.name,
+    leads: r.leads,
+    opportunities: r.opportunities,
+    followUps: r.follow_ups,
+    tasksDue: r.tasks_due,
+    won: r.won,
+    acceptedQuotationValue: Number(r.accepted_value),
+  }));
   const rangeQs = (extra: Record<string, string> = {}) => new URLSearchParams({ range: rangeKey, ...(rangeKey === "custom" ? { from: sp.from ?? "", to: sp.to ?? "" } : {}), ...extra }).toString();
 
   return (
@@ -513,7 +349,7 @@ export default async function SalesReportsPage({
               </div>
               <div style={{ display: "contents" }}>
                 <dt style={{ color: "var(--ta-muted)", fontSize: 13 }}>Lost</dt>
-                <dd style={{ margin: 0, fontWeight: 700, fontSize: 13 }}>{lost.length}</dd>
+                <dd style={{ margin: 0, fontWeight: 700, fontSize: 13 }}>{lostCount}</dd>
               </div>
               <div style={{ display: "contents" }}>
                 <dt style={{ color: "var(--ta-muted)", fontSize: 13 }}>Win Rate</dt>
@@ -579,7 +415,7 @@ export default async function SalesReportsPage({
       <Card title="Quotation Performance">
         <div className="ta-card-pad">
           <div className="ta-grid cols-4" style={{ marginBottom: 14 }}>
-            <StatCard label="Created" value={quotationsCreated.length} icon="📄" />
+            <StatCard label="Created" value={quotationsCreatedCount} icon="📄" />
             <StatCard label="Sent" value={sentCount} icon="📨" />
             <StatCard label="Acceptance Rate" value={conversionRate(acceptedAmongSent, sentCount)} icon="✅" />
             <StatCard label="Rejection Rate" value={conversionRate(rejectedAmongSent, sentCount)} icon="🚫" />

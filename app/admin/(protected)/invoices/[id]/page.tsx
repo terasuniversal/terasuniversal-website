@@ -112,7 +112,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   // failure label is unchanged and nothing renders partially. Receipts stay after payments (they need payment ids).
   const [
     { data: quotation, error: quotationError },
-    { data: opportunity, error: opportunityError },
+    { data: opportunityRefRows, error: opportunityError },
     { data: itemRows, error: itemsError },
     { data: claimRow, error: claimError },
     { data: paymentRows, error: paymentsError },
@@ -121,7 +121,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     { data: replacedByRow, error: replacedByError },
   ] = await Promise.all([
     supabase.from("sales_quotations").select("id, quotation_no").eq("id", inv.quotation_id).maybeSingle(),
-    supabase.from("sales_opportunities").select("id, opportunity_no, company_name").eq("id", inv.opportunity_id).maybeSingle(),
+    // SF-UX02 Q0: reference fields only, through the definer RPC (no sales_opportunities row access needed).
+    supabase.rpc("get_opportunity_refs", { p_ids: [inv.opportunity_id] }),
     supabase.from("invoice_items").select("*").eq("invoice_id", id).order("sort_order"),
     (supabase.from("hrdf_claims") as any).select("*").eq("invoice_id", id).maybeSingle(),
     supabase.from("invoice_payments").select("*").eq("invoice_id", id).order("created_at", { ascending: false }),
@@ -135,6 +136,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   ]);
   if (quotationError) readFailed("quotation", id, quotationError);
   if (opportunityError) readFailed("opportunity", id, opportunityError);
+  const opportunity = ((opportunityRefRows ?? []) as { id: string; opportunity_no: string; company_name: string | null }[])[0] ?? null;
   if (itemsError) readFailed("items", id, itemsError);
   const items = (itemRows ?? []) as InvoiceItemRow[];
   if (claimError) readFailed("hrdf_claim", id, claimError);

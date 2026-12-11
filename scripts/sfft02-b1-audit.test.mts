@@ -110,7 +110,18 @@ function chain(rows: unknown[]): unknown {
 }
 const LEAD = { lead_source: "website", contact_name: "Synthetic Lead", company: "Synthetic Sdn Bhd", email: "lead@example.invalid", phone: "0100000000",
   status: "new", assigned_to: null, follow_up_at: null, created_at: "2026-12-01T00:00:00Z" };
-const client = { from: (table: string) => { state.dbCalls++; return chain(table === "v_sales_lead_inbox" ? [LEAD, LEAD] : []); }, rpc: () => { throw new Error("no session rpc expected"); } };
+// SF-UX02 Q0: the Sales Reports CSV reads its metrics through the get_sales_report_metrics definer RPC. That is the only
+// session RPC allowed here; a session log_event (or any other RPC) still throws. It counts as a query for the
+// "rejected before any query" checks.
+const METRICS = { monthly_trend: [{ month: "2026-12", leads: 0, qualified: 0, opportunities: 0, quotations_sent: 0, won: 0, lost: 0, accepted_value: 0 }] };
+const client = {
+  from: (table: string) => { state.dbCalls++; return chain(table === "v_sales_lead_inbox" ? [LEAD, LEAD] : []); },
+  rpc: async (fn: string) => {
+    if (fn !== "get_sales_report_metrics") throw new Error(`no session rpc expected: ${fn}`);
+    state.dbCalls++;
+    return { data: METRICS, error: null };
+  },
+};
 
 mock.module(url("lib/auth/session.ts"), { namedExports: {
   getCurrentProfile: async () => state.profile,

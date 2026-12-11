@@ -136,18 +136,30 @@ assert.doesNotMatch(opportunitiesPage, /label="Open Pipeline Value"|label="Weigh
 assert.match(opportunitiesPage, /filterActiveOpenOpportunities/, "Opportunity active summary uses source-Lead archive filtering");
 assert.match(opportunitiesPage, /else if \(sp\.state !== "resolved"\) query = query\.neq\("stage", "archived"\)/, "default Opportunities list excludes archived stage records");
 assert.match(opportunitiesPage, /archivedLeadOpenOpportunityIds\.join\("[,]"\)|archivedLeadOpenOpportunityIds\.join\(","\)/, "default/open Opportunities list excludes open records under archived Leads");
-assert.match(reportsPage, /qualifiedNowLeadIds/, "Reports use the shared current-state qualification helper");
-assert.match(reportsExport, /qualifiedNowLeadIds/, "CSV uses the same current-state qualification helper");
-assert.match(reportsPage, /buildMonthlyTrend/, "Reports retain the shared monthly event aggregation");
-assert.match(reportsExport, /buildMonthlyTrend/, "CSV retains the shared monthly event aggregation");
-const reportWonQuery = sliceBetween(reportsPage, "const wonOpportunitiesQuery", "const lostOpportunitiesQuery", "Historical Won query");
-const reportAcceptedQuery = sliceBetween(reportsPage, "const acceptedQuotationsQuery", "const wonOpportunitiesQuery", "Historical accepted quotation query");
-assert.match(reportWonQuery, /\.eq\("stage", "won"\)[\s\S]*?\.gte\("won_at"/, "Reports preserve historical Won events by won_at");
-assert.doesNotMatch(reportWonQuery, /archived/i, "Reports do not exclude historical Won events by archive state");
-assert.match(reportAcceptedQuery, /\.eq\("status", "accepted"\)[\s\S]*?\.gte\("accepted_at"/, "Reports preserve historical accepted quotation value by accepted_at");
-assert.doesNotMatch(reportAcceptedQuery, /archived/i, "Reports do not exclude historical accepted quotation events by archive state");
-assert.match(reportsExport, /\.eq\("stage", "won"\)[\s\S]*?\.gte\("won_at"/, "CSV preserves historical Won events by won_at");
-assert.match(reportsExport, /\.eq\("status", "accepted"\)[\s\S]*?\.gte\("accepted_at"/, "CSV preserves historical accepted quotation value by accepted_at");
+// SF-UX02 Q0: the Sales Reports page and CSV now take every metric from one definer RPC (get_sales_report_metrics,
+// M-Q0a), parity-checked against the former page code on the local fixture (supabase/tests/sfux02_q0a/parity.mts).
+// The same archive/current-state rules are asserted on the RPC body instead of the page source.
+const reportsRpc = (await readFile(new URL("../supabase/migrations/20261211090000_sfux02_q0a_finance_read_rpcs.sql", import.meta.url), "utf8")).replace(/\r\n/g, "\n");
+const rpcCte = (name: string) => {
+  const start = reportsRpc.indexOf(`\n  ${name} as (\n`);
+  assert.notEqual(start, -1, `RPC CTE ${name} exists`);
+  const end = reportsRpc.indexOf("\n  ),", start);
+  assert.ok(end > start, `RPC CTE ${name} is closed`);
+  return reportsRpc.slice(start, end);
+};
+for (const [source, name] of [[reportsPage, "Reports"], [reportsExport, "CSV"]] as const) {
+  assert.match(source, /rpc\("get_sales_report_metrics", \{ p_start: range\.startUtc, p_end: range\.endUtc \}\)/, `${name} use the shared report metrics RPC`);
+  assert.doesNotMatch(source, /from\("sales_(lead_metadata|opportunities|quotations|tasks)"\)/, `${name} read no Sales rows directly`);
+}
+const rpcQualified = rpcCte("qual");
+assert.match(rpcQualified, /l\.status is distinct from 'archived'/, "Qualified-now excludes archived Leads");
+assert.match(rpcQualified, /lwo\.stage is distinct from 'archived'/, "Qualified-now excludes archived-only Opportunity chains");
+const rpcWon = rpcCte("w");
+const rpcAccepted = rpcCte("qa");
+assert.match(rpcWon, /s\.stage = 'won'[\s\S]*?s\.won_at >= p_start/, "Reports and CSV preserve historical Won events by won_at");
+assert.doesNotMatch(rpcWon, /archived/i, "Reports and CSV do not exclude historical Won events by archive state");
+assert.match(rpcAccepted, /q\.status = 'accepted'[\s\S]*?q\.accepted_at >= p_start/, "Reports and CSV preserve historical accepted quotation value by accepted_at");
+assert.doesNotMatch(rpcAccepted, /archived/i, "Reports and CSV do not exclude historical accepted quotation events by archive state");
 assert.match(dashboard, /filterActiveOpenOpportunities/, "Dashboard Open Opportunities excludes archived source Leads");
 assert.match(dashboard, /isCurrentActiveTask/, "Dashboard task counts exclude archived operational chains");
 assert.match(dashboard, /openOpportunitiesQuery = supabase\.from\("sales_opportunities"\)\.select\("id", \{ count: "exact", head: true \}\)/, "Dashboard retains an exact server-side Open Opportunities count");
