@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createSupabaseServerClient } from "../../../../../lib/supabase/server";
-import { requireRole, requireModuleAccess, hasModuleAccess } from "../../../../../lib/auth/session";
+import { requireRole, requireModuleAccess, hasModuleAccess, hasModuleCapability } from "../../../../../lib/auth/session";
 import { PageHead, Card, Badge, EmptyState, Pagination, ListToolbar, ReadErrorState } from "../../../../../components/admin/ui";
 import { FOLLOW_UP_STATE_LABELS, QUOTATION_STATUS_ORDER, QUOTATION_STATUS_LABELS, revisionLabel, sanitizeSearchTerm, type SalesQuotationRow, type SalesTaskRow } from "../../../../../lib/sales/crm";
 import { formatMalaysiaDate, formatMalaysiaDateTime } from "../../../../../lib/date-time";
@@ -28,8 +28,10 @@ export default async function QuotationsPage({
 }: {
   searchParams: Promise<{ page?: string; q?: string; status?: string }>;
 }) {
-  await requireRole("editor");
+  const profile = await requireRole("editor");
   await requireModuleAccess("sales_quotations");
+  // SF-UX02 Q1: the same check as the New Quotation page (sales_quotations edit, capability role); hidden otherwise.
+  const canCreate = await hasModuleCapability("sales_quotations", "edit", profile);
   // Opportunity numbers are only links for users who can open Opportunities (UAT F-U6).
   const canViewOpportunities = await hasModuleAccess("sales_opportunities");
   const sp = await searchParams;
@@ -91,7 +93,11 @@ export default async function QuotationsPage({
 
   return (
     <>
-      <PageHead title="Quotations" subtitle="All quotations across every opportunity. Create new ones from an Opportunity's detail page." />
+      <PageHead
+        title="Quotations"
+        subtitle="All quotations across every opportunity. Create one for an open opportunity or a new customer."
+        action={canCreate ? <Link href="/admin/sales/quotations/new" className="ta-btn ta-btn-primary">New Quotation</Link> : undefined}
+      />
 
       <ListToolbar style={{ alignItems: "flex-end" }}>
         <div className="ta-search">
@@ -178,7 +184,7 @@ export default async function QuotationsPage({
             </ul>
           </>
         ) : (
-          <EmptyState icon="📄" kind={filtersApplied ? "no-results" : "empty"} message={filtersApplied ? "No quotations match these filters." : "No quotations yet. Create one from an Opportunity's detail page."} />
+          <EmptyState icon="📄" kind={filtersApplied ? "no-results" : "empty"} message={filtersApplied ? "No quotations match these filters." : (canCreate ? "No quotations yet. Use New Quotation to create one." : "No quotations yet.")} />
         )}
       </Card>
 
