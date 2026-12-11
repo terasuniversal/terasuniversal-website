@@ -46,7 +46,7 @@ log "== GREEN (M-Q1a..d applied)"
 { echo "begin;"; cat $T/10_seed.sql; allq1; echo "set local q1.stage = 'post';"; cat $T/20_q1_suite.sql; echo "rollback;"; } | q 2>&1 | filt | tee "$OUT/green.txt" >> "$OUT/run.log"
 log "GREEN: $(cnt "$OUT/green.txt")"
 
-log "== T-28 report output keys before/after M-Q1d (QC-1, N639-1)"
+log "== T-28 report output keys before/after M-Q1d v2 (QC-1, N639-1, D-Q1-4 (b), N645-3)"
 { echo "begin;"; cat $T/10_seed.sql $QA $QB $QC $T/30_t28_before.sql $QD $T/31_t28_after.sql; echo "rollback;"; } | q 2>&1 | filt | tee "$OUT/t28.txt" >> "$OUT/run.log"
 log "T-28: $(cnt "$OUT/t28.txt")"
 
