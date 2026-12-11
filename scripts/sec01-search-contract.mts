@@ -77,11 +77,28 @@ const CONSUMERS = [
   `${P}/sales/opportunities/actions.ts`, `${P}/sales/opportunities/page.tsx`, `${P}/sales/quotations/page.tsx`,
   `${P}/sales/tasks/page.tsx`, "lib/sales/crm.ts",
 ];
+// Reviewed filter-line changes since the baseline (F551-1 / Website C7). SF-UX02 Q0 (C524-1) removed the opportunity
+// contact-name .or() from the quotations page and dropped the opportunity id list from buildQuotationSearchFilter; the
+// remaining filter is built from a fixed column list over the sanitised term.
+const REVIEWED_FILTER_LINES: Record<string, string[][]> = {
+  [`${P}/sales/quotations/page.tsx`]: [["if (term) query = query.or(buildQuotationSearchFilter(term));"]],
+};
 const base = process.env.SEC01_CONTRACT_BASE ?? "b5f6bf46252c835927a9713ec7524ccf8f2c0839";
 for (const file of CONSUMERS) {
   let baseline = "";
   try { baseline = execFileSync("git", ["show", `${base}:${file}`], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 }); } catch { baseline = "<missing>"; }
-  check(`unchanged sanitizeSearchTerm consumer: ${file}`, baseline === read(file));
+  // F551-1: freeze the sanitizeSearchTerm call sites (backlog SEC-01-BL1), not whole files, so unrelated edits elsewhere in a consumer do not turn the contract red.
+  const lines = (text: string, re: RegExp) => text.split("\n").filter((line) => re.test(line)).map((line) => line.trim());
+  const SANITIZE = /sanitizeSearchTerm/;
+  const FILTER = /\.or\(|\.ilike\(/;
+  const current = read(file);
+  const before = lines(baseline, SANITIZE);
+  check(`unchanged sanitizeSearchTerm call sites: ${file}`, baseline !== "<missing>" && before.length > 0 && JSON.stringify(before) === JSON.stringify(lines(current, SANITIZE)));
+  // F551-1 (Website C7): a new raw .or()/.ilike() interpolation in a consumer must still turn the contract red, so the
+  // filter lines are frozen too. The only reviewed exception is listed in REVIEWED_FILTER_LINES with its exact lines.
+  const now = JSON.stringify(lines(current, FILTER));
+  const allowed = [JSON.stringify(lines(baseline, FILTER)), ...(REVIEWED_FILTER_LINES[file] ?? []).map((set) => JSON.stringify(set))];
+  check(`unchanged .or()/.ilike() filter lines: ${file}`, baseline !== "<missing>" && allowed.includes(now));
 }
 
 let failed = 0;
