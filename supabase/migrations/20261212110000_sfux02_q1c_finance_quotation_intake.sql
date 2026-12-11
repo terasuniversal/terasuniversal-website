@@ -32,8 +32,8 @@ begin
   if to_regprocedure('public.create_internal_sales_lead_unguarded(text,text,text,text,text,text,text,uuid,text)') is null then
     raise exception 'q1c_precondition_failed: create_internal_sales_lead_unguarded(9 args) missing - nothing changed' using errcode = 'P0001';
   end if;
-  -- QC-5: exactly two accepted pins for the frozen lead core (C522-3): local LF build, and Staging/Production (the same
-  -- body with CRLF line endings, F-Q0A-1). Anything else is an unreviewed body.
+  -- QC-5: exactly two accepted pins for the frozen lead core (C522-3, N643-1): cd779aa7 local/Staging (LF line endings),
+  -- 5d7138b9 Production (the same body with CRLF line endings, F-Q0A-1). Anything else is an unreviewed body.
   v_lead_md5 := md5(pg_get_functiondef('public.create_internal_sales_lead_unguarded(text,text,text,text,text,text,text,uuid,text)'::regprocedure));
   if v_lead_md5 not in ('cd779aa7e31bbf78352d0454aa84e4b1', '5d7138b9b5200873f62559ed81fd7e1d') then
     raise exception 'q1c_precondition_failed: create_internal_sales_lead_unguarded is not a reviewed body (md5 %) - nothing changed', v_lead_md5 using errcode = 'P0001';
