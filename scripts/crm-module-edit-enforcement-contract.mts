@@ -296,8 +296,11 @@ check("createTask redirects with a warning when its timeline write fails", () =>
 check("createCompany handoff checks the opportunity link and the timeline write", () => {
   const body = functionBlocks(read(P + "companies/actions.ts")).get("createCompany") ?? "";
   assert.match(body, /if \(sourceOpportunityId\) await requireModuleAccess\("sales_opportunities", "edit"\)/);
-  assert.match(body, /const \{ error: linkError \} = await supabase\s*\.from\("sales_opportunities"\)/);
-  assert.match(body, /if \(linkError\) \{[\s\S]*?redirect\(withNotice\(opportunityPath, LINK_FAILED_NOTICE\)\)/);
+  // SF-UX02 Q1 N-Q0-1: the link must also change exactly one row (RLS turns a refused update into zero rows, no error),
+  // and the opportunity is read before the company is created.
+  assert.match(body, /const \{ data: linkedRows, error: linkError \} = await supabase\s*\.from\("sales_opportunities"\)[\s\S]*?\.select\("id"\);/);
+  assert.match(body, /if \(linkError \|\| \(linkedRows \?\? \[\]\)\.length !== 1\) \{[\s\S]*?redirect\(withNotice\(opportunityPath, LINK_FAILED_NOTICE\)\)/);
+  assert.ok(body.indexOf('.select("id, lead_metadata_id")') > 0 && body.indexOf('.select("id, lead_metadata_id")') < body.indexOf('from("companies").insert'), "the opportunity is read before the company is created");
   assert.match(body, /redirect\(activityLogged \? opportunityPath : withNotice\(opportunityPath, ACTIVITY_UNSAVED_NOTICE\)\)/);
   assert.ok(body.indexOf("linkError") < body.indexOf('from("sales_activity")'), "the timeline write runs only after a successful link");
 });

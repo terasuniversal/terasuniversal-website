@@ -32,7 +32,9 @@ function toPayload(data: any) {
 }
 function mapErr(e: { code?: string; message: string }): CompanyFormState {
   if (e.code === "23505") return { errors: { registration_no: "A company with this registration number already exists." } };
-  return { message: e.message };
+  // N-Q0-1: a database message can name tables, constraints or policies; log the code and show a generic message.
+  console.error("company write failed", { code: e.code ?? null });
+  return { message: "The company could not be saved. Check the details and try again." };
 }
 
 export async function createCompany(_prev: CompanyFormState, formData: FormData): Promise<CompanyFormState> {
@@ -56,14 +58,33 @@ export async function createCompany(_prev: CompanyFormState, formData: FormData)
   // unique) or on registration_no despite createCompany's own mapErr()
   // below assuming one -- see DATABASE_AUDIT note in this migration's
   // commit; app-level exact-match check is the only real protection here.
+  // N-Q0-1: the opportunity is read before the company is created, so a missing or unreadable one stops here with a
+  // clear message instead of leaving a new company with nothing linked to it.
+  let handoffLeadMetadataId: string | null = null;
   if (sourceOpportunityId) {
-    const { data: existing } = await supabase
+    const { data: opp, error: oppError } = await supabase
+      .from("sales_opportunities")
+      .select("id, lead_metadata_id")
+      .eq("id", sourceOpportunityId)
+      .maybeSingle();
+    if (oppError) {
+      console.error("company handoff opportunity read failed", { code: oppError.code ?? null });
+      return { message: "The opportunity could not be loaded. Nothing was created. Try again." };
+    }
+    if (!opp) return { message: "The opportunity was not found or you cannot edit it. Nothing was created." };
+    handoffLeadMetadataId = opp.lead_metadata_id ?? null;
+
+    const { data: existing, error: existingError } = await supabase
       .from("companies")
       .select("id, company_name")
       .is("deleted_at", null)
       .ilike("company_name", parsed.data.company_name)
       .limit(1)
       .maybeSingle();
+    if (existingError) {
+      console.error("company handoff duplicate check failed", { code: existingError.code ?? null });
+      return { message: "Existing companies could not be checked. Nothing was created. Try again." };
+    }
     if (existing) {
       return {
         message: `A company named "${existing.company_name}" already exists. Use "Link Existing Company" on the opportunity instead of creating a duplicate.`,
@@ -75,27 +96,24 @@ export async function createCompany(_prev: CompanyFormState, formData: FormData)
   if (error) return mapErr(error);
 
   if (sourceOpportunityId && created) {
-    const { data: opp } = await supabase
-      .from("sales_opportunities")
-      .select("lead_metadata_id")
-      .eq("id", sourceOpportunityId)
-      .maybeSingle();
     const opportunityPath = `/admin/sales/opportunities/${sourceOpportunityId}`;
     // The company exists now; returning to the form would invite a duplicate, so each later
     // failure is reported on the opportunity page through a fixed notice instead.
-    const { error: linkError } = await supabase
+    // N-Q0-1: RLS filters an update it does not allow to zero rows without an error, so the row count is checked too.
+    const { data: linkedRows, error: linkError } = await supabase
       .from("sales_opportunities")
       .update({ company_id: created.id, updated_at: new Date().toISOString() })
-      .eq("id", sourceOpportunityId);
-    if (linkError) {
-      console.error("company handoff opportunity link failed", { code: linkError.code });
+      .eq("id", sourceOpportunityId)
+      .select("id");
+    if (linkError || (linkedRows ?? []).length !== 1) {
+      console.error("company handoff opportunity link failed", { code: linkError?.code ?? "no_row_updated" });
       revalidatePath("/admin/companies");
       redirect(withNotice(opportunityPath, LINK_FAILED_NOTICE));
     }
     let activityLogged = true;
-    if (opp?.lead_metadata_id) {
+    if (handoffLeadMetadataId) {
       const { error: activityError } = await supabase.from("sales_activity").insert({
-        lead_metadata_id: opp.lead_metadata_id,
+        lead_metadata_id: handoffLeadMetadataId,
         opportunity_id: sourceOpportunityId,
         type: "company_created",
         note: `Company "${parsed.data.company_name}" created and linked`,
