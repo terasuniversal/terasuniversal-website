@@ -358,6 +358,8 @@ export interface SalesInternalLeadSource {
   company_name: string | null;
   course_interest: string | null;
   notes: string | null;
+  // SF-UX02 M-Q1a (20261212090000): 'sales_manual' (default) or 'finance_intake'.
+  intake_channel: "sales_manual" | "finance_intake";
   created_by: string;
   updated_by: string | null;
   created_at: string;
@@ -685,6 +687,17 @@ export interface Database {
       get_sales_report_metrics: {
         Args: { p_start: string; p_end: string };
         Returns: Json;
+      };
+      // SF-UX02 M-Q1c (20261212110000). Gate: app.can_module('sales_quotations','edit') -> 42501 forbidden first.
+      // Input errors are P0001 invalid_input:<field>; a duplicate open opportunity is P0001 open_opportunity_exists with
+      // the opportunity number in DETAIL. is_quotable_opportunity is the picker predicate as a boolean (QC-2).
+      create_finance_quotation_intake: {
+        Args: { p_customer: Json; p_title: string; p_header: Json; p_items: Json; p_request_id: string; p_override_reason?: string | null };
+        Returns: { quotation_id: string; opportunity_id: string };
+      };
+      is_quotable_opportunity: {
+        Args: { p_opportunity_id: string };
+        Returns: boolean;
       };
       [key: string]: any;
     };

@@ -699,6 +699,34 @@ export const quotationRequestSchema = z.object({
   request_id: z.string().trim().uuid("This form has expired. Reload the page and try again."),
 });
 
+/**
+ * SF-UX02 Q1: the customer of a Finance quotation intake (create_finance_quotation_intake). The bounds are the RPC's
+ * own (R532-1), which in turn are the lead core's: contact 1..120 after trim, email 3..254, phone up to 40, company
+ * name up to 160, billing up to 1000, and exactly one of an existing company or a new company name. Email follows the
+ * lead core exactly (N534-1): trim spaces, lower-case, then ^[^\s@]+@[^\s@]+\.[^\s@]+$. The database repeats every check.
+ */
+const INTAKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Postgres trim() removes spaces only; String.prototype.trim would also remove tabs and NBSP and so accept an address
+// the lead core refuses.
+const trimSpaces = (value: string) => value.replace(/^ +| +$/g, "");
+
+export const financeQuotationIntakeSchema = z.object({
+  company_id: z.string().trim().uuid("Choose a company from the list").optional().or(z.literal("")),
+  company_name: z.string().trim().max(160, "Keep the company name under 160 characters").optional().or(z.literal("")),
+  contact_name: z.string().trim().min(1, "Contact name is required").max(120, "Keep the contact name under 120 characters"),
+  // Length is checked on the trimmed value, as the lead core does.
+  email: z.string().transform((value) => trimSpaces(value).toLowerCase())
+    .refine((value) => value === "" || (value.length >= 3 && value.length <= 254 && INTAKE_EMAIL.test(value)), "Enter a valid email"),
+  phone: z.string().trim().max(40, "Keep the phone number under 40 characters").optional().or(z.literal("")),
+  billing_address: z.string().trim().max(1000, "Keep the billing address under 1000 characters").optional().or(z.literal("")),
+  title: z.string().trim().min(1, "Give the opportunity a title").max(200, "Keep the title under 200 characters"),
+  override_reason: z.string().trim().max(500, "Keep the reason under 500 characters").optional().or(z.literal(""))
+    .refine((value) => !value || value.length >= 10, "Give a reason of at least 10 characters"),
+}).strict()
+  .refine((d) => Boolean(d.company_id) !== Boolean(d.company_name), { path: ["company_name"], message: "Choose an existing company or enter a new company name" })
+  .refine((d) => Boolean(d.email) || Boolean(d.phone), { path: ["email"], message: "Enter an email or a phone number" });
+export type FinanceQuotationIntakeInput = z.infer<typeof financeQuotationIntakeSchema>;
+
 /** SF-FT02 W2: the updated_at the draft editor rendered; replace_quotation_draft refuses a different one (quotation_stale). */
 export const quotationDraftVersionSchema = z.object({
   expected_updated_at: z.string().trim().min(1, "This form has expired. Reload the page and try again.")
