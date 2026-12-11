@@ -75,6 +75,11 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
     supabase.from("profiles").select("id, full_name"),
   ]);
   const leadRow = leadResult.data;
+  // SF-UX02 R532-2: an opportunity whose lead came from the Finance quotation intake is marked as such for Sales.
+  const intakeResult = leadRow?.lead_source === "internal" && leadRow.source_id
+    ? await supabase.from("sales_internal_lead_sources").select("intake_channel").eq("id", leadRow.source_id).maybeSingle()
+    : { data: null, error: null };
+  const financeIntake = !intakeResult.error && intakeResult.data?.intake_channel === "finance_intake";
   const quotationRows = quotationsResult.data;
   const activityRows = activityResult.data;
   const opportunityTasks = (taskResult.data ?? []) as SalesTaskRow[];
@@ -254,6 +259,8 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
       <div className="ta-lead-meta">
         <Badge status={opp.stage} />
         {leadRow && <span className="ta-lead-meta-time">Source: {SOURCE_LABELS[leadRow.lead_source as SalesLeadSourceKind]}</span>}
+        {financeIntake && <span className="ta-badge-pill ta-badge-muted" title="Created by Finance from the New Quotation flow">Finance intake</span>}
+        {intakeResult.error && <span className="ta-lead-meta-time">Intake channel could not be loaded</span>}
         <span className="ta-lead-meta-time">
           Created {formatMalaysiaDateTime(opp.created_at)}
         </span>
