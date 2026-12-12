@@ -293,26 +293,30 @@ check("createTask redirects with a warning when its timeline write fails", () =>
   assert.match(body, /feedback=created-activity-warning/);
   assert.match(read("lib/sales/task-queue.ts"), /"created-activity-warning": "Task created, but/);
 });
-check("createCompany handoff checks the opportunity link and the timeline write", () => {
+check("createCompany handoff creates, links and records the timeline in one RPC (SF-UX02 ONB-1)", () => {
   const body = functionBlocks(read(P + "companies/actions.ts")).get("createCompany") ?? "";
-  assert.match(body, /if \(sourceOpportunityId\) await requireModuleAccess\("sales_opportunities", "edit"\)/);
-  // SF-UX02 Q1 N-Q0-1: the link must also change exactly one row (RLS turns a refused update into zero rows, no error),
-  // and the opportunity is read before the company is created.
-  assert.match(body, /const \{ data: linkedRows, error: linkError \} = await supabase\s*\.from\("sales_opportunities"\)[\s\S]*?\.select\("id"\);/);
-  assert.match(body, /if \(linkError \|\| \(linkedRows \?\? \[\]\)\.length !== 1\) \{[\s\S]*?redirect\(withNotice\(opportunityPath, LINK_FAILED_NOTICE\)\)/);
-  assert.ok(body.indexOf('.select("id, lead_metadata_id")') > 0 && body.indexOf('.select("id, lead_metadata_id")') < body.indexOf('from("companies").insert'), "the opportunity is read before the company is created");
-  assert.match(body, /redirect\(activityLogged \? opportunityPath : withNotice\(opportunityPath, ACTIVITY_UNSAVED_NOTICE\)\)/);
-  assert.ok(body.indexOf("linkError") < body.indexOf('from("sales_activity")'), "the timeline write runs only after a successful link");
+  assert.match(body, /if \(sourceOpportunityId\) \{\s*await requireModuleAccess\("sales_opportunities", "edit"\);/);
+  // ONB-1: no direct write to sales_opportunities or sales_activity; one RPC, so a failed link leaves no orphan company.
+  assert.match(body, /await supabase\.rpc\("create_company_and_link_opportunity", \{/);
+  assert.doesNotMatch(body, /from\("sales_opportunities"\)|from\("sales_activity"\)/);
+  assert.ok(body.indexOf('rpc("create_company_and_link_opportunity"') < body.indexOf('from("companies").insert'), "the hand-off returns before the standalone insert");
+  assert.match(body, /return \{ message: COMPANY_DUPLICATE_MESSAGE \};/);
+  assert.match(body, /return \{ message: LINK_NOTICES\[notice\]\.message \};/);
+  assert.doesNotMatch(body, /error\.message \}|message: error\.message/);
 });
 check("createSchedule handoff redirects with a notice when its timeline write fails", () => {
   const body = functionBlocks(read(P + "schedules/actions.ts")).get("createSchedule") ?? "";
   assert.match(body, /redirect\(activityLogged \? schedulePath : withNotice\(schedulePath, ACTIVITY_UNSAVED_NOTICE\)\)/);
 });
-check("linkCompany reports both link and timeline failures instead of returning silently", () => {
+check("linkCompany links through the RPC and reports every outcome as a fixed notice (SF-UX02 ONB-1)", () => {
   const body = functionBlocks(read(P + "sales/opportunities/actions.ts")).get("linkCompany") ?? "";
   assert.doesNotMatch(body, /if \(error\) return;/);
+  assert.match(body, /opportunityCompanyLinkSchema\.safeParse\(/);
+  assert.match(body, /await supabase\.rpc\("link_opportunity_company", \{/);
+  assert.doesNotMatch(body, /from\("sales_opportunities"\)|logActivity\(/);
+  assert.match(body, /redirect\(withNotice\(opportunityPath, companyLinkNotice\(error\)\)\)|redirect\(withNotice\(opportunityPath, notice\)\)/);
+  assert.match(body, /if \(status === "already_linked_same"\) redirect\(withNotice\(opportunityPath, "link-same"\)\);/);
   assert.match(body, /redirect\(withNotice\(opportunityPath, LINK_FAILED_NOTICE\)\)/);
-  assert.match(body, /if \(!logged\) redirect\(withNotice\(opportunityPath, ACTIVITY_UNSAVED_NOTICE\)\)/);
 });
 check("notice pages render only the fixed messages for the fixed values", () => {
   const opp = read(P + "sales/opportunities/[id]/page.tsx");

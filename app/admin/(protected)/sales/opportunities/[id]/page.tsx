@@ -20,7 +20,7 @@ import {
 import { OpportunityActionsPanel } from "./OpportunityActionsPanel";
 import { TrainingHandoffPanel } from "./TrainingHandoffPanel";
 import { ClientOnboardingPanel } from "./ClientOnboardingPanel";
-import { ACTIVITY_UNSAVED_NOTICE, ACTIVITY_UNSAVED_MESSAGE, LINK_FAILED_NOTICE, OPPORTUNITY_LINK_FAILED_MESSAGE } from "../../../../../../lib/sales/activity-notice";
+import { ACTIVITY_UNSAVED_NOTICE, ACTIVITY_UNSAVED_MESSAGE, LINK_FAILED_NOTICE, OPPORTUNITY_LINK_FAILED_MESSAGE, LINK_NOTICES, isLinkNotice } from "../../../../../../lib/sales/activity-notice";
 import { matchCourseByProgramme } from "../../../schedules/options";
 import type { CompanyCandidate } from "../actions";
 import type { SalesTaskRow } from "../../../../../../lib/sales/crm";
@@ -100,6 +100,8 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
   // --------------------------------------------------------------------
   let handoffPanel: ReactNode = null;
   let onboardingPanel: ReactNode = null;
+  // ONB-1 R-5: the Client Onboarding panel shows on Won only, so lost/archived/cancelled never offer a new link; the
+  // RPCs refuse those stages as well.
   if (opp.stage === "won") {
     const acceptedQuotation = (quotationRows as SalesQuotationRow[] | null)?.find((q) => q.status === "accepted") ?? null;
 
@@ -255,6 +257,9 @@ export default async function OpportunityDetailPage({ params, searchParams }: { 
 
       {notice === ACTIVITY_UNSAVED_NOTICE && <div className="ta-alert ta-alert-info" role="status">{ACTIVITY_UNSAVED_MESSAGE}</div>}
       {notice === LINK_FAILED_NOTICE && <div className="ta-alert ta-alert-error" role="alert">{OPPORTUNITY_LINK_FAILED_MESSAGE}</div>}
+      {isLinkNotice(notice) && notice !== LINK_FAILED_NOTICE && (LINK_NOTICES[notice].tone === "info"
+        ? <div className="ta-alert ta-alert-info" role="status">{LINK_NOTICES[notice].message}</div>
+        : <div className="ta-alert ta-alert-error" role="alert">{LINK_NOTICES[notice].message}</div>)}
 
       <div className="ta-lead-meta">
         <Badge status={opp.stage} />

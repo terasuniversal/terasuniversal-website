@@ -66,7 +66,9 @@ for (const f of files) {
     }
   }
 }
-ok(writers === 5, `expected the 5 known application writers (opportunities/actions.ts x4, companies/actions.ts x1), found ${writers}`);
+// SF-UX02 ONB-1: linkCompany and the createCompany hand-off now write through link_opportunity_company /
+// create_company_and_link_opportunity, so 3 direct writers remain (opportunities/actions.ts x3).
+ok(writers === 3, `expected the 3 known application writers (opportunities/actions.ts x3), found ${writers}`);
 // §390 nit: TO authenticated / PERMISSIVE asserted in both pre- and post-blocks of migration and rollback
 for (const [n, s] of [["migration", mig], ["rollback", rbk]] as const) ok((s.match(/roles = '\{authenticated\}'::name\[\]/g) ?? []).length === 2, `${n}: roles = {authenticated} asserted before and after`);
 console.log(`sfux02-c0 contract: ${checks} checks passed`);

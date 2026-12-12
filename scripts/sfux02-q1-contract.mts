@@ -122,11 +122,10 @@ check("read actions: guard first, bounded, sanctioned search helper", () => {
   assert.match(companiesSearch, /\.select\("id, company_name, registration_no"\)/);
   assert.match(companiesSearch, /\.limit\(20\)/);
 });
-check("A-4/N-Q0-1: hand-off reads the opportunity first, counts the linked rows, no database message echoed", () => {
+check("A-4/N-Q0-1 (superseded by SF-UX02 ONB-1): hand-off is one RPC, no orphan company, no database message echoed", () => {
   const body = block(companies, "createCompany");
-  assert.ok(body.indexOf('.select("id, lead_metadata_id")') < body.indexOf('from("companies").insert'), "opportunity read before the company insert");
-  assert.match(body, /if \(!opp\) return \{ message: "The opportunity was not found or you cannot edit it\. Nothing was created\." \};/);
-  assert.match(body, /if \(linkError \|\| \(linkedRows \?\? \[\]\)\.length !== 1\) \{/);
+  assert.ok(body.indexOf('rpc("create_company_and_link_opportunity"') > 0 && body.indexOf('rpc("create_company_and_link_opportunity"') < body.indexOf('from("companies").insert'), "hand-off RPC before the standalone insert");
+  assert.doesNotMatch(body, /from\("sales_opportunities"\)/);
   assert.doesNotMatch(companies, /return \{ message: e\.message \}/);
 });
 check("R532-2 badge and types", () => {
