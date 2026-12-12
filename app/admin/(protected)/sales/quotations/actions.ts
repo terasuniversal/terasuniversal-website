@@ -10,16 +10,23 @@ import {
   quotationRequestSchema,
   quotationDraftVersionSchema,
   voidQuotationSchema,
+  financeQuotationIntakeSchema,
   fieldErrors,
   type QuotationHeaderInput,
 } from "../../../../../lib/validation/schemas";
-import type { Json } from "../../../../../lib/supabase/database.types";
+import type { Database, Json } from "../../../../../lib/supabase/database.types";
 import { canonicalizePackageSnapshot, commercialName, type CourseCommercialProfileData, type PackageIncludeSnapshot } from "../../../../../lib/sales/course-commercial";
 import { runQuotationRevision } from "../../../../../lib/sales/quotation-revision";
 import { runQuotationAccept, quotationRpcErrorMessage } from "../../../../../lib/sales/quotation-workflow";
 import type { VoidDialogState } from "../../../../../components/admin/VoidDocumentDialog";
+import { buildIlikeOrFilter } from "../../../../../lib/search";
 
-export type SalesActionState = { message?: string; errors?: Record<string, string> };
+export type SalesActionState = {
+  message?: string;
+  errors?: Record<string, string>;
+  /** Finance intake only: the open opportunity that blocked it (number from the RPC DETAIL, id when quotable). */
+  duplicate?: { opportunity_no: string; opportunity_id: string | null };
+};
 
 function revalidateQuotation(id: string, opportunityId?: string | null) {
   revalidatePath(`/admin/sales/quotations/${id}`);
@@ -149,6 +156,25 @@ async function prepareQuotationItems(supabase: any, items: QuotationHeaderInput[
   return { rows };
 }
 
+type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+/**
+ * SF-UX02 Q1 QC-2: create_quotation_with_items accepts archived and test opportunities and moves them to quotation.
+ * A user who can read the opportunity row (Sales) keeps that behaviour unchanged. A user who cannot (Finance) may only
+ * quote what the picker offers, checked on the server by is_quotable_opportunity; otherwise nothing is written.
+ */
+async function quotableForCaller(supabase: ServerClient, opportunityId: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { data: visible, error: readError } = await supabase.from("sales_opportunities").select("id").eq("id", opportunityId).maybeSingle();
+  if (readError) return { ok: false, message: "The opportunity could not be loaded. Reload the page and try again." };
+  if (visible) return { ok: true };
+  const { data: quotable, error } = await supabase.rpc("is_quotable_opportunity", { p_opportunity_id: opportunityId });
+  if (error) {
+    console.error("is_quotable_opportunity failed", { code: error.code ?? null });
+    return { ok: false, message: quotationRpcErrorMessage(error) };
+  }
+  return quotable === true ? { ok: true } : { ok: false, message: quotationRpcErrorMessage({ message: "opportunity_not_quotable" }) };
+}
+
 /**
  * Task 8: create a quotation (revision 0) from an Opportunity. SF-FT02 W2-M1: one call to
  * create_quotation_with_items(), which writes the header, the items, the opportunity stage, the timeline entry and
@@ -168,6 +194,8 @@ export async function createQuotation(
   const d = parsed.data;
 
   const supabase = await createSupabaseServerClient();
+  const eligibility = await quotableForCaller(supabase, opportunityId);
+  if (!eligibility.ok) return { message: eligibility.message };
   const preparedItems = await prepareQuotationItems(supabase, d.items);
   if ("error" in preparedItems) return { message: preparedItems.error };
 
@@ -320,4 +348,127 @@ export async function createRevision(quotationId: string, _prev: SalesActionStat
 
   revalidateQuotation(result.revisionId, result.opportunityId);
   redirect(`/admin/sales/quotations/${result.revisionId}`);
+}
+
+// Only these header keys go to create_finance_quotation_intake; the customer fields come from p_customer (T-14).
+function intakeHeaderPayload(d: QuotationHeaderInput): Json {
+  return {
+    valid_until: d.valid_until || null,
+    currency: d.currency,
+    discount: d.discount,
+    sst_applicable: d.sst_applicable,
+    sst_rate: d.sst_rate,
+    terms: d.terms || null,
+    notes: d.notes || null,
+    training_service_address: d.training_service_address || null,
+  };
+}
+
+/**
+ * SF-UX02 Q1: Finance (or anyone with sales_quotations edit) creates a quotation for a NEW customer. One call to
+ * create_finance_quotation_intake, which creates the lead (marked finance_intake), the opportunity and the draft
+ * quotation in one audited transaction. A duplicate open opportunity is refused unless a reason is given; the user can
+ * then quote that opportunity instead. The request id makes a resubmit return the same quotation.
+ */
+export async function createFinanceQuotationIntake(_prev: SalesActionState, formData: FormData): Promise<SalesActionState> {
+  await requireModuleCapability("sales_quotations", "edit");
+  const customer = financeQuotationIntakeSchema.safeParse({
+    company_id: formData.get("company_id") ?? "",
+    company_name: formData.get("company_name") ?? "",
+    contact_name: formData.get("contact_name") ?? "",
+    email: formData.get("email") ?? "",
+    phone: formData.get("phone") ?? "",
+    billing_address: formData.get("billing_address") ?? "",
+    title: formData.get("title") ?? "",
+    override_reason: formData.get("override_reason") ?? "",
+  });
+  const parsed = parseHeaderForm(formData);
+  if (!customer.success || !parsed.success) {
+    return { errors: { ...(customer.success ? {} : fieldErrors(customer.error)), ...(parsed.success ? {} : fieldErrors(parsed.error)) } };
+  }
+  const request = quotationRequestSchema.safeParse({ request_id: formData.get("request_id") ?? "" });
+  if (!request.success) return { message: request.error.issues[0]?.message };
+  const c = customer.data;
+
+  const supabase = await createSupabaseServerClient();
+  const preparedItems = await prepareQuotationItems(supabase, parsed.data.items);
+  if ("error" in preparedItems) return { message: preparedItems.error };
+
+  const pCustomer: { [key: string]: Json } = { contact_name: c.contact_name };
+  if (c.company_id) pCustomer.company_id = c.company_id;
+  else pCustomer.company_name = c.company_name ?? "";
+  if (c.email) pCustomer.email = c.email;
+  if (c.phone) pCustomer.phone = c.phone;
+  if (c.billing_address) pCustomer.billing_address = c.billing_address;
+
+  const { data, error } = await supabase.rpc("create_finance_quotation_intake", {
+    p_customer: pCustomer,
+    p_title: c.title,
+    p_header: intakeHeaderPayload(parsed.data),
+    p_items: quotationItemsPayload(preparedItems.rows),
+    p_request_id: request.data.request_id,
+    p_override_reason: c.override_reason || null,
+  });
+  if (error || !data?.quotation_id) {
+    console.error("create_finance_quotation_intake failed", { code: error?.code ?? null });
+    if (error?.message === "open_opportunity_exists") {
+      const opportunityNo = typeof error.details === "string" ? error.details.trim() : "";
+      return {
+        message: quotationRpcErrorMessage(error),
+        duplicate: { opportunity_no: opportunityNo, opportunity_id: opportunityNo ? await quotableIdByNumber(supabase, opportunityNo) : null },
+      };
+    }
+    return { message: quotationRpcErrorMessage(error) };
+  }
+
+  revalidateQuotation(data.quotation_id, data.opportunity_id);
+  redirect(`/admin/sales/quotations/${data.quotation_id}`);
+}
+
+// The duplicate's id, if it is one the caller may quote (same gate and predicate as the picker). null otherwise.
+async function quotableIdByNumber(supabase: ServerClient, opportunityNo: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("list_quotable_opportunities", { p_search: opportunityNo, p_limit: 5, p_offset: 0 });
+  if (error) return null;
+  return ((data ?? []) as QuotableRpcRow[]).find((row) => row.opportunity_no === opportunityNo)?.id ?? null;
+}
+
+// The server client is not yet typed against Database (CLAUDE.md §4 backlog), so rows are typed from its declaration.
+type QuotableRpcRow = Database["public"]["Functions"]["list_quotable_opportunities"]["Returns"][number];
+
+export type QuotableOpportunityOption = { id: string; opportunity_no: string; company_name: string | null; title: string | null; programme: string | null };
+
+/** SF-UX02 Q1: the "existing customer" picker. Reads through list_quotable_opportunities (no contact columns, B-1). */
+export async function searchQuotableOpportunities(term: string): Promise<{ rows: QuotableOpportunityOption[] } | { error: string }> {
+  await requireModuleCapability("sales_quotations", "edit");
+  const search = typeof term === "string" ? term.trim().slice(0, 100) : "";
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("list_quotable_opportunities", { p_search: search || null, p_limit: 50, p_offset: 0 });
+  if (error) {
+    console.error("list_quotable_opportunities failed", { code: error.code ?? null });
+    return { error: "Opportunities could not be loaded. Try again." };
+  }
+  return { rows: ((data ?? []) as QuotableRpcRow[]).map(({ id, opportunity_no, company_name, title, programme }) => ({ id, opportunity_no, company_name, title, programme })) };
+}
+
+export type IntakeCompanyOption = { id: string; company_name: string; registration_no: string | null };
+
+/** SF-UX02 Q1: existing-company search for the new-customer form. Name and registration number only (QC-4). */
+export async function searchIntakeCompanies(term: string): Promise<{ rows: IntakeCompanyOption[] } | { error: string }> {
+  await requireModuleCapability("sales_quotations", "edit");
+  const filter = buildIlikeOrFilter(["company_name", "registration_no"], typeof term === "string" ? term : "");
+  if (filter.kind === "empty") return { rows: [] };
+  if (filter.kind === "invalid") return { error: filter.message };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("companies")
+    .select("id, company_name, registration_no")
+    .is("deleted_at", null)
+    .or(filter.filter)
+    .order("company_name", { ascending: true })
+    .limit(20);
+  if (error) {
+    console.error("intake company search failed", { code: error.code ?? null });
+    return { error: "Companies could not be searched. Try again." };
+  }
+  return { rows: (data ?? []) as IntakeCompanyOption[] };
 }

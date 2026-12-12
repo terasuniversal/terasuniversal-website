@@ -59,6 +59,8 @@ function parseGuards(src: string): Map<string, Guard> {
 // that is already listed.
 const UNLISTED = new Set([
   "sales/opportunities/actions.ts#searchCompaniesForLink", // read-only search, needs View only
+  "sales/quotations/actions.ts#searchQuotableOpportunities", // SF-UX02 Q1: read-only picker search (Quotations edit guard)
+  "sales/quotations/actions.ts#searchIntakeCompanies", // SF-UX02 Q1: read-only company search (Quotations edit guard)
   "invoices/actions.ts#checkManualPaymentAttemptAction", // read-only status check after an unconfirmed payment
   "invoices/toyyibpayActions.ts#refreshToyyibpayStatusAction", // covered by the ToyyibPay entry
   "invoices/actions.ts#closeStalePaymentLinkAction", // SF-FT02 B2-INV: Invoices ADMIN only (S-A), not an Edit item; guard checked by sfft02-b2inv.test

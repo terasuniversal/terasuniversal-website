@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useState, type ReactNode } from "react";
 import { Card, Field } from "../../../../../components/admin/ui";
 import { QUOTATION_UNITS, QUOTATION_UNIT_LABELS, computeQuotationTotals, type SalesQuotationUnit } from "../../../../../lib/sales/crm";
 import {
@@ -54,6 +54,7 @@ export function QuotationItemsEditor({
   submitLabel,
   requestId,
   expectedUpdatedAt,
+  renderCustomer,
 }: {
   action: (prev: SalesActionState, fd: FormData) => Promise<SalesActionState>;
   initialHeader?: {
@@ -79,6 +80,11 @@ export function QuotationItemsEditor({
   requestId?: string;
   /** Edit form only: the draft's updated_at when rendered; a different one in the database means a stale edit. */
   expectedUpdatedAt?: string;
+  /**
+   * SF-UX02 Q1 Finance intake: renders the customer section (and its billing address) in place of the quotation
+   * customer fields, inside this form, with the action state so it can show field errors and the duplicate choice.
+   */
+  renderCustomer?: (state: SalesActionState) => ReactNode;
 }) {
   const [state, formAction, pending] = useActionState<SalesActionState, FormData>(action, {});
   const [items, setItems] = useState<ItemDraft[]>(initialItems && initialItems.length > 0 ? initialItems : [{ ...EMPTY_ITEM }]);
@@ -160,7 +166,7 @@ export function QuotationItemsEditor({
       {requestId && <input type="hidden" name="request_id" value={requestId} />}
       {expectedUpdatedAt && <input type="hidden" name="expected_updated_at" value={expectedUpdatedAt} />}
 
-      <Card title="Customer Information">
+      {renderCustomer ? renderCustomer(state) : <Card title="Customer Information">
         <div className="ta-card-pad" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {/* UAT F-U15: make the prefill explicit so staff edit the values instead of typing after them. */}
           {(initialHeader?.customer_company_name || initialHeader?.customer_contact_name) && (
@@ -188,10 +194,11 @@ export function QuotationItemsEditor({
             <input name="customer_phone" defaultValue={initialHeader?.customer_phone ?? ""} maxLength={60} />
           </Field>
         </div>
-      </Card>
+      </Card>}
 
       <Card title="Address Information">
         <div className="ta-card-pad" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {!renderCustomer && <>
           <Field label="Billing Address" name="billing_address">
             <textarea name="billing_address" rows={4} value={billingAddress} onChange={(e) => setBillingAddress(e.target.value)} />
           </Field>
@@ -199,6 +206,7 @@ export function QuotationItemsEditor({
             <input type="checkbox" onChange={(e) => { if (e.target.checked) setTrainingAddress(billingAddress); }} />
             Same as Billing Address
           </label>
+          </>}
           <Field label="Training / Service Address" name="training_service_address">
             <textarea name="training_service_address" rows={4} value={trainingAddress} onChange={(e) => setTrainingAddress(e.target.value)} />
           </Field>

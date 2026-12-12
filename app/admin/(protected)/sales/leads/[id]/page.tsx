@@ -34,6 +34,8 @@ interface ProposalSource {
 interface InternalSource {
   contact_name: string; company_name: string | null; email: string | null; phone: string | null;
   course_interest: string | null; notes: string | null; created_at: string;
+  // SF-UX02 M-Q1a: 'finance_intake' for leads created by the Finance quotation intake (R532-2). Absent before M-Q1a.
+  intake_channel?: string | null;
 }
 
 function MarketingContactSourceDetail({ source }: { source: MarketingContact }) {
@@ -181,6 +183,7 @@ export default async function LeadDetailPage({ params, searchParams }: { params:
       <div className="ta-lead-meta">
         <Badge status={row.status} />
         {row.is_test && <span className="ta-badge-pill" style={{ background: "#f4f5f7", color: "#667085" }}>Test/Demo</span>}
+        {row.lead_source === "internal" && !sourceResult.error && (source as InternalSource | null)?.intake_channel === "finance_intake" && <span className="ta-badge-pill ta-badge-muted" title="Created by Finance from the New Quotation flow">Finance intake</span>}
         <FollowUpBadge state={followUpState(row.follow_up_at, row.status)} />
         <span className="ta-lead-meta-time">
           Created {formatMalaysiaDateTime(row.created_at)}

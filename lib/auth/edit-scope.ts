@@ -66,6 +66,8 @@ export const EDIT_SCOPE: Readonly<Record<string, readonly EditScopeAction[]>> = 
   ],
   sales_quotations: [
     quote("Create quotations", "createQuotation"),
+    // SF-UX02 Q1: creates the new customer's lead (marked Finance intake) and opportunity with the draft quotation.
+    quote("Create quotations for a new customer", "createFinanceQuotationIntake"),
     quote("Edit draft quotations", "updateQuotationDraft"),
     quote("Mark as Sent", "markQuotationSent"),
     quote("Accept quotations", "acceptQuotationAction"),
