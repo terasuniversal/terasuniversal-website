@@ -623,6 +623,13 @@ export const opportunityStageSchema = z
   });
 export type OpportunityStageInput = z.infer<typeof opportunityStageSchema>;
 
+// SF-UX02 ONB-1: Client Onboarding "Link Existing Company" (public.link_opportunity_company RPC).
+export const opportunityCompanyLinkSchema = z.object({
+  opportunity_id: z.string().uuid(),
+  company_id: z.string().uuid(),
+});
+export type OpportunityCompanyLinkInput = z.infer<typeof opportunityCompanyLinkSchema>;
+
 export const opportunityLostSchema = z.object({
   lost_reason: z.enum(["price", "no_budget", "no_response", "timing", "competitor", "requirement_changed", "duplicate", "other"]),
 });

@@ -59,3 +59,9 @@ Added: `0019_company_management.sql`, `companies/{page,actions,CompanyForm}.tsx`
 Verified: SQL on PostgreSQL 16 (0 errors; auto ID, unique reg, RLS, link),
 TypeScript 106 files 0 syntax errors, 296/297 imports resolve (the 1 is the
 intentional `../globals.css`). Run `npm install && npm run lint && npm run build`.
+
+## SF-UX02 ONB-1 — linking a company to an opportunity
+
+- `public.link_opportunity_company(opportunity, company)` and `public.create_company_and_link_opportunity(opportunity, company jsonb)` are the only write paths for `sales_opportunities.company_id` from the Client Onboarding panel (migrations `20261213090000` / `20261213100000`). They work on open and Won opportunities and refuse lost, archived and cancelled ones; `sales_opportunities_update` still blocks every direct write to a Won row.
+- **Change both together:** `create_company_and_link_opportunity` copies the `companies_admin_insert` predicate (`app.is_admin()` and `companies:edit`), and `link_opportunity_company` copies the `companies_staff_read` predicate (`app.is_editor()`). A change to either policy must change the matching function in the same migration, or the function and the policy will disagree about who may act.
+- Duplicate check on create: live companies only, by `app.normalize_company_name` and by `lower(btrim(registration_no))`, under the shared q1c advisory lock (namespace 712001). There is no unique index on `registration_no` yet (O-4, deferred backlog).
