@@ -323,3 +323,11 @@ Branch `fix/registration-positive-fee-only` (from `origin/main` 964c1d1). Not pu
 ### Lead contact correction: G6 migration filename alignment (2026-11-19)
 - G6 (Owner "Luluskan G6", 2026-11-19T03:22:19Z) applied the five migrations to Production `iagzkrzeuawaxvacqprk` via `apply_migration`, which recorded new versions. Verified read-only (V1 catalog, V2 history, V3 definitions identical to Staging). Governance exception: executed through the write-capable dev Supabase MCP, not the ProdRO boundary.
 - Files renamed (content unchanged, R100) to the Production versions. Mapping repo (old) → Production (new) / Custom Staging recorded: `20261108100000`→`20261119032250`/`20261108130040` overrides; `20261108100100`→`20261119032304`/`20261108130142` type; `20261108100200`→`20261119032329`/`20261108130302` RPC; `20261108100300`→`20261119032351`/`20261108131657` view; `20261108100400`→`20261119032421`/`20261108142533` fix. Custom Staging history intentionally left as recorded (no repair). Production history not modified.
+
+## SF-UX02 Phase C Production — CLOSED (2026-12-09 ~18:32Z / 2026-12-10 02:32 MYT)
+
+- **Result:** Prod ledger 206 (c1, c3a, c2, c3b); main `46486032` (PR #284); app `dpl_7TWGkNDpf68HJGjccBhJ8EDTh3gQ`; rollback candidate `dpl_DURDfxHU`.
+- **Validation:** Website P-0..P-5 + FP PASS, E-3 PASS; CRM D-1/S-1a/S-2a/S-2b PASS; S-3a render PASS.
+- **Accepted NOT TESTED:** S-1b-cert, S-3a-roles (Owner acceptance b5497484).
+- **Post-release preparation:** package v1.1 ACKed by Website §505 (SUMS 5366fc4e): S-3b plan, LEGACY token check, /verify plan, Phase D assessment.
+- **Phase D decision package:** D-PD-1..9, awaiting Owner decisions.
