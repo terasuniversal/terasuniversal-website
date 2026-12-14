@@ -10,10 +10,11 @@ import {
   opportunityExpectedCloseSchema,
   opportunityLostSchema,
   salesLeadNoteSchema,
+  opportunityCompanyLinkSchema,
   fieldErrors,
 } from "../../../../../lib/validation/schemas";
 import { sanitizeSearchTerm } from "../../../../../lib/sales/crm";
-import { ACTIVITY_UNSAVED_NOTICE, LINK_FAILED_NOTICE, withNotice } from "../../../../../lib/sales/activity-notice";
+import { ACTIVITY_UNSAVED_NOTICE, LINK_FAILED_NOTICE, companyLinkNotice, withNotice } from "../../../../../lib/sales/activity-notice";
 
 export type SalesActionState = { message?: string; errors?: Record<string, string> };
 
@@ -219,41 +220,40 @@ export async function searchCompaniesForLink(_prev: CompanyCandidate[], formData
 
 /**
  * Confirms a Company link chosen by staff (either the auto-suggested exact
- * match or a manual search result) — admin+, matching the RLS floor on
- * sales_opportunities.company_id's write path. A plain form action (no
- * useActionState) since each candidate row is its own single-button form;
- * failures surface as the opportunity page's next render simply not
- * showing a link yet, which is enough for this low-risk, always-retryable
- * confirmation step.
+ * match or a manual search result). A plain form action (no useActionState)
+ * since each candidate row is its own single-button form, so every outcome
+ * comes back to the opportunity page as a fixed notice.
+ *
+ * SF-UX02 ONB-1: the write goes through public.link_opportunity_company only.
+ * sales_opportunities_update deliberately excludes Won rows, so a direct
+ * UPDATE was filtered to zero rows; the RPC sets company_id + updated_at and
+ * writes the company_linked timeline entry in the same transaction.
  */
 export async function linkCompany(opportunityId: string, formData: FormData): Promise<void> {
-  const profile = await requireModuleCapability("sales_opportunities", "edit");
-  const companyId = String(formData.get("company_id") ?? "").trim();
-  if (!companyId) return;
+  await requireModuleCapability("sales_opportunities", "edit");
+  const opportunityPath = `/admin/sales/opportunities/${opportunityId}`;
+  const parsed = opportunityCompanyLinkSchema.safeParse({
+    opportunity_id: opportunityId,
+    company_id: String(formData.get("company_id") ?? "").trim(),
+  });
+  if (!parsed.success) redirect(withNotice(opportunityPath, LINK_FAILED_NOTICE));
 
   const supabase = await createSupabaseServerClient();
-  const [{ data: opp }, { data: company }] = await Promise.all([
-    supabase.from("sales_opportunities").select("lead_metadata_id").eq("id", opportunityId).maybeSingle(),
-    supabase.from("companies").select("id, company_name").eq("id", companyId).is("deleted_at", null).maybeSingle(),
-  ]);
-  if (!opp || !company) return;
-
-  const { data: updated, error } = await supabase
-    .from("sales_opportunities")
-    .update({ company_id: companyId, updated_at: new Date().toISOString() })
-    .eq("id", opportunityId)
-    .select("id");
-  // A plain form action cannot return state, so failures come back to the opportunity page
-  // as fixed notices rather than as a silent no-op. No row updated is a failure too (no timeline entry).
-  const opportunityPath = `/admin/sales/opportunities/${opportunityId}`;
-  if (error || !updated || updated.length === 0) {
-    console.error("opportunity company link failed", { code: error?.code ?? "no_row" });
+  const { data, error } = await supabase.rpc("link_opportunity_company", {
+    p_opportunity_id: parsed.data.opportunity_id,
+    p_company_id: parsed.data.company_id,
+  });
+  if (error) {
+    const notice = companyLinkNotice(error);
+    // N-Q0-1: log the code only; database text never reaches the page.
+    if (notice === LINK_FAILED_NOTICE) console.error("opportunity company link failed", { code: error.code ?? null });
+    redirect(withNotice(opportunityPath, notice));
+  }
+  const status = (data as { status?: unknown } | null)?.status;
+  if (status === "already_linked_same") redirect(withNotice(opportunityPath, "link-same"));
+  if (status !== "linked") {
+    console.error("opportunity company link failed", { code: "unexpected_status" });
     redirect(withNotice(opportunityPath, LINK_FAILED_NOTICE));
   }
-
-  const logged = opp.lead_metadata_id
-    ? await logActivity(supabase, opp.lead_metadata_id, opportunityId, "company_linked", `Linked to company ${company.company_name}`, profile.id)
-    : true;
   revalidateOpportunity(opportunityId);
-  if (!logged) redirect(withNotice(opportunityPath, ACTIVITY_UNSAVED_NOTICE));
 }

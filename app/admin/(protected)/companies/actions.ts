@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 import { requireRole, requireModuleAccess } from "../../../../lib/auth/session";
 import { companySchema, fieldErrors } from "../../../../lib/validation/schemas";
-import { ACTIVITY_UNSAVED_NOTICE, LINK_FAILED_NOTICE, withNotice } from "../../../../lib/sales/activity-notice";
+import { COMPANY_DUPLICATE_MESSAGE, LINK_FAILED_NOTICE, LINK_NOTICES, companyLinkNotice } from "../../../../lib/sales/activity-notice";
 
 export type CompanyFormState = { errors?: Record<string, string>; message?: string };
 
@@ -38,7 +38,7 @@ function mapErr(e: { code?: string; message: string }): CompanyFormState {
 }
 
 export async function createCompany(_prev: CompanyFormState, formData: FormData): Promise<CompanyFormState> {
-  const profile = await requireRole("admin");
+  await requireRole("admin");
   // Unconditional, same as every other companies route and matching
   // schedules/actions.ts's identical Sales-handoff precedent — see
   // new/page.tsx's comment for why the earlier presence-only exemption on
@@ -48,84 +48,40 @@ export async function createCompany(_prev: CompanyFormState, formData: FormData)
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const supabase = await createSupabaseServerClient();
   const sourceOpportunityId = String(formData.get(HANDOFF_FIELD) ?? "").trim() || null;
-  // The handoff path also links the new company onto the opportunity, which is an Opportunities write.
-  if (sourceOpportunityId) await requireModuleAccess("sales_opportunities", "edit");
 
-  // Sales CRM Phase 4A duplicate safety (Task 5) — scoped to the handoff
-  // path only, per instruction not to change the standalone Companies
-  // module's own create behavior. No DB unique constraint exists on
-  // company_name (only company_id, the generated business code, is
-  // unique) or on registration_no despite createCompany's own mapErr()
-  // below assuming one -- see DATABASE_AUDIT note in this migration's
-  // commit; app-level exact-match check is the only real protection here.
-  // N-Q0-1: the opportunity is read before the company is created, so a missing or unreadable one stops here with a
-  // clear message instead of leaving a new company with nothing linked to it.
-  let handoffLeadMetadataId: string | null = null;
   if (sourceOpportunityId) {
-    const { data: opp, error: oppError } = await supabase
-      .from("sales_opportunities")
-      .select("id, lead_metadata_id")
-      .eq("id", sourceOpportunityId)
-      .maybeSingle();
-    if (oppError) {
-      console.error("company handoff opportunity read failed", { code: oppError.code ?? null });
-      return { message: "The opportunity could not be loaded. Nothing was created. Try again." };
+    // The handoff path also links the new company onto the opportunity, which is an Opportunities write.
+    await requireModuleAccess("sales_opportunities", "edit");
+    // SF-UX02 ONB-1: create + link + company_created timeline entry run in ONE transaction inside
+    // public.create_company_and_link_opportunity, so a failed link can never leave an orphan company. Duplicate
+    // detection (normalised name, registration number) happens there under the shared q1c name lock; every refusal
+    // means nothing was created, so the outcome is returned to this form.
+    const { data, error } = await supabase.rpc("create_company_and_link_opportunity", {
+      p_opportunity_id: sourceOpportunityId,
+      p_company: toPayload(parsed.data),
+    });
+    if (error) {
+      if (error.message === "onb1_duplicate_name" || error.message === "onb1_duplicate_regno") {
+        return { message: COMPANY_DUPLICATE_MESSAGE };
+      }
+      const notice = companyLinkNotice(error);
+      // N-Q0-1: log the code only; database text never reaches the page.
+      if (notice === LINK_FAILED_NOTICE) console.error("company handoff create failed", { code: error.code ?? null });
+      return { message: LINK_NOTICES[notice].message };
     }
-    if (!opp) return { message: "The opportunity was not found or you cannot edit it. Nothing was created." };
-    handoffLeadMetadataId = opp.lead_metadata_id ?? null;
-
-    const { data: existing, error: existingError } = await supabase
-      .from("companies")
-      .select("id, company_name")
-      .is("deleted_at", null)
-      .ilike("company_name", parsed.data.company_name)
-      .limit(1)
-      .maybeSingle();
-    if (existingError) {
-      console.error("company handoff duplicate check failed", { code: existingError.code ?? null });
-      return { message: "Existing companies could not be checked. Nothing was created. Try again." };
+    if ((data as { status?: unknown } | null)?.status !== "created_linked") {
+      console.error("company handoff create failed", { code: "unexpected_status" });
+      return { message: LINK_NOTICES[LINK_FAILED_NOTICE].message };
     }
-    if (existing) {
-      return {
-        message: `A company named "${existing.company_name}" already exists. Use "Link Existing Company" on the opportunity instead of creating a duplicate.`,
-      };
-    }
-  }
-
-  const { data: created, error } = await supabase.from("companies").insert(toPayload(parsed.data)).select("id").single();
-  if (error) return mapErr(error);
-
-  if (sourceOpportunityId && created) {
     const opportunityPath = `/admin/sales/opportunities/${sourceOpportunityId}`;
-    // The company exists now; returning to the form would invite a duplicate, so each later
-    // failure is reported on the opportunity page through a fixed notice instead.
-    // N-Q0-1: RLS filters an update it does not allow to zero rows without an error, so the row count is checked too.
-    const { data: linkedRows, error: linkError } = await supabase
-      .from("sales_opportunities")
-      .update({ company_id: created.id, updated_at: new Date().toISOString() })
-      .eq("id", sourceOpportunityId)
-      .select("id");
-    if (linkError || (linkedRows ?? []).length !== 1) {
-      console.error("company handoff opportunity link failed", { code: linkError?.code ?? "no_row_updated" });
-      revalidatePath("/admin/companies");
-      redirect(withNotice(opportunityPath, LINK_FAILED_NOTICE));
-    }
-    let activityLogged = true;
-    if (handoffLeadMetadataId) {
-      const { error: activityError } = await supabase.from("sales_activity").insert({
-        lead_metadata_id: handoffLeadMetadataId,
-        opportunity_id: sourceOpportunityId,
-        type: "company_created",
-        note: `Company "${parsed.data.company_name}" created and linked`,
-        actor_id: profile.id,
-      });
-      if (activityError) console.error("company_created activity insert failed", { code: activityError.code });
-      activityLogged = !activityError;
-    }
     revalidatePath(opportunityPath);
     revalidatePath("/admin/companies");
-    redirect(activityLogged ? opportunityPath : withNotice(opportunityPath, ACTIVITY_UNSAVED_NOTICE));
+    redirect(opportunityPath);
   }
+
+  // Standalone create is unchanged by ONB-1.
+  const { error } = await supabase.from("companies").insert(toPayload(parsed.data)).select("id").single();
+  if (error) return mapErr(error);
 
   revalidatePath("/admin/companies");
   redirect("/admin/companies");
