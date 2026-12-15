@@ -36,6 +36,7 @@ assert.deepEqual(
     "certificates /admin/certificates", "cert-templates /admin/certificates/templates",
     "sales /admin/sales", "sales_leads /admin/sales/leads", "sales_opportunities /admin/sales/opportunities",
     "sales_quotations /admin/sales/quotations", "invoices /admin/invoices",
+    "sponsorships /admin/sponsorships", // SF-UX02 D1 (M-D1a): Sales group, Editor minimum + Sponsorships grant
     "sales_followups /admin/sales/follow-ups", "sales_tasks /admin/sales/tasks", "sales_reports /admin/sales/reports",
     "marketing /admin/marketing", "marketing_campaigns /admin/marketing/campaigns", "marketing_contacts /admin/marketing/contacts",
     "news /admin/news", "gallery /admin/gallery", "faq /admin/faq", "downloads /admin/downloads",
