@@ -16,7 +16,7 @@ const M = [
   ["git blob check removed", L, "return sha256(text) === e.approved_sha256 && gitBlob(text) === e.approved_blob;", "return sha256(text) === e.approved_sha256 || e.approved_blob.length === 40;"],
   ["LF normalisation removed", L, "    const text = lf(content);", "    const text = content;"],
   ["status line not compared", L, "if (!e || e.path !== m[2] || lineOf(e) !== line) return false;", "if (!e || e.path !== m[2]) return false;"],
-  ["status line regex accepts any status", L, "const m = /^( M|\\?\\?) (.+)$/.exec(line);", "const m = /^(..) (.+)$/.exec(line);"],
+  // No mutant widens the status regex: it is equivalent, since the exact lineOf(e) !== line compare above rejects any other status.
   ["base blob at the pin not checked (M)", L, "e.status === \"M\" ? blobAt(root, pin, e.path) !== e.base_blob || blobAt(root, base, e.path) !== e.base_blob", "e.status === \"M\" ? blobAt(root, base, e.path) !== e.base_blob"],
   ["base blob at the contract base not checked (M)", L, "e.status === \"M\" ? blobAt(root, pin, e.path) !== e.base_blob || blobAt(root, base, e.path) !== e.base_blob", "e.status === \"M\" ? blobAt(root, pin, e.path) !== e.base_blob"],
   ["absent-at-pin check removed (A)", L, ": blobAt(root, pin, e.path) !== null || blobAt(root, base, e.path) !== null) return false;", ": blobAt(root, base, e.path) !== null) return false;"],

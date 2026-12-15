@@ -159,7 +159,7 @@ test("D1 manifest negative: one changed byte, a missing file, an extra unlisted 
   for (const extra of ["A\tapp/admin/(protected)/sponsorships/extra.tsx", "M\tlib/supabase/server.ts", "M\tpackage-lock.json", "A\tscripts/sfux02-d1-extra.mts", "D\tlib/sales/crm.ts"]) {
     assert.ok(sfux02D1ManifestProblems([...lines, extra], blobOf).length >= 1, extra);
   }
-  assert.equal(sfux02D1ManifestProblems([...lines, "R100\tlib/sales/crm.ts\tlib/sales/crm2.ts"], blobOf).length, 1, "rename line");
+  assert.deepEqual(sfux02D1ManifestProblems([...lines, "R100\tlib/sales/crm.ts\tlib/sales/crm2.ts"], blobOf), ["unexpected line: R100\tlib/sales/crm.ts\tlib/sales/crm2.ts"], "rename line");
   assert.equal(sfux02D1ManifestProblems(lines.map((l) => (l.endsWith(`\t${SFUX02_D1_SELF}`) ? `M\t${SFUX02_D1_SELF}` : l)), blobOf).length, 1, "self status");
   assert.deepEqual(sfux02D1CommittedProblems(root, "HEAD", ZERO), [`pin not found: ${ZERO}`], "missing pin");
   assert.ok(sfux02D1CommittedProblems(root, "HEAD", SFFT02_W3_PIN).length > 0, "wrong base (W2 release)");
