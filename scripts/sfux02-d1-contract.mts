@@ -110,7 +110,33 @@ check("Admin role checked in the action for cancel and exemptions", () => {
     assert.match(block(actions, name), /if \(!isAdmin\(profile\.role\)\) return \{ message: ADMIN_ONLY \};/);
   }
 });
-check("link also needs Quotations view", () => assert.match(block(actions, "linkSponsorshipToQuotation"), /requireModuleAccess\("sales_quotations"\)/));
+// N-7 static check (Owner GO a37d5dd5): the exact guard set of every exported action, as its leading statements. Link and
+// unlink also need Quotations view (N-9, same rule as the RPCs); cancel and the exemptions also need the Admin role.
+const EDIT = 'await requireModuleCapability("sponsorships", "edit");';
+const QUOTATIONS = 'await requireModuleAccess("sales_quotations");';
+const ADMIN = ['const profile = await requireModuleCapability("sponsorships", "edit");', "if (!isAdmin(profile.role)) return { message: ADMIN_ONLY };"];
+const GUARD_SETS: Record<string, string[]> = {
+  searchSponsorCompanies: [EDIT],
+  createSponsorshipCommitment: [EDIT],
+  updateSponsorshipCommitment: [EDIT],
+  updateSponsorshipNotes: [EDIT],
+  closeSponsorshipCommitment: [EDIT],
+  cancelSponsorshipCommitment: ADMIN,
+  linkSponsorshipToQuotation: [EDIT, QUOTATIONS],
+  unlinkSponsorshipFromQuotation: [EDIT, QUOTATIONS],
+  grantOperationalExemption: ADMIN,
+  revokeOperationalExemption: ADMIN,
+};
+check("N-7: the guard set covers every exported action", () => assert.deepEqual(Object.keys(GUARD_SETS).sort(), ACTIONS.map(([name]) => name).sort()));
+for (const [name, guards] of Object.entries(GUARD_SETS)) {
+  check(`N-7: ${name} guard set is exactly ${guards.length === 2 && guards[1] === QUOTATIONS ? "Sponsorships edit + Quotations view" : guards === ADMIN ? "Sponsorships edit + Admin" : "Sponsorships edit"}`, () => {
+    const body = block(actions, name);
+    const lines = body.slice(body.indexOf("{") + 1).trim().split("\n").map((line) => line.trim());
+    assert.deepEqual(lines.slice(0, guards.length), guards);
+    const calls = [...body.matchAll(/\b(requireModuleCapability|requireModuleAccess|requireRole|requireStaff|isAdmin)\(/g)].map((m) => m[1]);
+    assert.deepEqual(calls, guards.map((guard) => /\b(requireModuleCapability|requireModuleAccess|requireRole|requireStaff|isAdmin)\(/.exec(guard)![1]));
+  });
+}
 check("no direct write to a D1 table", () => {
   const app = [actions, read(P + "sponsorships/QuotationSponsorshipPanel.tsx"), read(P + "sponsorships/InvoiceSponsorshipCard.tsx")].join("\n");
   assert.doesNotMatch(app, /from\("(sponsorship_commitments|sponsorship_commitment_quotations|invoice_operational_exemptions)"\)\s*\.(insert|update|upsert|delete)/);

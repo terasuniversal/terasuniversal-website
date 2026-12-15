@@ -9,6 +9,7 @@ declare
   d jsonb; q uuid; q2 uuid; q3 uuid; inv uuid; inv2 uuid; ex uuid;
   c_lo uuid; c_po uuid; c_lpo uuid; c_hrd uuid; c_a uuid; c_b uuid; c_c uuid; c_x uuid; c_y uuid; c_t uuid;
   co0 int;
+  c_u uuid; c_v uuid; q_u uuid; q_v uuid; q_w uuid; inv_u uuid; a0 text; l0 text; l1 text; u0 int; u1 int;
   j_lo jsonb := '{"commitment_type":"LO","sponsor_kind":"employer","sponsor_name":"ABC Sdn. Bhd.","reference_no":"LO-001","issued_date":"2026-12-01","valid_until":"2027-03-31","amount_limit":"5000.00"}';
 begin
   select count(*) into co0 from public.companies;
@@ -354,6 +355,62 @@ begin
   perform d1t.lnk('SE', c_b, (d ->> 'q')::uuid, null);
   r := d1t.unl('FE', c_b, (d ->> 'q')::uuid);
   perform d1t.check('D1-U7 unlink on a QT whose invoice is not issued -> unlinked (no reason needed)', r = 'val:unlinked', r);
+
+  ---------------------------------------------------------------- T8: unlink authorisation (N-9, Owner GO a37d5dd5)
+  -- Unlink needs Sponsorships edit AND Quotations view, as link does. Refused calls keep their effect (p_keep true), so
+  -- a call that is not refused shows up in the "wrote nothing" checks below.
+  d := d1t.deal(false, false); q_u := (d ->> 'q')::uuid;
+  r := d1t.mkc('SE', '{"commitment_type":"LO","sponsor_kind":"employer","sponsor_name":"Unlink Gate Co","reference_no":"LO-UG1"}'); c_u := d1t.uid(r);
+  perform d1t.lnk('SE', c_u, q_u, null);
+  l0 := d1t.q(format('select count(*) from public.sponsorship_commitment_quotations where commitment_id = %L and quotation_id = %L', c_u, q_u));
+  u0 := d1t.acts(q_u, 'sponsorship_unlinked');
+  a0 := d1t.q('select count(*) from public.audit_logs');
+  r := d1t.unl('SP', c_u, q_u);
+  perform d1t.check('D1-T8 unlink needs sales_quotations view as well -> 42501', r like 'err:42501:%', r);
+  perform d1t.check('D1-T8 SP unlink refusal wrote nothing (link row, sponsorship_unlinked activity, audit rows)',
+    l0 = '1'
+    and d1t.q(format('select count(*) from public.sponsorship_commitment_quotations where commitment_id = %L and quotation_id = %L', c_u, q_u)) = l0
+    and d1t.acts(q_u, 'sponsorship_unlinked') = u0
+    and d1t.q('select count(*) from public.audit_logs') = a0,
+    l0 || '/' || u0 || '/' || a0);
+  l0 := d1t.q(format('select count(*) from public.sponsorship_commitment_quotations where commitment_id = %L and quotation_id = %L', c_u, q_u));
+  u0 := d1t.acts(q_u, 'sponsorship_unlinked');
+  a0 := d1t.q('select count(*) from public.audit_logs');
+  r := d1t.unl('FN', c_u, q_u);
+  perform d1t.check('D1-T8 quotations view without sponsorships edit: unlink -> 42501', r like 'err:42501:%', r);
+  r := d1t.unl('SV', c_u, q_u);
+  perform d1t.check('D1-T8 sponsorships view only: unlink -> 42501', r like 'err:42501:%', r);
+  r := d1t.unl('TR', c_u, q_u);
+  perform d1t.check('D1-T8 trainer with a grant: unlink -> 42501', r like 'err:42501:%', r);
+  r := d1t.unl('IN', c_u, q_u);
+  perform d1t.check('D1-T8 inactive editor with grants: unlink -> 42501', r like 'err:42501:%', r);
+  r := d1t.unl('ANON', c_u, q_u);
+  perform d1t.check('D1-T8 anon: unlink -> 42501 (no EXECUTE)', r like 'err:42501:%', r);
+  perform d1t.check('D1-T8 other unlink refusals wrote nothing (link row, sponsorship_unlinked activity, audit rows)',
+    l0 ~ '^[0-9]+$'
+    and d1t.q(format('select count(*) from public.sponsorship_commitment_quotations where commitment_id = %L and quotation_id = %L', c_u, q_u)) = l0
+    and d1t.acts(q_u, 'sponsorship_unlinked') = u0
+    and d1t.q('select count(*) from public.audit_logs') = a0,
+    l0 || '/' || u0 || '/' || a0);
+  -- Release on a voided parent (C537-3 path, reason given) is gated the same way.
+  d := d1t.deal(true, true); q_v := (d ->> 'q')::uuid; inv_u := (d ->> 'inv')::uuid;
+  r := d1t.mkc('SE', '{"commitment_type":"LO","sponsor_kind":"employer","sponsor_name":"Unlink Gate Co","reference_no":"LO-UG2"}'); c_v := d1t.uid(r);
+  perform d1t.lnk('SE', c_v, q_v, null);
+  perform d1t.issue(inv_u);
+  perform d1t.as_('SA', format('select public.void_and_revise_invoice(%L, %L)', inv_u, 'Customer changed the course dates'), false, true);
+  perform d1t.as_('SA', format('select public.create_quotation_revision(%L, gen_random_uuid())', q_v), false, true);
+  q_w := (select s.id from public.sales_quotations s where s.parent_quotation_id = q_v order by s.revision_no desc limit 1);
+  l1 := d1t.q(format('select count(*) from public.sponsorship_commitment_quotations where commitment_id = %L and quotation_id = %L', c_v, q_v));
+  u1 := d1t.acts(q_v, 'sponsorship_unlinked');
+  a0 := d1t.q('select count(*) from public.audit_logs');
+  r := d1t.unl('SP', c_v, q_v, 'PO replaced by the sponsor');
+  perform d1t.check('D1-T8 release on a voided parent needs sales_quotations view -> 42501', r like 'err:42501:%', r);
+  perform d1t.check('D1-T8 release refusal wrote nothing (voided parent set up, link row kept, no activity, no audit row)',
+    q_w is not null and l1 = '1'
+    and d1t.q(format('select count(*) from public.sponsorship_commitment_quotations where commitment_id = %L and quotation_id = %L', c_v, q_v)) = l1
+    and d1t.acts(q_v, 'sponsorship_unlinked') = u1
+    and d1t.q('select count(*) from public.audit_logs') = a0,
+    coalesce(q_w::text, '<no revision>') || '/' || l1 || '/' || u1 || '/' || a0);
 
   ---------------------------------------------------------------- T29 / T24 (end): companies untouched, I-1 holds
   perform d1t.check('D1-T29 no company row created by any D1 call', (select count(*) from public.companies) = co0, co0::text);

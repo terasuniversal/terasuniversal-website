@@ -61,7 +61,7 @@ begin
       ('public.create_sponsorship_commitment(jsonb)', '08751321149db93bca520a8622eecc98'),
       ('public.update_sponsorship_commitment(uuid,jsonb)', 'e045d72038d4ab78a29581338ac5d027'),
       ('public.link_commitment_to_quotation(uuid,uuid,numeric)', '950fa3253a2a2993ba88bf5e85de56e1'),
-      ('public.unlink_commitment_from_quotation(uuid,uuid,text)', 'cc875f5490344788851062718001282e'),
+      ('public.unlink_commitment_from_quotation(uuid,uuid,text)', '1e63e1a6363238067af8ddd4cc5102c9'),
       ('public.close_sponsorship_commitment(uuid,text)', 'c4e87570c673f79abc6e229bf2e1231e'),
       ('public.cancel_sponsorship_commitment(uuid,text)', '271bfb4f764f1a672a948a6f23154541'),
       ('public.list_sponsorship_commitments(jsonb)', 'e8d60fcc644c41dd08e06249b68c5549'),
@@ -443,7 +443,8 @@ declare
   v_release boolean;
   v_lead uuid;
 begin
-  if v_actor is null or not coalesce(app.can_module('sponsorships', 'edit'), false) then
+  if v_actor is null or not coalesce(app.can_module('sponsorships', 'edit'), false)
+     or not coalesce(app.can_module('sales_quotations', 'view'), false) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   if p_commitment_id is null or p_quotation_id is null then
@@ -677,7 +678,7 @@ begin
     ('public.create_sponsorship_commitment(jsonb)', '08751321149db93bca520a8622eecc98'),
     ('public.update_sponsorship_commitment(uuid,jsonb)', 'e045d72038d4ab78a29581338ac5d027'),
     ('public.link_commitment_to_quotation(uuid,uuid,numeric)', '950fa3253a2a2993ba88bf5e85de56e1'),
-    ('public.unlink_commitment_from_quotation(uuid,uuid,text)', 'cc875f5490344788851062718001282e'),
+    ('public.unlink_commitment_from_quotation(uuid,uuid,text)', '1e63e1a6363238067af8ddd4cc5102c9'),
     ('public.close_sponsorship_commitment(uuid,text)', 'c4e87570c673f79abc6e229bf2e1231e'),
     ('public.cancel_sponsorship_commitment(uuid,text)', '271bfb4f764f1a672a948a6f23154541'),
     ('public.list_sponsorship_commitments(jsonb)', 'e8d60fcc644c41dd08e06249b68c5549'),

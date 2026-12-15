@@ -151,6 +151,7 @@ export async function linkSponsorshipToQuotation(quotationId: string, _prev: Spo
 
 export async function unlinkSponsorshipFromQuotation(quotationId: string, commitmentId: string, _prev: SponsorshipActionState, formData: FormData): Promise<SponsorshipActionState> {
   await requireModuleCapability("sponsorships", "edit");
+  await requireModuleAccess("sales_quotations");
   const parsed = sponsorshipUnlinkSchema.safeParse({ commitment_id: commitmentId, quotation_id: quotationId, reason: text(formData, "reason") });
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   const supabase = await createSupabaseServerClient();
