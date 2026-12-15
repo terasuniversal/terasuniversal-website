@@ -116,6 +116,8 @@ const RPC_ERROR_MESSAGES: Record<string, string> = {
   invoice_quotation_mismatch: "This invoice does not belong to the opportunity's accepted quotation. Nothing was voided.",
   accepted_quotation_not_found: "This invoice's quotation is no longer accepted. Reload the page.",
   invalid_transition: "This opportunity is no longer won, so the invoice cannot be voided and revised. Reload the page.",
+  // SF-UX02 D1 M-D1c (C537-3): raised by the issue snapshot when a revision lacks a sponsorship link its parent still carries.
+  sponsorship_relink_required: "The quotation this invoice revises still carries a sponsorship reference that this quotation does not. Link it on this quotation's page (or release it from the voided quotation with a reason), then issue again.",
 };
 
 /**
