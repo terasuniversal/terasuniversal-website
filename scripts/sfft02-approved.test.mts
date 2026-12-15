@@ -13,6 +13,7 @@ import { revertSfft02, revertSfft02Foundation, SFFT02_CHANGED, SFFT02_ENTRIES, S
 import { revertSfft02B2inv, revertSfft02B2invInBase, SFFT02_B2INV_CHANGED } from "./sfft02-b2inv-approved.mts";
 import { revertSfft02W2, SFFT02_W2_ADMIN_ENTRIES, SFFT02_W2_PIN } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 (R1-4): the later layer
 import { revertSfft02W3, SFFT02_W3_ADMIN_ENTRIES, sfft02W3AdminApproved } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than SF-FT02 W2: undone before it
+import { revertSfux02D1, SFUX02_D1_ENTRIES } from "./sfux02-d1-approved.mts"; // SF-UX02 D1 is later than SF-FT02 W3: undone first, in read()
 import { INV_A1_PATH, INV_A1_PIN, invA1Approved, revertInvA1Foundation } from "./inv-a1-approved.mts";
 import { FT1R1_PIN } from "./ft1r1-approved.mts";
 import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
@@ -22,7 +23,7 @@ const rootPath = fileURLToPath(root);
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8" });
 // SF-FT02 W2 (R1-4): the W2 named edits are undone first, so every check below sees exactly the W1-release form
 // (identity for a file W2 does not edit); the W2 layer itself is tested in scripts/sfft02-w2-approved.test.mts.
-const read = (p: string) => revertSfft02W2(p, revertSfft02W3(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n")));
+const read = (p: string) => revertSfft02W2(p, revertSfft02W3(p, revertSfux02D1(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"))));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const B1 = SFFT02_ENTRIES.filter((e) => e.bundle === "B1").map((e) => e.path);
 
@@ -166,12 +167,17 @@ test("SF-FT02 s6: exactly the 8 B2-INV protected-area paths, each approved only 
     "supabase/migrations/20261202110000_invoice_payment_reconciliation.sql", "supabase/tests/crm_rbac/66_sfft02_b2inv.sql",
     "supabase/tests/crm_rbac/30_checks.sql", "lib/payments/toyyibpay-closure.ts",
     "supabase/migrations/20261202120000_invoice_payment_closure_amend.sql", "supabase/tests/crm_rbac/67_sfft02_b2inv_amend.sql"]);
+  // SF-UX02 D1 changes 30_checks.sql again: its SF-FT02 form is the e45dd30a content (read() undoes D1), checked as
+  // content; the D1 file on disk is never SF-FT02-approved.
+  const laterD1 = new Set(SFUX02_D1_ENTRIES.map((e) => e.path));
   for (const e of SFFT02_S6_ENTRIES) {
     const line = `${e.status === "A" ? "??" : " M"} ${e.path}`;
-    assert.equal(sfft02S6Approved(root, line, SFFT02_PIN), true, line);
-    assert.equal(sfft02S6Approved(root, `${e.status === "A" ? " M" : "??"} ${e.path}`, SFFT02_PIN), false, `${e.path} wrong status`);
-    assert.equal(sfft02S6Approved(root, line, SFFT02_PIN, "0".repeat(40)), false, `${e.path} missing pin`);
-    if (e.status === "M") assert.equal(sfft02S6Approved(root, line, "0".repeat(40)), false, `${e.path}: a contract base without the declared original is never exempt`);
+    const s6 = (l: string, b: string, pin?: string) => (laterD1.has(e.path) ? sfft02S6ContentApproved(root, l, b, read(e.path), pin) : sfft02S6Approved(root, l, b, pin));
+    assert.equal(s6(line, SFFT02_PIN), true, line);
+    if (laterD1.has(e.path)) assert.equal(sfft02S6Approved(root, line, SFFT02_PIN), false, `${e.path}: the D1 content is never SF-FT02-approved`);
+    assert.equal(s6(`${e.status === "A" ? " M" : "??"} ${e.path}`, SFFT02_PIN), false, `${e.path} wrong status`);
+    assert.equal(s6(line, SFFT02_PIN, "0".repeat(40)), false, `${e.path} missing pin`);
+    if (e.status === "M") assert.equal(s6(line, "0".repeat(40)), false, `${e.path}: a contract base without the declared original is never exempt`);
     const text = read(e.path);
     assert.equal(sfft02S6ContentApproved(root, line, SFFT02_PIN, text.replace(/\n/g, "\r\n")), true, `${e.path} CRLF normalised`);
     assert.equal(sfft02S6ContentApproved(root, line, SFFT02_PIN, text + " "), false, `${e.path} one byte appended`);

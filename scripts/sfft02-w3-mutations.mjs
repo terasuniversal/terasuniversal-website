@@ -31,7 +31,8 @@ const M = [
   ["an entry removed (receipt print page)", L, "__DROP_ENTRY__", "", LAYER_TEST],
   ["foundation filter widened to app/admin", F, "const outsideW3 = outsideW2.filter((path) => !sfft02W3AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE));", "const outsideW3 = outsideW2.filter((path) => !path.startsWith(\"app/admin/\"));", LAYER_TEST],
   ["new-files assertion also exempted", F, "!W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && ", "!W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && !sfft02W3AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE) && ", LAYER_TEST],
-  ["foundation filter dropped (import kept)", F, "  const outsideW3 = outsideW2.filter((path) => !sfft02W3AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 W3 exact paths */\n  assert.deepEqual(outsideW3, [], outsideW3.join(\", \"));\n", "  assert.deepEqual(outsideW2, [], outsideW2.join(\", \"));\n", LAYER_TEST],
+  // SF-UX02 D1 (N-5): the D1 filter now follows the W3 one; dropping the W3 filter feeds the D1 filter from outsideW2.
+  ["foundation filter dropped (import kept)", F, "  const outsideW3 = outsideW2.filter((path) => !sfft02W3AdminApproved(new URL(\"../\", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 W3 exact paths */\n  const outsideD1 = outsideW3.filter(", "  const outsideD1 = outsideW2.filter(", LAYER_TEST],
   ["W2 test: W3 gate exempts every W3 path (hides the W2 report)", "scripts/sfft02-w2-approved.test.mts", ".filter((p) => { try { return at(SFFT02_W3_PIN, p) === at(SFFT02_W2_PIN, p); } catch { return false; } })]);", "]);", LAYER_TEST],
   ["W2 test: W3 gate fails open on a missing file", "scripts/sfft02-w2-approved.test.mts", "catch { return false; }", "catch { return true; }", LAYER_TEST],
   // --- B3 payment safety -------------------------------------------------------------------------------------------
