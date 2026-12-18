@@ -17,6 +17,7 @@ import {
 import { revertSfft02Foundation, SFFT02_ENTRIES, SFFT02_PIN, SFFT02_S6_ENTRIES, sfft02AdminApproved } from "./sfft02-approved.mts";
 import { INV_A1_PIN, revertInvA1Foundation } from "./inv-a1-approved.mts";
 import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
+import { revertW27 } from "./w27-approved.mts"; // W27 P2-a is later than SF-FT02 W3: undone first, in read()
 import { revertSfft02W3, SFFT02_W3_ADMIN_ENTRIES, SFFT02_W3_CHANGED, SFFT02_W3_LIB, SFFT02_W3_PIN } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than W2: undone first, in read()
 
 const root = new URL("../", import.meta.url);
@@ -25,7 +26,7 @@ const env = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.aut
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8", env });
 // SF-FT02 W3: the W3 named edits are undone first, so every check below sees exactly the W2-release form (identity for
 // a file W3 does not edit); the W3 layer itself is tested in scripts/sfft02-w3-approved.test.mts.
-const read = (p: string) => revertSfft02W3(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"));
+const read = (p: string) => revertSfft02W3(p, revertW27(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n")));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const blobAt = (rev: string, p: string) => { try { return sh(["rev-parse", "--verify", "--quiet", `${rev}:${p}`]).trim(); } catch { return ""; } };
 const S6 = "scripts/s6-content-contract.mts";

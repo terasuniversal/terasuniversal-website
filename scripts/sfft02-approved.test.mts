@@ -16,13 +16,14 @@ import { revertSfft02W3, SFFT02_W3_ADMIN_ENTRIES, sfft02W3AdminApproved } from "
 import { INV_A1_PATH, INV_A1_PIN, invA1Approved, revertInvA1Foundation } from "./inv-a1-approved.mts";
 import { FT1R1_PIN } from "./ft1r1-approved.mts";
 import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
+import { revertW27 } from "./w27-approved.mts"; // W27 P2-a is later than SF-FT02 W3: undone first, in read()
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8" });
 // SF-FT02 W2 (R1-4): the W2 named edits are undone first, so every check below sees exactly the W1-release form
 // (identity for a file W2 does not edit); the W2 layer itself is tested in scripts/sfft02-w2-approved.test.mts.
-const read = (p: string) => revertSfft02W2(p, revertSfft02W3(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n")));
+const read = (p: string) => revertSfft02W2(p, revertSfft02W3(p, revertW27(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"))));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const B1 = SFFT02_ENTRIES.filter((e) => e.bundle === "B1").map((e) => e.path);
 

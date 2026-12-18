@@ -17,10 +17,11 @@ import { revertInvA1Foundation } from "./inv-a1-approved.mts"; // INV-A1 is late
 import { revertSfft02Foundation } from "./sfft02-approved.mts"; // SF-FT02 is later than INV-A1: undone before it
 import { revertSfft02W2Foundation } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than SF-FT02: undone before it
 import { revertSfft02W3Foundation } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than SF-FT02 W2: undone before it
+import { revertW27 } from "./w27-approved.mts"; // W27 P2-a is later than SF-FT02 W3: undone first, in read()
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
-const read = (p: string) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n");
+const read = (p: string) => revertW27(p, readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n"));
 // The tree W10-UX-01 was built on: main before L-C, pinned like the W9-G3 contract pins main 45672429, so the test
 // holds before commit, after commit and after merge (once committed, HEAD is the change itself). Fails closed: the
 // pin must resolve to exactly this commit; there is no fallback to HEAD or to a merge base.

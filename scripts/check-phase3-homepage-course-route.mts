@@ -14,6 +14,11 @@ assert.match(mapping, /course\.crmCourseId && course\.crmCourseId === session\.c
 assert.match(mapping, /course\.slug === session\.slug/);
 assert.match(homepage, /courseHref: scheduleSlug \? `\/training\/\$\{scheduleSlug\}`/);
 assert.doesNotMatch(homepage, /session\.slug \? `\/training/);
+// W27 P2-a (OWNER GO, approved B-5 decisions): "/" is the Website 2027 homepage; it keeps these names, and the course link
+// is built only from the catalogue course's slug, never from the raw RPC session slug.
+assert.match(homepage, /const scheduleSlug = course\?\.slug \?\? null;/);
+assert.doesNotMatch(homepage, /session\.slug/);
+assert.match(homepage, /import \{ catalogueCourseForSession, catalogueDurationText \} from "\.\.\/lib\/course-session-map";/);
 assert.match(catalogue, /slug: "intermediate-scaffolder-level-2"[\s\S]*?crmCourseId: "904293c4-8792-41d7-8744-42143887e577"/);
 
 console.log("Phase 3 homepage course-route checker: PASS");

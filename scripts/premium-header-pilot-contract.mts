@@ -130,7 +130,8 @@ check("route layouts (metadata, canonical) are unchanged against HEAD", () => {
 });
 check("PremiumHeader is used by the approved Premium pages, the pilot pages, the S4D-2B routes and the S4D-2C lead pages only", () => {
   const out = execFileSync("git", ["grep", "-l", "--untracked", "components/premium/PremiumHeader", "--", "app"], { cwd: rootPath, encoding: "utf8" });
-  assert.deepEqual(out.trim().split("\n").sort(), ["app/calendar/page.js", "app/page.js", "app/training/[slug]/page.js", "app/training/page.js", "app/training/scaffolding-competency/page.js", "app/insights/[slug]/page.js",
+  // W27 P2-a (OWNER GO, approved B-5 decisions): "/" now renders the W27 header instead (checked below), so it leaves this list.
+  assert.deepEqual(out.trim().split("\n").sort(), ["app/calendar/page.js", "app/training/[slug]/page.js", "app/training/page.js", "app/training/scaffolding-competency/page.js", "app/insights/[slug]/page.js",
     // S5B-1B Round 2: the 404 page and the local-only draft legal pages.
     "app/not-found.js", "app/privacy/[[...lang]]/page.js", "app/terms/[[...part]]/page.js",
     // S6: the local-preview eBook landing page (gated by TERAS_EBOOK_PREVIEW).
@@ -194,6 +195,31 @@ check("the shared header, menus and Footer are not modified by the pilot", () =>
     "components/MobileNav.js": "c8f1f2c717989bbb7a21cf8e78cf777bb5c8a6c7",
   };
   for (const [path, hash] of Object.entries(expected)) assert.equal(sha(path), hash, path);
+});
+
+// ---- W27 P2-a: the Website 2027 header on "/" (components/w27/W27Header.js) ------------------------------------
+const w27Home = read("app/page.js");
+const w27Header = read("components/w27/W27Header.js");
+check("W27: \"/\" renders W27Header once, before <main> (the banner landmark), and the footer after </main>", () => {
+  assert.equal((w27Home.match(/<W27Header \/>/g) ?? []).length, 1);
+  assert.match(w27Home, /<W27Header \/>\s*<main>/, "header immediately before <main>");
+  assert.equal((w27Home.match(/^\s*<main>$/gm) ?? []).length, 1, "exactly one <main> element");
+  assert.match(w27Home, /<\/main>\s*<W27Footer \/>/, "footer immediately after </main>");
+  assert.ok(!/PremiumHeader|components\/Header"/.test(w27Home), "no second header");
+  assert.match(w27Header, /<header className=/, "a <header> element (banner landmark)");
+});
+check("W27: the skip link still targets <main> on \"/\" (root layout SkipLink, #main-content main)", () => {
+  assert.match(read("app/layout.js"), /<SkipLink \/>/);
+  assert.match(read("app/layout.js"), /<div id="main-content">\{children\}<\/div>/);
+  assert.match(read("components/SkipLink.js"), /#main-content main/);
+});
+check("W27: the menu is a modal dialog with Escape, a focus trap and focus return; no inline script", () => {
+  assert.match(w27Header, /role="dialog" aria-modal="true" aria-label="Site menu"/);
+  assert.match(w27Header, /aria-expanded=\{open\} aria-controls="w27-menu"/);
+  assert.match(w27Header, /if \(event\.key === "Escape"\) \{ setOpen\(false\); return; \}/);
+  assert.match(w27Header, /event\.shiftKey && document\.activeElement === first/);
+  assert.match(w27Header, /if \(open\) closeBtn\.current\?\.focus\(\);\s*else if \(wasOpen\.current\) openBtn\.current\?\.focus\(\);/);
+  for (const source of [w27Header, w27Home]) assert.ok(!/dangerouslySetInnerHTML|<script|next\/script/.test(source), "inline script");
 });
 
 console.log(failures ? `\n${failures} semakan GAGAL` : "\nSemua semakan LULUS");

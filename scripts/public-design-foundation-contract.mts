@@ -97,12 +97,34 @@ const importers = sourceFiles.filter((path) => !path.startsWith("components/prem
 // Phase S4D-2C (owner-approved): /contact, /request-proposal, /request-proposal/success and /insights import PremiumHeader only.
 // S5B-1B Round 1 (owner-approved): /insights/[slug] (Premium header + footer) and the 404 page (Premium footer) join it.
 // S5B-1B Round 2: the local-only draft legal pages and their LegalDocument component join it.
+// W27 P2-a (OWNER GO, approved B-5 decisions; local until a separate GO-GIT): "/" is the Website 2027 homepage and leaves
+// the kit (it imports components/w27 instead; the checks below scope that kit). The legacy homepage components stay.
 check("kit is imported only by the homepage, the training calendar, the course pages, the training catalogue, the scaffolding category, the header-rollout content and lead pages and their own components", () =>
-  assert.deepEqual(importers, ["app/about/page.js", "app/calendar/page.js", "app/contact/page.js", "app/corporate-training/page.js", "app/ebook/[[...ebook]]/page.js" /* S6 local-preview eBook page */, "app/ebook/verify/[[...verify]]/page.js" /* W9-G3 eBook verification page (W9-G3.2) */, "app/faq/page.js", "app/gallery/page.js", "app/industries/[slug]/page.js", "app/industries/page.js", "app/insights/[slug]/page.js", "app/insights/page.js", "app/not-found.js", "app/page.js", "app/privacy/[[...lang]]/page.js", "app/request-proposal/page.js", "app/request-proposal/success/page.js", "app/resources/page.js", "app/search/page.js", "app/services/page.js", "app/services/scaffolding/page.js", "app/stories/page.js", "app/terms/[[...part]]/page.js", "app/training/[slug]/page.js", "app/training/page.js", "app/training/scaffolding-competency/page.js", "components/TrainingCalendar.js", "components/TrainingComparison.js", "components/TrainingFinder.js", "components/course/CourseSessions.tsx", "components/home/CoreProgrammes.js", "components/home/HomeHero.js", "components/home/UpcomingDates.js", "components/legal/LegalDocument.js", "components/training/CourseCatalogue.js"]));
+  assert.deepEqual(importers, ["app/about/page.js", "app/calendar/page.js", "app/contact/page.js", "app/corporate-training/page.js", "app/ebook/[[...ebook]]/page.js" /* S6 local-preview eBook page */, "app/ebook/verify/[[...verify]]/page.js" /* W9-G3 eBook verification page (W9-G3.2) */, "app/faq/page.js", "app/gallery/page.js", "app/industries/[slug]/page.js", "app/industries/page.js", "app/insights/[slug]/page.js", "app/insights/page.js", "app/not-found.js", "app/privacy/[[...lang]]/page.js", "app/request-proposal/page.js", "app/request-proposal/success/page.js", "app/resources/page.js", "app/search/page.js", "app/services/page.js", "app/services/scaffolding/page.js", "app/stories/page.js", "app/terms/[[...part]]/page.js", "app/training/[slug]/page.js", "app/training/page.js", "app/training/scaffolding-competency/page.js", "components/TrainingCalendar.js", "components/TrainingComparison.js", "components/TrainingFinder.js", "components/course/CourseSessions.tsx", "components/home/CoreProgrammes.js", "components/home/HomeHero.js", "components/home/UpcomingDates.js", "components/legal/LegalDocument.js", "components/training/CourseCatalogue.js"]));
 check("admin, certificate, verification and registration code never import the kit", () => {
   for (const path of sourceFiles.filter((file) => /^(app\/admin|components\/admin|app\/verify|app\/registration|components\/public)/.test(file))) {
     assert.ok(!importsKit(read(path)) && !/premium\.module\.css|header\.module\.css/.test(read(path)), path);
   }
+});
+
+// ---- W27 P2-a: the Website 2027 kit (components/w27) is scoped like the public kit --------------------------
+const importsW27 = (source: string) => /(?:from\s+|import\s+)["'][^"']*\/w27\/[^"']+["']/.test(source);
+check("W27: components/w27 is imported only by the homepage and the flag-gated /w27-preview page", () =>
+  assert.deepEqual(sourceFiles.filter((path) => !path.startsWith("components/w27/") && importsW27(read(path))).sort(), ["app/page.js", "app/w27-preview/page.js"]));
+check("W27: admin, certificate verification, registration and components/public never import components/w27", () => {
+  for (const path of sourceFiles.filter((file) => /^(app\/admin|components\/admin|app\/verify|app\/registration|components\/public|app\/api)/.test(file))) {
+    assert.ok(!importsW27(read(path)) && !/w27\.module\.css/.test(read(path)), path);
+  }
+});
+check("W27: W27 CSS has no @import, no @font-face and no :global selector; components/w27 never imports the public kit", () => {
+  const w27Files = sourceFiles.filter((path) => path.startsWith("components/w27/"));
+  assert.ok(w27Files.includes("components/w27/w27.module.css"), "w27.module.css present");
+  for (const path of w27Files.filter((file) => file.endsWith(".css"))) {
+    const css = read(path).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.ok(!/@import|@font-face|:global/.test(css), path);
+  }
+  for (const path of w27Files) assert.ok(!importsKit(read(path)), `${path} imports the public kit`);
+  assert.ok(!/w27/.test(read("app/globals.css")), "globals.css references W27");
 });
 
 // ---- header module: :global only inside the local .hdr scope ---------------------

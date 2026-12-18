@@ -6,6 +6,10 @@ import { faqItems } from "../data/faq.js";
 import { publicContact } from "../data/publicContact.js";
 
 // Contract for content/en/home.js and the homepage display email (Phase S1). Reads repository files only.
+// W27 P2-a (OWNER GO 18 Dec 2026, approved B-5 decisions; local until a separate GO-GIT): "/" is the Website 2027
+// homepage. Anchors are checked against what "/" renders now (app/page.js and components/w27), never against the kept,
+// unreferenced legacy homepage components; the W27 content gets the same route, anchor, no-hard-coded-data and email
+// checks. content/en/home.js keeps its own checks (the file is kept for the one-revert rollback).
 const root = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 
@@ -77,13 +81,45 @@ const routeExists = (path: string) => {
   const course = /^\/training\/([^/]+)$/.exec(path);
   return Boolean(course && pageIn("app/training/[slug]") && courseCatalog.some((entry) => entry.slug === course[1]));
 };
-const homepageSource = ["app/page.js", ...["CoreProgrammes", "UpcomingDates", "HomeFaq", "HomeContact", "Recognition", "DeliveryOptions", "HomeHero"].map((name) => `components/home/${name}.js`)].map(read).join("\n");
+const W27_RENDERED = ["app/page.js", ...["W27Header", "W27Hero", "W27Footer", "W27StickyCta", "W27Testimonial", "content", "credentials", "media"].map((name) => `components/w27/${name}.js`)];
+const homepageSource = W27_RENDERED.map(read).join("\n");
 check("links: every route exists and every #anchor is on the current homepage", () => {
   assert.ok(hrefs.length >= 10);
   for (const href of hrefs) {
     if (href.startsWith("#")) assert.ok(homepageSource.includes(`id="${href.slice(1)}"`), `anchor ${href}`);
     else assert.ok(routeExists(href.split(/[?#]/)[0]), `route ${href}`);
   }
+});
+
+// ---- W27 homepage content (P2-a) -------------------------------------------------
+const w27Content = read("components/w27/content.js");
+const w27Page = read("app/page.js");
+check("W27: \"/\" renders the W27 composition, not the legacy homepage components", () => {
+  assert.match(w27Page, /from "\.\.\/components\/w27\/content"/);
+  assert.ok(!/components\/home\/(CoreProgrammes|UpcomingDates|HomeFaq|HomeContact|Recognition|DeliveryOptions|HomeHero)"/.test(w27Page), "legacy homepage section imported");
+});
+check("W27: every route linked from the W27 homepage exists and every #anchor is on the W27 homepage", () => {
+  const links = [...homepageSource.matchAll(/href[:=]\s*\{?["`]([^"`$]+)["`]/g)].map((m) => m[1]).filter((href) => !/^(https?:|tel:|mailto:)/.test(href));
+  assert.ok(links.length >= 20, `links found: ${links.length}`);
+  for (const href of links) {
+    if (href.startsWith("#")) assert.ok(homepageSource.includes(`id="${href.slice(1)}"`), `anchor ${href}`);
+    else assert.ok(routeExists(href.split(/[?#]/)[0]), `route ${href}`);
+  }
+  for (const id of ["programmes", "upcoming-training", "courses", "contact", "recognition", "top"]) assert.ok(homepageSource.includes(`id="${id}"`), `#${id}`);
+});
+check("W27: no session data, fees, dates or seats are hard-coded in the W27 homepage or its content", () => {
+  for (const [name, text] of [["components/w27/content.js", w27Content], ["app/page.js", w27Page]] as const) {
+    assert.ok(!/RM\s?\d/.test(text), `${name}: fee amount`);
+    assert.ok(!/\b20\d\d-\d\d-\d\d\b/.test(text), `${name}: ISO date`);
+    assert.ok(!/\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* 20\d\d\b/.test(text), `${name}: calendar date`);
+    assert.ok(!/seats? (left|available|remaining)/i.test(text), `${name}: seat count`);
+  }
+  assert.match(w27Page, /const upcomingSchedules = await getUpcomingSchedules\(\);/, "sessions come from the CRM read (getUpcomingSchedules)");
+});
+check("W27: the W27 contact details read data/publicContact.js (one source); no email literal, no training@", () => {
+  assert.match(w27Content, /import \{ publicContact \} from "\.\.\/\.\.\/data\/publicContact"/);
+  assert.match(w27Content, /export const EMAIL = publicContact\.email;/);
+  for (const name of W27_RENDERED) assert.ok(!/@terasuniversal\.com\.my/.test(read(name)), `${name}: email literal`);
 });
 
 // ---- display email: homepage only, delivery unchanged ---------------------------

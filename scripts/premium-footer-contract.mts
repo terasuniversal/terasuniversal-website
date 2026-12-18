@@ -26,7 +26,9 @@ const check = (name: string, fn: () => void) => {
 const footer = read("components/premium/PremiumFooter.js");
 const css = read("components/premium/footer.module.css");
 const content = read("content/en/footer.js");
-const APPROVED = ["app/page.js", "app/training/page.js", "app/training/[slug]/page.js", "app/training/scaffolding-competency/page.js", "app/calendar/page.js", "app/about/page.js", "app/services/page.js", "app/corporate-training/page.js", "app/services/scaffolding/page.js", "app/industries/page.js", "app/industries/[slug]/page.js", "app/resources/page.js", "app/faq/page.js", "app/gallery/page.js", "app/stories/page.js", "app/search/page.js", "app/contact/page.js", "app/request-proposal/page.js", "app/insights/page.js",
+// W27 P2-a (OWNER GO, approved B-5 decisions; local until a separate GO-GIT): "/" now renders the W27 footer
+// (components/w27/W27Footer.js, checked at the end of this contract), so app/page.js leaves APPROVED.
+const APPROVED = ["app/training/page.js", "app/training/[slug]/page.js", "app/training/scaffolding-competency/page.js", "app/calendar/page.js", "app/about/page.js", "app/services/page.js", "app/corporate-training/page.js", "app/services/scaffolding/page.js", "app/industries/page.js", "app/industries/[slug]/page.js", "app/resources/page.js", "app/faq/page.js", "app/gallery/page.js", "app/stories/page.js", "app/search/page.js", "app/contact/page.js", "app/request-proposal/page.js", "app/insights/page.js",
   // S5B-1B Round 1 (owner-approved): the article page, the proposal success page and the 404 page.
   "app/insights/[slug]/page.js", "app/request-proposal/success/page.js", "app/not-found.js",
   // S5B-1B Round 2: the local-only draft legal pages (gated by TERAS_LEGAL_DRAFTS, noindex).
@@ -141,6 +143,42 @@ check("the shared footer is untouched by this phase (blob hash recorded in the S
   // W2-A (owner-approved): the address edit is undone first (scripts/w2a-address-approved.mts); everything else is pinned.
   const reverted = revertPublicFirst("components/Footer.js", readFileSync(new URL("components/Footer.js", root), "utf8"));
   assert.equal(execFileSync("git", ["hash-object", "--stdin", "--path=components/Footer.js"], { cwd: rootPath, encoding: "utf8", input: reverted }).trim(), "7b63674a24674cfec55cba90e02645658e35ee5d");
+});
+
+// ---- W27 P2-a: the Website 2027 footer on "/" and the homepage anchors other pages link to -----------------------
+const w27Home = read("app/page.js");
+const w27Footer = read("components/w27/W27Footer.js");
+const routeFile = (path: string) => ["page.js", "page.tsx"].some((file) => existsSync(new URL(`app${path === "/" ? "" : path}/${file}`, root)));
+check("W27: \"/\" renders W27Footer exactly once, after </main>; no PremiumFooter or shared footer on \"/\"", () => {
+  assert.equal((w27Home.match(/<W27Footer \/>/g) ?? []).length, 1);
+  assert.match(w27Home, /<\/main>\s*<W27Footer \/>/);
+  assert.doesNotMatch(w27Home, /PremiumFooter|components\/Footer"|<Footer \/>/);
+  assert.match(w27Footer, /<footer className=/);
+});
+check("W27: every W27 footer link is an existing route (and every #anchor exists on its page)", () => {
+  const hrefs = [...w27Footer.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
+  assert.ok(hrefs.length >= 12, `links: ${hrefs.length}`);
+  for (const href of hrefs) {
+    const [path, hash] = href.split("#");
+    const course = /^\/training\/([a-z0-9-]+)$/.exec(path);
+    assert.ok(routeFile(path) || (course && read("data/courseCatalog.js").includes(`slug: "${course[1]}"`)), `${href}: no route`);
+    if (hash) assert.ok(read(`app${path}/page.js`).includes(hash), `${href}: anchor not found`);
+  }
+});
+check("W27: no policy, eBook, placeholder or invented destination in the W27 footer (Privacy joins in P2-c only)", () => {
+  const code = w27Footer.replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(code, /privacy|terms|policy|pdpa|cookie|\/ebook|href="#"|href: "#"/i);
+  assert.doesNotMatch(code, /training@/);
+});
+check("W27: every \"/#anchor\" linked from another page exists on \"/\" or is redirected by a legacy-anchor map", () => {
+  const legacy = read("components/home/LegacyAnchors.js") + read("components/w27/W27LegacyAnchors.js");
+  const redirected = new Set([...legacy.matchAll(/^\s{2}"?([a-z-]+)"?: "[^"]+",$/gm)].map((m) => m[1]));
+  const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "app", "components", "lib", "content", "data"], { cwd: rootPath, encoding: "utf8" })
+    .split("\n").filter((path) => /\.(js|jsx|ts|tsx)$/.test(path) && !path.startsWith("components/home/") && !path.startsWith("components/w27/") && path !== "app/page.js");
+  const inbound = new Set(files.flatMap((path) => [...read(path).matchAll(/["'`]\/#([a-z][a-z0-9-]*)["'`]/g)].map((m) => m[1])));
+  assert.ok(inbound.has("contact") && inbound.has("faq"), `inbound anchors: ${[...inbound].join(", ")}`);
+  for (const id of inbound) assert.ok(new RegExp(`\\bid="${id}"`).test(w27Home) || redirected.has(id), `/#${id} lands nowhere on "/"`);
+  for (const id of ["faq", "newsletter", "delivery", "training", "services", "home"]) assert.ok(redirected.has(id), `legacy #${id} not redirected`);
 });
 
 console.log(failures ? `\n${failures} semakan GAGAL` : "\nSemua semakan LULUS");
