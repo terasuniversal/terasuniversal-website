@@ -7,10 +7,5 @@
       "has": [{ "type": "host", "value": { "suf": ".vercel.app" } }],
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
-  ],
-  "git": {
-    "deploymentEnabled": {
-      "feat/web2027-p2ab": false
-    }
-  }
+  ]
 }
