@@ -11,6 +11,7 @@ import { INVOICE_SETTLED_TERMS, invoicePaymentMode } from "../../../../lib/docum
 import { formatMalaysiaShortDate } from "../../../../lib/date-time";
 import { withPreparedBy } from "../../../../lib/sales/document-defaults";
 import { parsePaymentBlockSnapshot, type PaymentBlockAccount } from "../../../../lib/documents/payment-block";
+import { parseSponsorshipSnapshot, sponsorshipSnapshotLines } from "../../../../lib/sales/sponsorships";
 
 export const metadata = { title: "Invoice PDF — TERAS UNIVERSAL", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -114,6 +115,10 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
   const termsText = withPreparedBy(paymentMode === "payable"
     ? [invoicePaymentTerms(inv.due_date, fmtDate), inv.payment_terms?.trim() ?? ""].filter(Boolean).join("\n")
     : paymentMode === "withheld" ? paymentInstructions(inv.invoice_no) : INVOICE_SETTLED_TERMS[paymentMode], inv.prepared_by_name_snapshot);
+  // SF-UX02 D1: only a valid v1 sponsorship snapshot prints the references section; NULL (pre-D1), {"v":0} and an
+  // unreadable snapshot print the invoice exactly as before. No amount is printed.
+  const sponsorshipSnapshot = parseSponsorshipSnapshot(inv.sponsorship_snapshot);
+  const sponsorshipLines = sponsorshipSnapshot.version === 1 ? sponsorshipSnapshotLines(sponsorshipSnapshot.commitments) : null;
   const pages = layoutInvoicePages({
     items,
     billTo: [inv.billing_name, inv.billing_company, inv.billing_registration_no ? `Reg. No. ${inv.billing_registration_no}` : null, inv.billing_address, inv.training_service_address_snapshot ? `Training / Service Address: ${inv.training_service_address_snapshot}` : null, inv.billing_email, inv.billing_phone],
@@ -123,6 +128,7 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
     paymentCount: payments.length,
     termsText,
     notes: inv.notes,
+    sponsorshipLines,
   });
   const pageCount = pages.length;
   // SF-UX02 B2 (v1): up to two accounts frozen at issue, each with its full number; the allow-listed QR only beside the
@@ -317,6 +323,9 @@ export default async function InvoicePdfPage({ params }: { params: Promise<{ id:
                   : <div className="inv-pdf-balance"><span>Balance Due</span><span>{fmt(inv.balance_due)}</span></div>}</td></tr>
               </tbody></table></div></section>;
                 case "payments": return <div key={blockIndex}><div style={{ marginBottom: 12 }}><div style={{ fontSize: 11, color: "#667085", textTransform: "uppercase", marginBottom: 6 }}>Payments Received</div><table style={{ width: "100%", fontSize: 11.5, borderCollapse: "collapse" }}><tbody>{payments.map((p) => <tr key={p.id} style={{ borderBottom: "1px solid #eef1f6" }}><td style={{ padding: "4px 0" }}>{fmtDate(p.paid_at)}</td><td style={{ padding: "4px 0" }}>{PAYMENT_PROVIDER_LABELS[p.payment_provider]}{p.payment_reference ? ` (${p.payment_reference})` : ""}</td><td style={{ padding: "4px 0", textAlign: "right" }}>{fmt(receivedAmount(p))}</td></tr>)}</tbody></table></div></div>;
+                case "sponsorship": return block.first
+                  ? <section key={blockIndex} className="inv-pdf-section"><h2 className="inv-pdf-section-title">Sponsorship / Purchase Order References</h2><div className="inv-pdf-terms">{block.lines.join("\n")}</div></section>
+                  : <div key={blockIndex} className="inv-pdf-terms">{block.lines.join("\n")}</div>;
                 case "terms": return block.first
                   ? <section key={blockIndex} className="inv-pdf-section"><h2 className="inv-pdf-section-title">Invoice Terms</h2><div className="inv-pdf-terms">{block.lines.join("\n")}</div></section>
                   : <div key={blockIndex} className="inv-pdf-terms">{block.lines.join("\n")}</div>;

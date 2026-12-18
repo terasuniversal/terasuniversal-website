@@ -823,6 +823,94 @@ export const cancelInvoiceSchema = z.object({
 export type CancelInvoiceInput = z.infer<typeof cancelInvoiceSchema>;
 
 /**
+ * SF-UX02 D1 (Release 1): sponsorship commitments (LO / PO / HRD Corp grant), their quotation links and operational
+ * exemptions. Every bound is the D1 RPC's own (M-D1b / M-D1d); the database repeats every check and is the authority.
+ * Amounts are informational only: nothing here is a payment, a receivable or a credit.
+ */
+export const SPONSORSHIP_COMMITMENT_TYPES = ["LO", "PO", "HRD_GRANT"] as const;
+export const SPONSORSHIP_PO_KINDS = ["purchase_order", "local_order"] as const;
+export const SPONSORSHIP_SPONSOR_KINDS = ["customer", "employer", "third_party", "government", "hrd_corp"] as const;
+
+const sponsorshipDate = z.string().trim()
+  .refine((value) => value === "" || (/^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))), "Enter a valid date");
+// numeric(12,2) on the database: up to 10 digits before the point and 2 after.
+const sponsorshipAmount = z.string().trim()
+  .refine((value) => value === "" || /^\d{1,10}(\.\d{1,2})?$/.test(value), "Enter an amount such as 1500.00");
+const sponsorshipReason = z.string().trim()
+  .min(10, "Give a reason of at least 10 characters").max(500, "Keep the reason under 500 characters");
+
+export const sponsorshipCommitmentSchema = z.object({
+  commitment_type: z.enum(SPONSORSHIP_COMMITMENT_TYPES, { message: "Choose LO, PO or HRD Corp grant" }),
+  po_kind: z.union([z.literal(""), z.enum(SPONSORSHIP_PO_KINDS)]).default(""),
+  sponsor_kind: z.enum(SPONSORSHIP_SPONSOR_KINDS, { message: "Choose the sponsor type" }),
+  sponsor_company_id: z.string().trim().uuid("Choose a company from the list").optional().or(z.literal("")),
+  sponsor_name: z.string().trim().min(2, "Sponsor name is required").max(200, "Keep the sponsor name under 200 characters"),
+  sponsor_registration_no: z.string().trim().max(50, "Keep the registration number under 50 characters").optional().or(z.literal("")),
+  reference_no: z.string().trim().min(1, "Reference number is required").max(100, "Keep the reference number under 100 characters"),
+  issued_date: sponsorshipDate,
+  valid_until: sponsorshipDate,
+  amount_limit: sponsorshipAmount,
+  notes: z.string().trim().max(2000, "Keep the notes under 2000 characters").optional().or(z.literal("")),
+}).strict().superRefine((d, ctx) => {
+  // M-D1b: po_kind is set exactly when the type is PO (a government Local Order is a PO, D-PD-1).
+  if (d.commitment_type === "PO" && d.po_kind === "") {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["po_kind"], message: "Choose Purchase Order or Local Order" });
+  }
+  if (d.commitment_type !== "PO" && d.po_kind !== "") {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["po_kind"], message: "Only a PO has a PO kind" });
+  }
+  // Both are YYYY-MM-DD, so string order is date order.
+  if (d.issued_date && d.valid_until && d.valid_until < d.issued_date) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["valid_until"], message: "Valid until cannot be before the issued date" });
+  }
+});
+export type SponsorshipCommitmentInput = z.infer<typeof sponsorshipCommitmentSchema>;
+
+/** Once a linked invoice has left draft only these two fields may change (update_sponsorship_commitment, commitment_frozen). */
+export const sponsorshipCommitmentNotesSchema = z.object({
+  valid_until: sponsorshipDate,
+  notes: z.string().trim().max(2000, "Keep the notes under 2000 characters").optional().or(z.literal("")),
+}).strict();
+export type SponsorshipCommitmentNotesInput = z.infer<typeof sponsorshipCommitmentNotesSchema>;
+
+export const sponsorshipLinkSchema = z.object({
+  commitment_id: z.string().trim().uuid("Choose a sponsorship reference"),
+  quotation_id: z.string().trim().uuid(),
+  expected_amount: sponsorshipAmount,
+}).strict();
+export type SponsorshipLinkInput = z.infer<typeof sponsorshipLinkSchema>;
+
+/** The reason is optional, except when releasing a link from a quotation voided for revision (C537-3); the RPC enforces that. */
+export const sponsorshipUnlinkSchema = z.object({
+  commitment_id: z.string().trim().uuid(),
+  quotation_id: z.string().trim().uuid(),
+  reason: z.string().trim().max(500, "Keep the reason under 500 characters")
+    .refine((value) => value === "" || value.length >= 10, "Give a reason of at least 10 characters"),
+}).strict();
+export type SponsorshipUnlinkInput = z.infer<typeof sponsorshipUnlinkSchema>;
+
+export const sponsorshipCloseSchema = z.object({
+  reason: z.string().trim().max(500, "Keep the reason under 500 characters"),
+}).strict();
+
+export const sponsorshipCancelSchema = z.object({ reason: sponsorshipReason }).strict();
+
+/** M-D1d (D-PD-5): attend-before-payment exemption. No money effect; Admin role and Sponsorships edit (the RPC re-checks). */
+export const operationalExemptionGrantSchema = z.object({
+  invoice_id: z.string().trim().uuid(),
+  reason: sponsorshipReason,
+  reference_no: z.string().trim().min(1, "Reference number is required").max(100, "Keep the reference number under 100 characters"),
+  commitment_id: z.string().trim().uuid("Choose a sponsorship reference").optional().or(z.literal("")),
+}).strict();
+export type OperationalExemptionGrantInput = z.infer<typeof operationalExemptionGrantSchema>;
+
+export const operationalExemptionRevokeSchema = z.object({
+  exemption_id: z.string().trim().uuid(),
+  invoice_id: z.string().trim().uuid(),
+  reason: sponsorshipReason,
+}).strict();
+
+/**
  * Sales CRM Phase 4B — sales_tasks mutations. Priority reuses the same
  * low/medium/high family as salesLeadFollowUpSchema (see
  * 20260814250000_sales_tasks.sql's comment — this is deliberate, not an

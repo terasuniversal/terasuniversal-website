@@ -83,12 +83,16 @@ export interface InvoiceLayoutInput<T extends InvoiceLayoutItem> {
   /** Fixed terms line(s) plus optional free-text payment terms. */
   termsText: string;
   notes: string | null | undefined;
+  /** SF-UX02 D1: lines of the "Sponsorship / Purchase Order References" section (snapshot v1 only). Absent or empty:
+   * no section, and the layout is exactly what it was before D1. */
+  sponsorshipLines?: string[] | null;
 }
 
 /** "closing" is the payment instructions (official QR) beside the totals: the QR always shares a paper with the totals. */
 export type InvoiceFinalBlock =
   | { kind: "closing" }
   | { kind: "payments" }
+  | { kind: "sponsorship"; lines: string[]; first: boolean }
   | { kind: "terms"; lines: string[]; first: boolean }
   | { kind: "notes"; lines: string[] };
 
@@ -167,6 +171,7 @@ export function finalBlockHeight(block: InvoiceFinalBlock, input: { showTax: boo
   switch (block.kind) {
     case "closing": return CLOSING_CHROME + Math.max(CLOSING_PAYMENT, CLOSING_TOTALS + (input.showTax ? TOTALS_TAX_ROW : 0));
     case "payments": return PAYMENTS_HEAD + input.paymentCount * PAYMENTS_ROW;
+    case "sponsorship":
     case "terms": return (block.first ? SECTION_CHROME : 0) + Math.max(1, block.lines.length) * INVOICE_LINE.terms;
     case "notes": return NOTES_TOP + Math.max(1, block.lines.length) * INVOICE_LINE.notes;
   }
@@ -237,24 +242,27 @@ export function layoutInvoicePages<T extends InvoiceLayoutItem>(input: InvoiceLa
   place({ kind: "closing" });
   if (input.paymentCount > 0) place({ kind: "payments" });
 
-  // Terms and notes flow line by line; the section title stays with its first lines.
-  const flow = (kind: "terms" | "notes", lines: string[]) => {
+  // Sponsorship references, terms and notes flow line by line; the section title stays with its first lines.
+  // The sponsorship section uses the terms geometry (same section chrome, font and line height).
+  const flow = (kind: "sponsorship" | "terms" | "notes", lines: string[]) => {
     let remaining = lines.slice();
     let first = true;
     while (remaining.length > 0) {
-      const chrome = kind === "terms" ? (first ? SECTION_CHROME : 0) : NOTES_TOP;
-      const lineHeight = kind === "terms" ? INVOICE_LINE.terms : INVOICE_LINE.notes;
+      const chrome = kind === "notes" ? NOTES_TOP : (first ? SECTION_CHROME : 0);
+      const lineHeight = kind === "notes" ? INVOICE_LINE.notes : INVOICE_LINE.terms;
       let room = capacity() - used - chrome;
       if (room < lineHeight * Math.min(2, remaining.length) && !isEmpty(current())) { newPage(); room = capacity() - chrome; }
       const take = Math.max(1, Math.floor(room / lineHeight));
       const chunk = remaining.slice(0, take);
       remaining = remaining.slice(take);
-      const block: InvoiceFinalBlock = kind === "terms" ? { kind, lines: chunk, first } : { kind, lines: chunk };
+      const block: InvoiceFinalBlock = kind === "notes" ? { kind, lines: chunk } : { kind, lines: chunk, first };
       current().final.push(block);
       used += finalBlockHeight(block, input);
       first = false;
     }
   };
+  const sponsorshipLines = (input.sponsorshipLines ?? []).flatMap((line) => wrapLines(line, INVOICE_CPL.terms));
+  if (sponsorshipLines.length > 0) flow("sponsorship", sponsorshipLines);
   flow("terms", wrapLines(input.termsText, INVOICE_CPL.terms));
   const noteLines = input.notes?.trim() ? wrapLines(input.notes.trim(), INVOICE_CPL.notes) : [];
   if (noteLines.length > 0) flow("notes", noteLines);

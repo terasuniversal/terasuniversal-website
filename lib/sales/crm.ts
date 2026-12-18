@@ -149,9 +149,14 @@ export type SalesCrmActivityType =
   | "invoice_cancelled"
   | "qualification_changed"
   | "temperature_changed"
-  | "priority_changed";
+  | "priority_changed"
+  // SF-UX02 D1 M-D1b (A-2): written by link/unlink_commitment_from_quotation; no amount or sponsor name in the row.
+  | "sponsorship_linked"
+  | "sponsorship_unlinked";
 
 export const CRM_ACTIVITY_ICONS: Record<SalesCrmActivityType, string> = {
+  sponsorship_linked: "🔗",
+  sponsorship_unlinked: "⛓",
   qualification_changed: "✓",
   temperature_changed: "★",
   priority_changed: "↑",
@@ -189,6 +194,8 @@ export const CRM_ACTIVITY_ICONS: Record<SalesCrmActivityType, string> = {
 };
 
 export const CRM_ACTIVITY_LABELS: Record<SalesCrmActivityType, string> = {
+  sponsorship_linked: "Sponsorship reference linked",
+  sponsorship_unlinked: "Sponsorship reference unlinked",
   qualification_changed: "Qualification changed",
   temperature_changed: "Temperature changed",
   priority_changed: "Priority changed",
@@ -357,6 +364,8 @@ export interface SalesQuotationRow {
   cancelled_by?: string | null;
   /** SF-UX02 M-C3a: set only when the accepted quotation was voided together with this invoice for revision (void & revise). */
   void_and_revise_invoice_id?: string | null;
+  /** Test-data flag; SF-UX02 D1 refuses to link a test commitment to a live quotation and vice versa (commitment_test_mismatch). */
+  is_test?: boolean;
   customer_company_name: string | null;
   customer_contact_name: string | null;
   customer_registration_no: string | null;

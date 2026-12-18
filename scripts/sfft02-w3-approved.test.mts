@@ -18,12 +18,13 @@ import { revertSfft02W2Foundation, SFFT02_W2_ADMIN_ENTRIES, SFFT02_W2_CHANGED, S
 import { revertSfft02Foundation, SFFT02_PIN } from "./sfft02-approved.mts";
 import { INV_A1_PATH, INV_A1_PIN, invA1Approved } from "./inv-a1-approved.mts";
 import { W10UX_FOUNDATION } from "./w10ux-approved.mts";
+import { revertSfux02D1 } from "./sfux02-d1-approved.mts"; // SF-UX02 D1 is later than W3: undone first, in read()
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const env = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.autocrlf", GIT_CONFIG_VALUE_0: "false" };
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8", env });
-const read = (p: string) => readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n");
+const read = (p: string) => revertSfux02D1(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const blobAt = (rev: string, p: string) => sh(["rev-parse", `${rev}:${p}`]).trim();
 
