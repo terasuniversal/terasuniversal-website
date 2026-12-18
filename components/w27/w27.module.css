@@ -323,6 +323,10 @@
 .ftrCreds { display: grid; gap: 4px; margin-top: 18px; font-size: 14px; }
 .ftrCreds b { color: #fff; font-weight: 600; }
 .ftrBase { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 1px solid var(--w27-line-navy); margin-top: 56px; padding: 22px 0 26px; font-size: 13.5px; }
+/* W27 P2-c: the published Privacy Notice link in the bottom row (44 px target, underlined so it reads as a link). */
+.w27 .ftr .ftrLegal { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: var(--w27-silver); text-decoration: underline; text-underline-offset: 3px; }
+.w27 .ftr .ftrLegal:hover { color: #fff; }
+.ftrBase { align-items: center; }
 
 /* Mobile/tablet quick-action bar (the Website 2027 sticky CTA): appears once the hero buttons scroll out of view. */
 .mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 10px var(--w27-gutter) calc(10px + env(safe-area-inset-bottom)); background: rgba(11, 26, 43, .97); border-top: 1px solid rgba(255, 176, 0, .4); transform: translateY(110%); transition: transform .25s ease; }

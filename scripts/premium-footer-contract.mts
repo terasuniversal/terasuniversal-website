@@ -165,10 +165,25 @@ check("W27: every W27 footer link is an existing route (and every #anchor exists
     if (hash) assert.ok(read(`app${path}/page.js`).includes(hash), `${href}: anchor not found`);
   }
 });
-check("W27: no policy, eBook, placeholder or invented destination in the W27 footer (Privacy joins in P2-c only)", () => {
-  const code = w27Footer.replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+check("W27: no policy, eBook, placeholder or invented destination in the W27 footer (apart from the gated Privacy link)", () => {
+  // W27 P2-c: the one allowed legal link is removed here (exactly as written, proved below) before the ban is checked.
+  const gated = "{privacyPublished && <a className={s.ftrLegal} href={footerContent.privacyLink.href}>{footerContent.privacyLink.label}</a>}";
+  assert.equal(w27Footer.split(gated).length, 2, "the gated Privacy link appears exactly once");
+  const code = w27Footer.replace(gated, "").replace(/^import \{ (footerContent|privacyPublished) \} from "[^"]+";$/gm, "")
+    .replace(/^\s*\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
   assert.doesNotMatch(code, /privacy|terms|policy|pdpa|cookie|\/ebook|href="#"|href: "#"/i);
   assert.doesNotMatch(code, /training@/);
+});
+check("W27 P2-c: the W27 Privacy link is the shared same-tab /privacy link and renders only while privacyPublished", () => {
+  assert.deepEqual(footerContent.privacyLink, { label: "Privacy Notice", href: "/privacy" });
+  assert.match(w27Footer, /^import \{ privacyPublished \} from "\.\.\/\.\.\/lib\/privacy-publication";$/m);
+  assert.match(w27Footer, /^import \{ footerContent \} from "\.\.\/\.\.\/content\/en\/footer";$/m);
+  const w27Code = w27Footer.replace(/^\s*\/\/.*$/gm, "");
+  assert.equal((w27Code.match(/privacyLink/g) ?? []).length, 2, "label and href of the one link");
+  assert.equal((w27Code.match(/privacyPublished/g) ?? []).length, 2, "the import and the one gate");
+  assert.doesNotMatch(w27Footer.replace(/^\s*\/\/.*$/gm, ""), /\/terms|\/ebook|target="_blank"|PrivacyNoticeLink/);
+  // The link sits in the bottom row of the footer, after the copyright line, as in PremiumFooter.
+  assert.match(w27Footer, /<div className=\{`\$\{s\.wrap\} \$\{s\.ftrBase\}`\}><span>© [^<]+<\/span>\{privacyPublished && /);
 });
 check("W27: every \"/#anchor\" linked from another page exists on \"/\" or is redirected by a legacy-anchor map", () => {
   const legacy = read("components/home/LegacyAnchors.js") + read("components/w27/W27LegacyAnchors.js");
