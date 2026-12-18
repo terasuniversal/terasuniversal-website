@@ -29,4 +29,9 @@ export const programmeImages = {
   wah: { ...L_WAH_T495, alt: "Working at height training with a full-body harness" },
 };
 
+// Participant video testimonial (P2-b, R4): null until an authentic TERAS clip has written consent and Owner release (L).
+// Then: { h264, av1?, poster, captions (.vtt), transcript, caption, label, width, height }. The two clips in
+// D:\TERAS-MEDIA\VIDEO FEEDBACK are NOT released and are never referenced here.
+export const testimonialMedia = null;
+
 export const LOGO = { src: "/brand/teras-universal-logo-white.svg", width: 1184, height: 847 };

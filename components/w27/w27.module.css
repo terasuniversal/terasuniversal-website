@@ -440,3 +440,35 @@
   .util .lang > * { min-width: 34px; padding: 0 8px; }
   .mbar .btn { font-size: 13.5px; padding: 0 8px; }
 }
+
+/* ---- W27 P2-b (OWNER GO 18 Dec 2026, local): homepage additions. Same scoping rules as above. ---- */
+/* Calendar rows on "/" carry the fee from the shared session policy (feeShort, then the unit when an amount exists). */
+.calRowFee { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, .75fr) minmax(0, 1fr) minmax(0, .95fr) 170px; }
+.calTitle { text-decoration: none; }
+.calTitle:hover b { text-decoration: underline; text-decoration-color: var(--w27-gold); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.calFee { font-size: 14.5px; color: var(--w27-charcoal); }
+.w27 .calFee b { font-family: var(--w27-body); font-size: 15px; font-weight: 700; color: var(--w27-navy); }
+.calUnit { display: block; font-size: 13px; color: var(--w27-slate); }
+/* Participant video testimonial (R4): shown only once an authorised clip is configured (components/w27/media.js). */
+.vid { margin: 0; }
+.vidPlayer { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--w27-r-md); background: var(--w27-navy); }
+.vid figcaption { margin-top: 10px; font-size: 14px; color: var(--w27-slate); }
+.vidTranscript { margin-top: 8px; font-size: 15px; }
+.vidTranscript summary { cursor: pointer; font-weight: 600; color: var(--w27-navy); min-height: 44px; display: flex; align-items: center; }
+@media (max-width: 760px) {
+  .calRowFee { grid-template-columns: minmax(0, 1fr) auto; }
+  .calRowFee > :nth-child(2), .calRowFee > :nth-child(3), .calRowFee > :nth-child(4), .calRowFee > :nth-child(5) { grid-column: 1; grid-row: auto; font-size: 14px; }
+  .calRowFee > :nth-child(6) { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+  .calUnit { display: inline; margin-left: 4px; }
+  /* Competency tracks on phones (R2): the three levels become full-width rows that grow level by level, so each level
+     name sits on one line (no "Inter-mediate" break) at 15px, and the duration at 14px; nothing is cut off. */
+  .w27 .track h3 { font-size: 21px; }
+  .w27 .track .sub { font-size: 15px; margin-bottom: 18px; }
+  .lifts { height: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 0 0 20px; border-bottom: 0; }
+  .lifts li { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+  .lifts li:nth-child(1) { height: auto; width: 74%; }
+  .lifts li:nth-child(2) { height: auto; width: 87%; }
+  .lifts li:nth-child(3) { height: auto; width: 100%; }
+  .lifts b { font-size: 15px; line-height: 1.3; hyphens: manual; }
+  .lifts span { font-size: 14px; line-height: 1.4; text-align: right; }
+}

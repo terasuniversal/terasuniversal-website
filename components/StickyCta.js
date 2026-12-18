@@ -78,7 +78,9 @@ export default function StickyCta() {
 
   // GO-W27-P1 (Owner-approved, local preview only): the Website 2027 preview page carries its own sticky CTA
   // (components/w27/W27StickyCta.js), so the legacy bar steps aside there to avoid two stacked bars.
-  if (pathname === "/verify" || pathname?.startsWith("/verify/") || pathname === "/w27-preview") {
+  // W27 P2-b (Owner decision B-5 (4)): the Website 2027 homepage "/" carries the same W27 sticky CTA, so the legacy bar
+  // steps aside on "/" too. It is unchanged on every other route.
+  if (pathname === "/verify" || pathname?.startsWith("/verify/") || pathname === "/w27-preview" || pathname === "/") {
     return null;
   }
 
