@@ -76,7 +76,9 @@ export default function StickyCta() {
     };
   }, []);
 
-  if (pathname === "/verify" || pathname?.startsWith("/verify/")) {
+  // GO-W27-P1 (Owner-approved, local preview only): the Website 2027 preview page carries its own sticky CTA
+  // (components/w27/W27StickyCta.js), so the legacy bar steps aside there to avoid two stacked bars.
+  if (pathname === "/verify" || pathname?.startsWith("/verify/") || pathname === "/w27-preview") {
     return null;
   }
 
