@@ -476,3 +476,81 @@
   .lifts b { font-size: 15px; line-height: 1.3; hyphens: manual; }
   .lifts span { font-size: 14px; line-height: 1.4; text-align: right; }
 }
+/* W27 P2-e motion layer: PROPOSAL / PROTOTYPE ONLY (not in the application repository).
+   Appended to components/w27/w27.module.css in a local prototype export. Native CSS only: no library, no JavaScript,
+   no new client component, no hydration cost. Rules:
+   - Everything sits inside prefers-reduced-motion: no-preference (the existing reduce kill switch at the top of the file
+     stays as a second guard).
+   - Scroll reveals use CSS scroll-driven animations inside @supports (animation-timeline: view()). Browsers without
+     support never hide anything: they render the current static page exactly.
+   - Only transform, opacity and clip-path are animated (compositor or paint only: no layout shift, CLS stays 0).
+   - Nothing in the first viewport starts transparent: the hero headline and copy move with transform only, so the LCP
+     element is painted on the first frame.
+   - Fill mode is "backwards": once an animation has run, the element returns to its normal styles, so hover and focus
+     transforms still work and nothing stays pinned by a finished animation.
+   - Hover lifts apply only to devices with a fine pointer and real hover; keyboard focus gets the same feedback. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .w27 { --w27-ease-out: cubic-bezier(.2, .7, .2, 1); }
+
+  /* 1. Hero settle (time-based, once, on load). Transform only on the LCP candidates. */
+  .heroMedia img { animation: w27settle 1.6s var(--w27-ease-out) backwards; transform-origin: 60% 45%; }
+  .heroLabel { animation: w27rise .6s var(--w27-ease-out) backwards; }
+  .heroTitle span { animation: w27riseT .7s var(--w27-ease-out) backwards; }
+  .heroTitle span:nth-child(2) { animation-delay: .06s; } .heroTitle span:nth-child(3) { animation-delay: .12s; } .heroTitle span:nth-child(4) { animation-delay: .18s; }
+  .heroCopy { animation: w27riseT .7s .2s var(--w27-ease-out) backwards; }
+  .ctas { animation: w27rise .6s .28s var(--w27-ease-out) backwards; }
+  .route { animation: w27rise .6s var(--w27-ease-out) backwards; }
+  .route:nth-child(1) { animation-delay: .34s; } .route:nth-child(2) { animation-delay: .40s; } .route:nth-child(3) { animation-delay: .46s; }
+
+  /* 2. Scroll reveals (scrubbed by scroll position, below the first viewport only). Ranges are fixed scroll lengths, so
+     a tall card on a phone is fully opaque once its top has risen 220px into view, whatever its height. */
+  @supports (animation-timeline: view()) {
+    .sec .secHead, .introGrid > *, .jr, .prog, .rules li, .track, .whyItem, .facilGrid > *, .indGrid li, .art, .also {
+      animation: w27reveal linear backwards; animation-timeline: view(); animation-range: entry 0px entry 220px;
+    }
+    /* Stagger inside multi-column grids (wider screens only): later columns start a little later. */
+    @media (min-width: 761px) {
+      .progGrid > :nth-child(2), .tracks > :nth-child(2), .whyItems > :nth-child(2), .indGrid li:nth-child(4n+2), .resGrid > :nth-child(2), .journeys > :nth-child(2), .rules li:nth-child(2) { animation-range: entry 40px entry 260px; }
+      .progGrid > :nth-child(3), .tracks > :nth-child(3), .indGrid li:nth-child(4n+3), .resGrid > :nth-child(3), .rules li:nth-child(3) { animation-range: entry 80px entry 300px; }
+      .progGrid > :nth-child(4), .indGrid li:nth-child(4n+4) { animation-range: entry 120px entry 340px; }
+    }
+
+    /* 3. Competency tracks: once a track's gold base line enters the screen, its three levels rise from the base in
+       order (Basic, Intermediate, Advanced), then each gold cap draws across. Each level keeps its own named view
+       timeline so its ::before cap follows the same scroll position. */
+    .lifts li { view-timeline-name: --w27lift; animation: w27lift linear backwards; animation-timeline: --w27lift; animation-range: entry 100% entry calc(100% + 160px); }
+    .lifts li:nth-child(2) { animation-range: entry calc(100% + 50px) entry calc(100% + 210px); }
+    .lifts li:nth-child(3) { animation-range: entry calc(100% + 100px) entry calc(100% + 260px); }
+    .lifts li::before { transform-origin: left center; animation: w27cap linear backwards; animation-timeline: --w27lift; animation-range: entry calc(100% + 120px) entry calc(100% + 240px); }
+    .lifts li:nth-child(2)::before { animation-range: entry calc(100% + 170px) entry calc(100% + 290px); }
+    .lifts li:nth-child(3)::before { animation-range: entry calc(100% + 220px) entry calc(100% + 340px); }
+  }
+
+  /* 4. Card and CTA interactions (time-based, hover and keyboard focus). */
+  .btn { transition: background-color .18s, color .18s, border-color .18s, transform .18s var(--w27-ease-out), box-shadow .18s; }
+  .prog, .art, .route { transition: background-color .2s, border-color .2s, box-shadow .25s, transform .25s var(--w27-ease-out); }
+  .prog .photo img { transition: transform .7s var(--w27-ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover { transform: translateY(-2px); }
+    .btnGold:hover { box-shadow: 0 12px 26px -10px rgba(255, 176, 0, .65); }
+    .prog:hover, .art:hover { transform: translateY(-4px); }
+    .prog:hover .photo img { transform: scale(1.045); }
+    .route:hover { transform: translateY(-3px); }
+  }
+  .btn:active { transform: translateY(0); transition-duration: .06s; }
+  .btn:focus-visible { transform: translateY(-2px); }
+  .prog:focus-within, .art:focus-visible, .route:focus-visible { transform: translateY(-4px); }
+}
+
+@keyframes w27settle { from { transform: scale(1.06); } to { transform: none; } }
+@keyframes w27rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes w27riseT { from { transform: translateY(18px); } to { transform: none; } }
+@keyframes w27reveal { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes w27lift { from { clip-path: inset(100% 0 0 0); transform: translateY(10px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes w27cap { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Print and forced colours: always the static page. */
+@media print, (forced-colors: active) {
+  .w27 *, .w27 *::before, .w27 *::after { animation: none !important; transition: none !important; }
+}

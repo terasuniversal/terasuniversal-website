@@ -22,6 +22,7 @@ export default function W27Hero() {
         {!complete && <div className={`${s.heroPlaceholder} ${s.heroPhOnly}`} aria-hidden="true" />}
         {anyImage && (
           <picture>
+            {phone?.avif && <source media="(max-width: 760px)" type="image/avif" srcSet={phone.avif} />}
             <source media="(max-width: 760px)" srcSet={phone?.src || BLANK} />
             <source media="(max-width: 1024px)" srcSet={tablet?.src || BLANK} />
             <img src={desktopPoster?.src || BLANK} alt={complete ? heroMedia.alt : ""} width={size.width} height={size.height} fetchPriority="high" decoding="async" />

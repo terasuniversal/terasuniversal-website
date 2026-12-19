@@ -8,13 +8,15 @@
 // image and never request the video. A slot set to null simply drops out of the <picture>/<video> markup.
 
 const L_SCAFFOLD_T095 = { src: "/images/v2/course-card-scaffolding-T095.webp", width: 888, height: 592 };
+// P2-e: same L photograph, same 888x592 pixels, re-encoded as AVIF (q50) for the phone hero only (smaller LCP download).
+const L_SCAFFOLD_T095_AVIF = "/images/v2/course-card-scaffolding-T095.avif";
 const L_INSPECTOR_T234 = { src: "/images/v2/course-card-inspector-T234.webp", width: 700, height: 467 };
 const L_WAH_T495 = { src: "/images/v2/course-card-wah-T495.webp", width: 960, height: 640 };
 
 export const heroMedia = {
   alt: "TERAS trainees working on tube scaffolding at the TERAS practical training yard in Jitra, Kedah",
   // Phones (<=760px): L photograph T095 is wide enough (888px) for a stacked phone hero.
-  phone: L_SCAFFOLD_T095,
+  phone: { ...L_SCAFFOLD_T095, avif: L_SCAFFOLD_T095_AVIF },
   // Tablet and desktop need >=1440px sources. Pending release of authorised media (0006 photograph, 0003 drone video).
   tablet: null,
   desktopPoster: null,
