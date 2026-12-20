@@ -17,6 +17,7 @@ import {
 import { revertFt1r1 } from "./ft1r1-approved.mts"; // F-T1-r1 is later than S6-F1-R1: undone first
 import { revertSfft02, SFFT02_S6_ENTRIES } from "./sfft02-approved.mts"; // SF-FT02 is later than F-T1-r1: undone before it
 import { revertSfft02W2, SFFT02_W2_S6_ENTRIES } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than SF-FT02: undone first
+import { revertSfux02D1 } from "./sfux02-d1-approved.mts"; // SF-UX02 D1 is later than SF-FT02 W2: undone before it
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -150,7 +151,7 @@ test("S6-F1-R1 negative: wrong status line, an existing file at the baseline/con
 });
 
 test("S6-F1-R1 contract integrity: undoing the two named edits restores s6-content-contract.mts at the pin exactly", () => {
-  const read = (p: string) => revertFt1r1(p, revertSfft02(p, revertSfft02W2(p, lf(readFileSync(join(rootPath, p), "utf8"))))); // F-T1-r1: undo T1 first (fails closed); SF-FT02 before it, W2 before that
+  const read = (p: string) => revertFt1r1(p, revertSfft02(p, revertSfft02W2(p, revertSfux02D1(p, lf(readFileSync(join(rootPath, p), "utf8")))))); // F-T1-r1: undo T1 first (fails closed); SF-FT02 before it, W2 before that, D1 before W2
   const before = lf(git(["show", `${F1_PIN}:${S6}`]) + "\n");
   assert.equal(revertF1S6(read(S6)), before);
   assert.equal(F1_S6_EDITS.length, 2);

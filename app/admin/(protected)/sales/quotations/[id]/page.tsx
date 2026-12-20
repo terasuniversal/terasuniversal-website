@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "../../../../../../lib/supabase/server";
-import { requireRole, requireModuleAccess, hasModuleAccess, isCapabilityRoleEligible } from "../../../../../../lib/auth/session";
+import { requireRole, requireModuleAccess, hasModuleAccess, hasModuleCapability, isCapabilityRoleEligible } from "../../../../../../lib/auth/session";
 import { PageHead, Card, Badge, EmptyState, ReadErrorState } from "../../../../../../components/admin/ui";
 import { dueDateState, revisionLabel, type SalesActivityRow, type SalesQuotationRow, type SalesQuotationItemRow, type SalesTaskRow } from "../../../../../../lib/sales/crm";
 import { formatMalaysiaDate, formatMalaysiaDateTime } from "../../../../../../lib/date-time";
@@ -13,6 +13,7 @@ import { QuotationItemsEditor } from "../QuotationItemsEditor";
 import { QuotationActionsPanel } from "./QuotationActionsPanel";
 import { updateQuotationDraft } from "../actions";
 import { loadCourseCommercialOptions, normalizePackageIncludeItems } from "../../../../../../lib/sales/course-commercial";
+import { QuotationSponsorshipPanel } from "../../../sponsorships/QuotationSponsorshipPanel";
 
 export const metadata = { title: "Quotation Detail — TERAS UNIVERSAL Admin" };
 export const dynamic = "force-dynamic";
@@ -21,11 +22,14 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
   const profile = await requireRole("editor");
   await requireModuleAccess("sales_quotations");
   // Quotation changes need Quotations edit; creating the invoice writes to Invoices, so it needs that module's edit.
-  const [canEditQuotations, canEditInvoices, canViewOpportunities] = await Promise.all([
+  const [canEditQuotations, canEditInvoices, canViewOpportunities, canViewSponsorships, canEditSponsorships] = await Promise.all([
     hasModuleAccess("sales_quotations", "edit"),
     hasModuleAccess("invoices", "edit"),
     // Links to the opportunity are only rendered when the user can open it (UAT F-U6).
     hasModuleAccess("sales_opportunities"),
+    // SF-UX02 D1 (A-1): the sponsorship panel needs Sponsorships view; linking needs its edit capability.
+    hasModuleAccess("sponsorships"),
+    hasModuleCapability("sponsorships", "edit", profile),
   ]);
   // Same rule as app.can_module: admin, or an Editor with Custom Module Access, plus the module's Edit grant.
   const capable = isCapabilityRoleEligible(profile);
@@ -266,6 +270,19 @@ export default async function QuotationDetailPage({ params }: { params: Promise<
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div id="quotation-primary-action" className="ta-quotation-primary-action"><QuotationActionsPanel quotationId={id} quotationNo={q.quotation_no ?? ""} wasAccepted={Boolean(q.accepted_at)} voidedForRevision={voidedForRevision} canReviseAfterVoid={canReviseAfterVoid} status={q.status} canManage={(q.status === "accepted" ? canCreateInvoice : canManage) && !(q.status === "accepted" && invoiceReadError)} canCreateInvoice={canCreateInvoice} hasExistingInvoice={Boolean(existingInvoice)} existingInvoiceId={existingInvoice?.invoice_id ?? null} isExpired={expiry === "expired"} revisionRequestId={crypto.randomUUID()} deniedReason={q.status === "accepted" ? (invoiceReadError ? "Invoice status could not be loaded. Refresh the page to try again." : invoiceDeniedReason) : statusDeniedReason} /></div>
+          {canViewSponsorships && (
+            <QuotationSponsorshipPanel
+              supabase={supabase}
+              quotationId={id}
+              quotationStatus={q.status}
+              quotationTotal={Number(q.total)}
+              isTest={Boolean(q.is_test)}
+              voidedForRevision={voidedForRevision}
+              invoiceStatus={existingInvoice?.status ?? null}
+              invoiceStateKnown={!invoiceReadError}
+              canEdit={canEditSponsorships}
+            />
+          )}
           <Card title="Quotation Documents">
             <div className="ta-card-pad" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Link href={`/admin/quotation-pdf/${id}`} className="ta-btn ta-btn-outline ta-btn-sm" target="_blank">Print / PDF</Link></div>
           </Card>

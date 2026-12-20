@@ -71,6 +71,8 @@ export const NAV: NavGroup[] = [
       { key: "sales_opportunities", label: "Opportunities", href: "/admin/sales/opportunities", icon: "opportunities", minRole: "editor" },
       { key: "sales_quotations", label: "Quotations", href: "/admin/sales/quotations", icon: "quotations", minRole: "editor" },
       { key: "invoices", label: "Invoices", href: "/admin/invoices", icon: "quotations", minRole: "editor" },
+      // SF-UX02 D1: same key and floor as MODULE_ACCESS.sponsorships (catalog row from M-D1a).
+      { key: "sponsorships", label: "Sponsorships", href: "/admin/sponsorships", icon: "quotations", minRole: "editor" },
       // HRDF Claims is intentionally not in the menu (S1, Owner 2026-11-22): HRD Corp grants and claims are
       // managed in the official HRD Corp portal. /admin/hrdf-claims stays as a read-only legacy list.
       { key: "sales_followups", label: "Follow-ups", href: "/admin/sales/follow-ups", icon: "followups", minRole: "editor" },
