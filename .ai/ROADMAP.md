@@ -23,3 +23,16 @@ Shared roadmap for the TERAS Universal website/CRM and its agent workflow.
 
 - Live Supabase schema, RLS, grants, and read-only advisors were re-verified for the Marketing tables on 2026-08-28.
 - Local unauthenticated browser smoke check for `/admin/marketing` was completed on 2026-08-28.
+
+## SF-UX02 Phase C and post-release (10 Dec 2026)
+
+- **Phase C — Production LIVE and CLOSED** (9 Dec ~18:32Z).
+  - Prod ledger 206; main `46486032`; app `dpl_7TWGkNDpf68HJGjccBhJ8EDTh3gQ`; rollback candidate `dpl_DURDfxHU`.
+  - Evidence v1.1 `8be1430b`. Owner acceptance `b5497484`. Website closeout §501.
+  - Accepted NOT TESTED: S-1b-cert, S-3a-roles.
+- **Post-release queue** (preparation done; each Production touch needs a new Owner GO):
+  - S-3b first-real-use monitoring (window to 10 Dec 18:20Z);
+  - LEGACY Supabase CLI token revocation (Owner action);
+  - S-1b-cert `/verify` smoke (Owner lookup);
+  - Phase D Sponsorship decisions D-PD-1..9.
+- **Next:** Phase D (D1 sponsorship metadata, then D1-pay, then D3 credit note; refund DEFERRED), then RPT-01 Finance Reporting, then the Final Performance Benchmark.
