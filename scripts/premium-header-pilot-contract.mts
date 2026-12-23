@@ -8,6 +8,7 @@ import { revertS2_0 } from "./r2-s2-0-approved.mts";
 import { W4A_CHANGED } from "./w4a-approved.mts";
 import { revertW6seo } from "./w6seo-approved.mts";
 import { approvedRootLoading } from "./w10ux-approved.mts"; // W10-UX-01: root loading boundary moved to /calendar
+import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
 
 // Phase S4D-2A (owner-approved pilot): /about, /services and /corporate-training use the shared PremiumHeader instead
 // of their own legacy header. Phase S4D-2B (owner-approved rollout) adds the eight remaining eligible content routes.
@@ -184,7 +185,7 @@ check("the shared header, menus and Footer are not modified by the pilot", () =>
   // W4-a NE-1 (owner-approved): header.module.css carries the 359px spacing block; revertPublicFirst undoes it first
   // (scripts/w4a-approved.mts), so the pinned pre-pilot hash below still proves nothing else in the file moved.
   const sha = (path: string) => PF_CHANGED.includes(path) || path === "components/Footer.js" || W4A_CHANGED.includes(path)
-    ? execFileSync("git", ["hash-object", "--stdin", `--path=${path}`], { cwd: rootPath, encoding: "utf8", input: revertPublicFirst(path, readFileSync(new URL(path, root), "utf8")) }).trim()
+    ? execFileSync("git", ["hash-object", "--stdin", `--path=${path}`], { cwd: rootPath, encoding: "utf8", input: revertPublicFirst(path, revertW27(path, readFileSync(new URL(path, root), "utf8"))) }).trim()
     : execFileSync("git", ["hash-object", path], { cwd: rootPath, encoding: "utf8" }).trim();
   const expected: Record<string, string> = {
     "components/Footer.js": "7b63674a24674cfec55cba90e02645658e35ee5d",

@@ -6,7 +6,7 @@ import W27FooterMs from "../../components/w27/W27FooterMs";
 import W27StickyCta from "../../components/w27/W27StickyCta";
 import W27Testimonial from "../../components/w27/W27Testimonial";
 import { jkkpCredentialText } from "../../components/w27/credentials";
-import { Img, PhotoSlot, Placeholder, ResponsiveImg } from "../../components/w27/W27Photo";
+import { Img, PhotoSlot, Panel, ResponsiveImg } from "../../components/w27/W27Photo";
 import { homeImages, programmeImages, testimonialMedia } from "../../components/w27/media";
 import { malayDuration, malaySessionLabels } from "../../components/w27/sessionsMs";
 import { articleSlugs, PHONE, TEL, WHATSAPP } from "../../components/w27/content";
@@ -44,7 +44,7 @@ const withAlt = (images) => Object.fromEntries(Object.entries(images).map(([key,
 const photos = withAlt(homeImages);
 const cards = withAlt(programmeImages);
 const clip = testimonialMedia && { ...testimonialMedia, ...ms.testimonial.media };
-const Slot = ({ name, className }) => <PhotoSlot image={photos[name]} className={className} title={ms.photoToCome} text={ms.placeholders[name]} />;
+const Slot = ({ name, className }) => <PhotoSlot image={photos[name]} className={className} label={ms.panels[name]} />;
 const NewTab = () => <span className={s.srOnly}>{ms.newTab}</span>;
 
 export default async function MalayHomePage() {
@@ -141,7 +141,7 @@ export default async function MalayHomePage() {
                 const id = `w27-p-${p.official.replace(/\W+/g, "-").toLowerCase()}`;
                 return (
                   <article key={p.official} className={p.open ? `${s.prog} ${s.progOpen}` : s.prog} aria-labelledby={id}>
-                    {p.image ? <Img image={cards[p.image]} /> : <Placeholder title={ms.photoToCome} text={ms.placeholders.supervisor} />}
+                    {p.image ? <Img image={cards[p.image]} /> : <Panel />}
                     <div className={s.progBody}>
                       <p className={s.cat}>{p.cat}</p>
                       <h3 id={id}>{p.name}</h3>

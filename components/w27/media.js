@@ -6,8 +6,8 @@
 //   other (I, A, P, B, or E = an edit of an L photograph waiting for approval): NOT released. The files are kept OUTSIDE
 //        this repository and must never be added to it: no build, commit or upload of this tree can contain them. A
 //        local review proxy serves them under /w27-review to a process started with TERAS_W27_MEDIA_REVIEW=local.
-//        Without that switch, or on Vercel, the slot falls back to the released photograph or to its labelled
-//        placeholder: fail closed, no unreleased URL reaches the page.
+//        Without that switch, or on Vercel, the slot falls back to the released photograph or to a plain
+//        panel: fail closed, no unreleased URL reaches the page.
 // Releasing an asset = move its files to the public folder above and change its status to "L" (Owner approval per asset).
 //
 // Hero architecture (C2.1): desktop (>1024px) plays a muted loop video over its poster; tablet and phone get a static
@@ -49,7 +49,6 @@ export const heroMedia = {
   desktopVideo: visible(HERO_VIDEO_STATUS)
     ? { av1: `${videoDir(HERO_VIDEO_STATUS)}/hero-0003-720p.av1.mp4`, h264: `${videoDir(HERO_VIDEO_STATUS)}/hero-0003-720p.h264.mp4` }
     : null,
-  placeholder: "Hero media placeholder: authorised TERAS yard footage pending Owner release",
 };
 
 const CARD_SIZES = "(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 24vw";
@@ -57,7 +56,7 @@ const ERECTOR_ALT = "Scaffold erectors working on a tube scaffold at the TERAS y
 const INSPECTOR_ALT = "Scaffolding inspection practice on the TERAS yard";
 const WAH_ALT = "Working at height training with a full-body harness";
 
-// Programme cards. The Supervisor card has no entry on purpose: it keeps its placeholder until an authentic photograph
+// Programme cards. The Supervisor card has no entry on purpose: it keeps a plain panel until an authentic photograph
 // of a verified TERAS Supervisor course exists.
 export const programmeImages = {
   erector: still("E", "card-erector-T095", [480, 720], 720, 480, CARD_SIZES, ERECTOR_ALT) ?? { ...L_SCAFFOLD_T095, alt: ERECTOR_ALT },
@@ -65,7 +64,7 @@ export const programmeImages = {
   wah: still("E", "card-wah-T495", [480, 720], 720, 480, CARD_SIZES, WAH_ALT) ?? { ...L_WAH_T495, alt: WAH_ALT },
 };
 
-// Homepage section photographs. Null renders the slot's labelled placeholder (or, for finalCta, the plain navy field).
+// Homepage section photographs. Null renders a plain panel in the slot (or, for finalCta, the plain navy field).
 export const homeImages = {
   aboutYard: still("I", "about-yard-D0006", [480, 800, 1200], 1200, 1067, "(max-width: 760px) 92vw, (max-width: 1024px) 80vw, 44vw", "Trainees in harnesses and helmets building a tube scaffold at the TERAS yard, seen from above"),
   aboutTrainer: still("A", "about-trainer-T475", [400, 640], 640, 853, "(max-width: 760px) 44vw, (max-width: 1024px) 36vw, 20vw", "A TERAS trainer, seen from behind, watching trainees on a scaffold"),

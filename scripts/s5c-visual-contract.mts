@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { revertPublicFirst } from "./public-first-approved.mts";
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
+import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
 
 // S5C (owner-approved, local only): authentic TERAS drone photographs (October 2024, own training yard) replace the
 // abstract panels on /about and /contact and the scaffolding poster of unverified provenance on /services and
@@ -94,7 +95,7 @@ check("homepage hero: V3-R-2 component and its three image files pinned; R1-3 fi
   assert.match(read("components/home/HomeHero.js"), /const HERO_ALT = "AI-generated illustration: [^"]+Not a TERAS-owned or client-owned facility\."/);
 });
 check("AI disclosures elsewhere unchanged: /about hero caption, homepage hero and delivery captions, footer note", () => {
-  assert.ok(read("app/about/page.js").includes("<figcaption className={bridge.aiNote}>AI-generated illustration for visual representation.</figcaption>"));
+  assert.ok(revertW27("app/about/page.js", read("app/about/page.js")).includes("<figcaption className={bridge.aiNote}>AI-generated illustration for visual representation.</figcaption>"));
   assert.match(read("components/home/HomeHero.js"), /<figcaption className=\{styles\.note\}>AI-generated illustration — not a TERAS-owned or client-owned facility<\/figcaption>/);
   assert.match(read("components/home/DeliveryOptions.js"), /AI-generated illustration for visual representation\./);
   assert.match(read("content/en/footer.js"), /AI-generated illustrations/);

@@ -24,8 +24,10 @@ const PAGE = "app/page.js";
 const STICKY = "components/StickyCta.js";
 const LAYOUT = "app/layout.js"; // GO-W27-HTMLLANG-PREP-LOCAL: the root <html> is HtmlLang (lang="ms" under /ms only)
 const SCRIPTS = ["scripts/check-phase3-homepage-course-route.mts", "scripts/font-assets-contract.mts" /* HtmlLang */, "scripts/ft1r1-foundation.test.mts", "scripts/home-content-contract.mts", "scripts/inv-a1-foundation.test.mts",
-  "scripts/premium-footer-contract.mts", "scripts/premium-header-pilot-contract.mts", "scripts/public-design-foundation-contract.mts", "scripts/public-first-launch-contract.mts" /* HtmlLang */, "scripts/sfft02-approved.test.mts",
+  "scripts/premium-footer-contract.mts", "scripts/premium-header-pilot-contract.mts" /* and C-1 */, "scripts/public-design-foundation-contract.mts", "scripts/public-first-launch-contract.mts" /* HtmlLang */, "scripts/sfft02-approved.test.mts",
   "scripts/sfft02-w2-approved.test.mts", "scripts/sfft02-w3-approved.test.mts", "scripts/sfux02-d1-approved.test.mts" /* GO-W27-D1-CONTRACT-COMPATIBILITY-LOCAL */, "scripts/w4a-remediation-contract.mts" /* HtmlLang */, "scripts/w8h-homepage-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"];
+// C-1 (Owner-approved, 23 Dec 2026): released photographs, header accessibility, sitemap entries, certificate error text.
+const C1 = ["app/about/page.js", "app/gallery/page.js", "app/sitemap.js", "app/verify/VerificationResult.tsx", "components/premium/PremiumHeader.js", "content/en/training.js"];
 
 test("W27: the pinned baseline is one full commit and fails closed otherwise", () => {
   assert.equal(w27Baseline(root), W27_PIN);
@@ -34,11 +36,12 @@ test("W27: the pinned baseline is one full commit and fails closed otherwise", (
   }
 });
 
-test("W27: exactly the 20 exact paths (homepage, root layout, StickyCta, 17 contract scripts); base blob = the file at the pin", () => {
+test("W27: exactly the 26 exact paths (homepage, root layout, StickyCta, 6 C-1 files, 17 contract scripts); base blob = the file at the pin", () => {
   const m = w27Entries();
   assert.ok(m, "entry table well formed");
-  assert.deepEqual([...m!.keys()].sort(), [PAGE, LAYOUT, STICKY, ...SCRIPTS].sort());
-  assert.deepEqual(W27_CHANGED, [PAGE, LAYOUT, STICKY, ...SCRIPTS].sort());
+  assert.deepEqual([...m!.keys()].sort(), [PAGE, LAYOUT, STICKY, ...C1, ...SCRIPTS].sort());
+  assert.equal(m!.size, 26);
+  assert.deepEqual(W27_CHANGED, [PAGE, LAYOUT, STICKY, ...C1, ...SCRIPTS].sort());
   assert.ok(!W27_CHANGED.includes("scripts/w8h-approved.mts"), "A2 w8h-approved.mts is not changed");
   assert.equal(W27_EDIT_COUNT >= 1 + SCRIPTS.length, true, `named edits: ${W27_EDIT_COUNT}`);
   for (const e of W27_ENTRIES) assert.equal(sh(["rev-parse", `${W27_PIN}:${e.path}`]).trim(), e.base_blob, e.path);
@@ -80,6 +83,7 @@ test("W27: negative mutations of the content fail closed", () => {
     [STICKY, sticky.replace('pathname === "/w27-preview"', 'pathname?.startsWith("/w27")')],
     [STICKY, sticky.replace("W27 P2-b (Owner decision B-5 (4))", "W27 P2-b")],
     [STICKY, at(W27_PIN, STICKY)],
+    ...C1.flatMap((p): [string, string][] => [[p, read(p) + "\n"], [p, at(W27_PIN, p)], [p, read(p) + read(p)]]),
     ...SCRIPTS.flatMap((p): [string, string][] => [[p, read(p) + "\n"], [p, read(p).replace("W27", "W28")], [p, at(W27_PIN, p)], [p, read(p) + read(p)]]),
   ];
   for (const [p, text] of mutations) {
@@ -104,6 +108,8 @@ test("W27: negative mutations of the entry table are refused (no wildcard, direc
     ["script subdirectory", bad((e) => ({ ...e, path: "scripts/sub/x.mts" }))],
     ["script not .mts", bad((e) => ({ ...e, path: "scripts/x.ts" }))],
     ["script wildcard", bad((e) => ({ ...e, path: "scripts/*.mts" }))],
+    ["another .tsx", bad((e) => ({ ...e, path: "app/verify/page.tsx" }))],
+    ["another content file", bad((e) => ({ ...e, path: "content/en/home.js" }))],
     ["admin is not allowed", bad((e) => ({ ...e, path: "app/admin/page.tsx" }))],
     ["short blob", bad((e) => ({ ...e, approved_blob: e.approved_blob.slice(0, 8) }))],
     ["uppercase hash", bad((e) => ({ ...e, approved_sha256: e.approved_sha256.toUpperCase() }))],

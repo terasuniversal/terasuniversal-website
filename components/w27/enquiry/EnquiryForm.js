@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import s from "../w27.module.css";
 import styles from "./enquiry.module.css";
-import { limits, prepareEnquiry, sessionDates, sessionLabel, whatsappVerified } from "./enquiry";
+import { emailRecipients, enquiryChannels, limits, prepareEnquiry, sessionDates, sessionLabel, whatsappVerified } from "./enquiry";
 
 function Field({ id, label, value, required, optional, limit, error, hint, type, options, multiline,
   wide, onChange }) {
@@ -42,8 +42,13 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialValue
   const [type, setType] = useState("individual");
   const [draft, setDraft] = useState(initialValues);
   const [errors, setErrors] = useState({});
+  const [email, setEmail] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const messageRef = useRef(null);
   const corporate = type === "corporate";
-  const canOpen = privacyAvailable === true && whatsappVerified;
+  const channels = enquiryChannels(type);
+  const [primary, secondary] = channels;
+  const canOpen = (channel) => ready && privacyAvailable === true && (channel === "email" || whatsappVerified);
 
   useEffect(() => {
     setReady(true);
@@ -53,9 +58,11 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialValue
     setType(kind);
     setDraft(({ name, phone, email, course, session }) => ({ name, phone, email, course, session }));
     setErrors({});
+    setEmail(null);
   }
 
   function change(field, value) {
+    setEmail(null);
     setDraft((current) => {
       if (field === "course") return { ...current, course: value, session: "" };
       return { ...current, [field]: value };
@@ -85,13 +92,18 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialValue
     };
   }
 
-  function submit(event) {
-    event.preventDefault();
-    if (!ready || !canOpen) return;
+  function open(channel) {
+    if (!canOpen(channel)) return;
 
     const result = prepareEnquiry({ draft, type, courses, sessions, copy, privacyAvailable });
     setErrors(result.errors);
-    if (result.href) {
+    setCopied(false);
+    if (channel === "email" && result.email) {
+      setEmail(result.email);
+      if (result.email.href) window.open(result.email.href, "_self");
+      return;
+    }
+    if (channel === "whatsapp" && result.href) {
       window.open(result.href, "_blank", "noopener,noreferrer");
       return;
     }
@@ -102,6 +114,16 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialValue
     });
   }
 
+  async function copyMessage() {
+    try {
+      await navigator.clipboard.writeText(email.text);
+      setCopied(true);
+    } catch {
+      messageRef.current?.select(); // the browser refused: leave the text selected for a manual copy
+    }
+  }
+
+  const label = (channel) => (channel === "email" ? copy.openEmail : <>{copy.openWhatsApp}<span className={s.srOnly}>{copy.newTab}</span></>);
   const listedCourses = courses.map(({ slug, title }) => [slug, title]);
   const matchingDates = sessionDates(sessions, draft.course);
   const dates = matchingDates.map((date) => [date, sessionLabel(date, copy.lang)]);
@@ -122,7 +144,7 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialValue
         </div>
       </fieldset>
 
-      <form ref={formRef} noValidate autoComplete="off" onSubmit={submit}>
+      <form ref={formRef} noValidate autoComplete="off" onSubmit={(event) => { event.preventDefault(); open(primary); }}>
         <div className={styles.fields}>
           <Field {...field("name", { required: true })} />
           {corporate && <>
@@ -160,7 +182,7 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialValue
         </div>
 
         <div className={styles.privacy} id={`${id}-privacy`}>
-          <p>{copy.privacyShort}</p>
+          <p>{copy.privacyShort}{channels.includes("email") && ` ${copy.privacyEmail}`}</p>
           {privacyAvailable === true ? (
             <a className={s.link} href={privacyHref} hrefLang={copy.lang} target="_blank" rel="noopener noreferrer">
               {copy.privacyNotice}<span className={s.srOnly}>{copy.newTab}</span>
@@ -170,10 +192,29 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialValue
           )}
           {!whatsappVerified && <p role="status">{copy.whatsappUnavailable}</p>}
         </div>
-        <button type="submit" disabled={!ready || !canOpen} className={styles.submit}
-          aria-describedby={`${id}-privacy`}>
-          {copy.openWhatsApp}<span className={s.srOnly}>{copy.newTab}</span>
-        </button>
+        <div className={styles.actions}>
+          <button type="submit" disabled={!canOpen(primary)} className={styles.submit} aria-describedby={`${id}-privacy`}>
+            {label(primary)}
+          </button>
+          {secondary && (
+            <button type="button" disabled={!canOpen(secondary)} className={`${styles.submit} ${styles.secondary}`}
+              aria-describedby={`${id}-privacy`} onClick={() => open(secondary)}>
+              {label(secondary)}
+            </button>
+          )}
+        </div>
+        {channels.includes("email") && (
+          <p className={styles.address}>{copy.emailAddress} <a href={`mailto:${emailRecipients[type]}`}>{emailRecipients[type]}</a></p>
+        )}
+        {email && (
+          <div className={styles.draft}>
+            <p role="status">{email.href ? copy.emailReady : copy.emailLong}</p>
+            <label htmlFor={`${id}-message`}>{copy.emailMessage}</label>
+            <textarea id={`${id}-message`} ref={messageRef} readOnly rows={8} value={email.text} />
+            <button type="button" className={`${styles.submit} ${styles.secondary}`} onClick={copyMessage}>{copy.copyMessage}</button>
+            <span role="status" className={styles.copied}>{copied ? copy.copied : ""}</span>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -28,7 +28,7 @@ export default function PremiumHeader({ registerHref = "/calendar" }) {
   const { email, phone } = companyProfile.contact;
   return (
     <>
-      <div className={`${kit.px} ${hdr.top}`}>
+      <div className={`${kit.px} ${hdr.top}`} role="region" aria-label="Company information">
         <div className={kit.wrap}>
           <span>Industrial Safety Training &amp; Technical Competency</span>
           <nav className={hdr.topLinks} aria-label="Contact">
@@ -44,8 +44,8 @@ export default function PremiumHeader({ registerHref = "/calendar" }) {
             <Image src={LOGO_SRC} alt="TERAS UNIVERSAL" width={1184} height={847} unoptimized priority />
           </a>
           <MegaNav />
-          {/* The visible text shortens on narrow screens; the accessible name stays the full label. */}
-          <a className={`${kit.btn} ${hdr.regCta}`} href={registerHref} aria-label={registerCta.label}>
+          {/* The visible text shortens on narrow screens and is the accessible name, so speech input can use the words shown. */}
+          <a className={`${kit.btn} ${hdr.regCta}`} href={registerHref}>
             <span className={hdr.ctaLong}>{registerCta.label}</span>
             <span className={hdr.ctaShort}>{registerCta.shortLabel}</span>
           </a>

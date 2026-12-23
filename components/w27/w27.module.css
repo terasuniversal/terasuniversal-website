@@ -176,11 +176,13 @@
 .photo { position: relative; margin: 0; overflow: hidden; border-radius: var(--w27-r-md); background: #D9DEE3; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
 .photo picture, .finalMedia picture, .vidOpen picture { display: contents; }
-.ph { margin: 0; border-radius: var(--w27-r-md); border: 1.5px dashed #8A97A5; display: grid; place-content: center; text-align: center; gap: 6px; padding: 24px; color: var(--w27-charcoal); font-size: 14px; line-height: 1.45;
-  background: repeating-linear-gradient(135deg, #EEF1F4 0 12px, #E6EAEE 12px 13px); }
-.ph strong { font-family: var(--w27-head); font-size: 15px; color: var(--w27-navy); }
-.onNavy .ph, .jrCorp .ph { border-color: #5A7290; color: var(--w27-silver); background: repeating-linear-gradient(135deg, #142B44 0 12px, #18324F 12px 13px); }
-.onNavy .ph strong, .jrCorp .ph strong { color: #fff; }
+/* A slot without a released photograph (GO C-1, KO-16): the hero's navy scaffold grid, with at most a short public label. */
+.ph { margin: 0; border-radius: var(--w27-r-md); border: 0 solid var(--w27-line-navy); display: flex; align-items: flex-end; padding: 24px; color: #fff; background:
+  linear-gradient(90deg, rgba(174, 184, 196, .12) 1px, transparent 1px) 0 0 / 48px 48px,
+  linear-gradient(0deg, rgba(174, 184, 196, .12) 1px, transparent 1px) 0 0 / 48px 48px,
+  radial-gradient(120% 90% at 78% 20%, #1E3D60 0%, var(--w27-navy) 60%, var(--w27-navy-deep) 100%); }
+.ph strong { padding-top: 12px; border-top: 3px solid var(--w27-gold); font-family: var(--w27-head); font-size: 17px; line-height: 1.3; color: #fff; }
+.onNavy .ph { border-width: 1px; }
 
 /* Credentials ------------------------------------------------------------------- */
 .creds { background: var(--w27-navy); color: #fff; border-top: 1px solid var(--w27-line-navy); }
@@ -304,6 +306,8 @@
 /* Stories ------------------------------------------------------------------------- */
 .storiesGrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(40px, 6vw, 96px); align-items: center; }
 .w27 .storiesGrid h2 { margin-bottom: 20px; }
+/* No released testimonial video yet: the text keeps the full row (GO C-1). */
+.storiesGrid > :only-child { grid-column: 1 / -1; max-width: 72ch; }
 .vidSlot { aspect-ratio: 16 / 9; border-radius: var(--w27-r-md); background: var(--w27-navy); color: #fff; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px; position: relative; overflow: hidden; }
 .vidSlot::before { content: ""; position: absolute; inset: 14px; border: 1.5px dashed #5A7290; border-radius: 6px; }
 .play { width: 74px; height: 74px; border-radius: 50%; border: 2px solid var(--w27-gold); display: grid; place-items: center; }
@@ -598,3 +602,10 @@
 }
 /* GO A A-3: the testimonial placeholder grows with its text instead of clipping it */
 @media (max-width: 560px) { .vidSlot { aspect-ratio: auto; padding-block: 36px; } }
+
+/* GO C-1 (W27-02): between phone and small laptop the schedule row keeps its columns without pushing past the page edge */
+@media (min-width: 761px) and (max-width: 900px) {
+  .calRowFee { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.1fr) auto; gap: 12px; }
+  .calRowFee .btn { padding-inline: 14px; }
+  .calRowFee > * { min-width: 0; overflow-wrap: anywhere; }
+}

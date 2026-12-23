@@ -34,7 +34,7 @@ export function VerificationResult({ result, failure }: { result: VerifyRow | nu
         <div style={{ fontSize: 26 }}>⚠️</div>
         <strong style={{ color: "#d64545", fontSize: 16 }}>{failure ? "Verification Temporarily Unavailable" : "Certificate Not Found"}</strong>
         <p style={{ color: "#667085", margin: "8px 0 0", fontSize: 13 }}>
-          {failure ? "We couldn&apos;t complete verification right now. Please try again later." : "We couldn&apos;t verify this certificate. Please check the number/token and try again."}
+          {failure ? "We couldn’t complete verification right now. Please try again later." : "We couldn’t verify this certificate. Please check the number/token and try again."}
         </p>
         <p style={{ color: "#667085", margin: "10px 0 0", fontSize: 12 }}>
           For further verification, contact TERAS UNIVERSAL: {CONTACT}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { trainingContent } from "../content/en/training.js";
+import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
 
 // Phase S4C contract for the training catalogue (/training): every card comes from data/courseCatalog.js and links to a
 // real course route, the filter categories come from the catalogue, the page keeps its enquiry pathways and wording, and
@@ -59,8 +60,12 @@ check("brand: the slogan is the official tagline", () => {
   assert.match(read("data/companyProfile.js"), new RegExp(`tagline: "${trainingContent.slogan.replace(/\./g, "\\.")}"`));
 });
 check("imagery: the existing hero illustration is captioned as AI-generated and no new image is used", () => {
-  assert.equal(trainingContent.hero.image.caption, "AI-generated illustration");
-  assert.equal(trainingContent.hero.image.src, "/images/v2/delivery-instructor-led-male-branded.webp");
+  // W27 C-1 (Owner-approved): the live hero is the released photograph T495; the S4C wording is proven on the content before it.
+  const before = /image: \{ src: "([^"]+)", alt: "[^"]+", caption: "([^"]+)" \}/.exec(revertW27("content/en/training.js", read("content/en/training.js")))!;
+  assert.equal(before[2], "AI-generated illustration");
+  assert.equal(before[1], "/images/v2/delivery-instructor-led-male-branded.webp");
+  assert.equal(trainingContent.hero.image.src, "/images/v2/course-card-wah-T495.webp");
+  assert.doesNotMatch(JSON.stringify(trainingContent.hero.image), /AI-generated/);
 });
 check("claims: no regulatory, accreditation or certification claim in the catalogue page copy", () => {
   const copy = JSON.stringify(trainingContent, (key, value) => (typeof value === "function" ? String(value) : value));

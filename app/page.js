@@ -8,7 +8,7 @@ import W27Testimonial from "../components/w27/W27Testimonial";
 import W27LegacyAnchors from "../components/w27/W27LegacyAnchors";
 import LegacyAnchors from "../components/home/LegacyAnchors";
 import { jkkpCredentialText } from "../components/w27/credentials";
-import { Img, PhotoSlot, Placeholder, ResponsiveImg } from "../components/w27/W27Photo";
+import { Img, PhotoSlot, Panel, ResponsiveImg } from "../components/w27/W27Photo";
 import { homeImages, programmeImages } from "../components/w27/media";
 import { articleSlugs, corporateSteps, individualSteps, industries, programmes, tracks, why, PHONE, TEL, WHATSAPP } from "../components/w27/content";
 import { insights } from "../data/insights";
@@ -97,8 +97,8 @@ export default async function HomePage() {
               <a className={s.link} href="/about">About TERAS</a>
             </div>
             <figure className={s.duo}>
-              <PhotoSlot image={homeImages.aboutYard} className={s.duoBig} title="Photo to come" text="Authentic TERAS yard photograph, pending Owner release" />
-              <PhotoSlot image={homeImages.aboutTrainer} className={s.duoSmall} title="Photo to come" text="TERAS trainer, with written consent" />
+              <PhotoSlot image={homeImages.aboutYard} className={s.duoBig} />
+              <PhotoSlot image={homeImages.aboutTrainer} className={s.duoSmall} />
               <figcaption>The TERAS practical training yard, Jitra, Kedah.</figcaption>
             </figure>
           </div>
@@ -109,7 +109,7 @@ export default async function HomePage() {
             <div className={s.secHead}><div><p className={s.kicker}>Two ways to train</p><h2 id="w27-jr-h">For your workforce, or for your own next step.</h2><p>Companies and individuals follow different routes. Choose yours.</p></div></div>
             <div className={s.journeys}>
               <article className={`${s.jr} ${s.jrCorp}`} id="journey-corporate" aria-labelledby="w27-jc-h">
-                <PhotoSlot image={homeImages.corporate} title="Photo to come" text="Authentic TERAS group training photograph, pending Owner release" />
+                <PhotoSlot image={homeImages.corporate} />
                 <div className={s.jrBody}>
                   <p className={s.jrTag}>For companies</p>
                   <h3 id="w27-jc-h">Corporate training solutions</h3>
@@ -119,7 +119,7 @@ export default async function HomePage() {
                 </div>
               </article>
               <article className={s.jr} id="journey-individual" aria-labelledby="w27-ji-h">
-                <PhotoSlot image={homeImages.individual} title="Photo to come" text="Authentic TERAS trainee photograph, pending Owner release" />
+                <PhotoSlot image={homeImages.individual} />
                 <div className={s.jrBody}>
                   <p className={s.jrTag}>For individuals</p>
                   <h3 id="w27-ji-h">Public classes</h3>
@@ -140,7 +140,7 @@ export default async function HomePage() {
                 const id = `w27-p-${p.name.replace(/\W+/g, "-").toLowerCase()}`;
                 return (
                   <article key={p.name} className={p.open ? `${s.prog} ${s.progOpen}` : s.prog} aria-labelledby={id}>
-                    {p.image ? <Img image={programmeImages[p.image]} /> : <Placeholder title="Photo to come" text="Authentic TERAS supervisor training photograph required" />}
+                    {p.image ? <Img image={programmeImages[p.image]} /> : <Panel />}
                     <div className={s.progBody}>
                       <p className={s.cat}>{p.cat}</p>
                       <h3 id={id}>{p.name}</h3>
@@ -187,10 +187,10 @@ export default async function HomePage() {
           <div className={s.wrap}>
             <div className={s.secHead}><div><p className={s.kicker}>Training facilities</p><h2 id="w27-facil-h">A full-size practical yard in Jitra, Kedah.</h2></div><a className={s.link} href="/about#about-facilities-title">Visit the facilities page</a></div>
             <div className={s.facilGrid}>
-              <PhotoSlot image={homeImages.facilityAerial} className={s.f1} title="Photo to come" text="Aerial view of the TERAS training yard, pending Owner release" />
-              <PhotoSlot image={homeImages.facilityWah} title="Photo to come" text="Working at height structure" />
-              <PhotoSlot image={homeImages.facilityInspection} title="Photo to come" text="Inspection practice" />
-              <PhotoSlot image={homeImages.facilityClassroom} className={s.f4} title="Photo to come" text="TERAS classroom, without identifiable participants or with written consent" />
+              <PhotoSlot image={homeImages.facilityAerial} className={s.f1} label="Practical training yard" />
+              <PhotoSlot image={homeImages.facilityWah} label="Working at height structure" />
+              <PhotoSlot image={homeImages.facilityInspection} label="Inspection practice" />
+              <PhotoSlot image={homeImages.facilityClassroom} className={s.f4} label="Classroom" />
             </div>
           </div>
         </section>

@@ -1,10 +1,10 @@
 import s from "./w27.module.css";
 
 // Photograph slots for the Website 2027 homepage. A slot without a visible asset (components/w27/media.js release gate)
-// renders its labelled placeholder. Photographs below the hero load lazily and declare their size (no layout shift).
+// renders a plain navy panel (GO C-1, KO-16): never internal wording, at most a short public label. Photographs below the hero load lazily and declare their size (no layout shift).
 
-export function Placeholder({ title, text, className = "" }) {
-  return <div className={`${s.ph} ${className}`}><strong>{title}</strong>{text}</div>;
+export function Panel({ label, className = "" }) {
+  return <div className={`${s.ph} ${className}`} aria-hidden={label ? undefined : "true"}>{label && <strong>{label}</strong>}</div>;
 }
 
 export function ResponsiveImg({ image }) {
@@ -23,6 +23,6 @@ export function Img({ image, className = "" }) {
   return <div className={`${s.photo} ${className}`}><ResponsiveImg image={image} /></div>;
 }
 
-export function PhotoSlot({ image, title, text, className }) {
-  return image ? <Img image={image} className={className} /> : <Placeholder title={title} text={text} className={className} />;
+export function PhotoSlot({ image, label, className }) {
+  return image ? <Img image={image} className={className} /> : <Panel label={label} className={className} />;
 }

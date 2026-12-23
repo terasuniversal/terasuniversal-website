@@ -10,6 +10,14 @@ const CORPORATE_FIELDS = [
   "location", "timeframe", "session", "requirements",
 ];
 
+// Email destinations (GO C-1). null = the Owner has not confirmed that address in writing: the email button is not shown
+// and the form offers WhatsApp only. Entering the confirmed address here is the only step that turns the button on.
+export const emailRecipients = { individual: null, corporate: null };
+// Owner decision (GO C-1): individuals use WhatsApp first and email second; companies use email first and WhatsApp second.
+const CHANNELS = { individual: ["whatsapp", "email"], corporate: ["email", "whatsapp"] };
+// Some systems silently drop a longer mailto link. The message is then offered for copying instead of being cut.
+const MAILTO_MAX = 1900;
+
 export const limits = {
   name: 100, role: 100, company: 100, phone: 32, email: 254,
   area: 120, timeframe: 120, question: 500, requirements: 500,
@@ -17,6 +25,16 @@ export const limits = {
 
 const officialPhone = normalizeMalaysianPhone(publicContact.phone);
 export const whatsappVerified = officialPhone.ok && officialPhone.e164 === "+60195193834";
+
+/** The channels offered for an enquiry type, in the Owner's order; email only when its recipient is confirmed. */
+export function enquiryChannels(type, recipients = emailRecipients) {
+  return CHANNELS[type].filter((channel) => channel !== "email" || Boolean(recipients[type]));
+}
+
+function emailDraft(to, subject, lines) {
+  const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\r\n"))}`;
+  return { to, subject, text: lines.join("\n"), href: href.length <= MAILTO_MAX ? href : null };
+}
 
 function oneLine(value) {
   // A value may not introduce a new label or override surrounding display direction.
@@ -55,7 +73,11 @@ export function enquiryPrefill(query, courses, sessions) {
   };
 }
 
-export function prepareEnquiry({ draft, type, courses, sessions = [], copy, privacyAvailable }) {
+/**
+ * Validates a draft and prepares the message for both channels. Nothing is sent, stored or requested here: `href` opens
+ * WhatsApp and `email` is a draft for the visitor's own email app. Both stay null while there are errors or no Privacy Notice.
+ */
+export function prepareEnquiry({ draft, type, courses, sessions = [], copy, privacyAvailable, recipients = emailRecipients }) {
   const corporate = type === "corporate";
   const course = courses.find(({ slug }) => slug === draft.course);
   const errors = {};
@@ -86,9 +108,7 @@ export function prepareEnquiry({ draft, type, courses, sessions = [], copy, priv
     if (!PARTICIPANTS.includes(draft.participants)) errors.participants = "option";
     if (!LOCATIONS.includes(draft.location)) errors.location = "option";
   }
-  if (Object.keys(errors).length || privacyAvailable !== true || !whatsappVerified) {
-    return { errors, href: null };
-  }
+  if (Object.keys(errors).length || privacyAvailable !== true) return { errors, href: null, email: null };
 
   const messageValues = {
     ...values,
@@ -103,7 +123,14 @@ export function prepareEnquiry({ draft, type, courses, sessions = [], copy, priv
   const lines = labels
     .filter((field) => messageValues[field] && oneLine(messageValues[field]))
     .map((field) => `${copy.labels[field]}: ${oneLine(messageValues[field])}`);
-  const url = new URL(`https://wa.me/${officialPhone.e164.slice(1)}`);
-  url.searchParams.set("text", [copy.titles[type], ...lines].join("\n"));
-  return { errors, href: url.href };
+  const message = [copy.titles[type], ...lines];
+  let href = null;
+  if (whatsappVerified) {
+    const url = new URL(`https://wa.me/${officialPhone.e164.slice(1)}`);
+    url.searchParams.set("text", message.join("\n"));
+    href = url.href;
+  }
+  const to = recipients[type];
+  const subject = `${copy.titles[type]}: ${oneLine(messageValues.courseOrArea)}`;
+  return { errors, href, email: to ? emailDraft(to, subject, message) : null };
 }

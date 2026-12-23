@@ -32,7 +32,7 @@ export default function AboutPage() {
             <p>TERAS UNIVERSAL delivers competency-based industrial safety training, technical competency development, consultancy and workforce capability solutions designed to help organisations operate more safely, efficiently and confidently.</p>
             <div className="hero-actions"><a className="btn btn-primary" href="/training">Explore Training</a><a className="btn btn-outline" href="/#contact">Contact Us</a></div>
           </div>
-          <figure className="about-hero-media"><Image src="/images/v2/hero-training-briefing-male-branded.webp" alt="AI-generated illustration: an instructor briefing six trainees in navy workwear, white hard hats and hi-vis vests in a covered training hall" width={1800} height={1200} priority sizes="(max-width: 920px) 100vw, 52vw" /><figcaption className={bridge.aiNote}>AI-generated illustration for visual representation.</figcaption></figure>
+          <figure className="about-hero-media"><Image src="/images/v2/course-card-scaffolding-T095.webp" alt="Trainees erecting a tube-and-coupler scaffold tower during TERAS scaffolding training" width={888} height={592} priority sizes="(max-width: 920px) 100vw, 52vw" style={{ objectPosition: "55% 45%" }} /></figure>
         </div>
       </section>
 

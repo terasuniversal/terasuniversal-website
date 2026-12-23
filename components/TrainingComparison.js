@@ -67,7 +67,7 @@ export default function TrainingComparison({ courses }) {
         </div>
 
         {chosen.length > 0 ? (
-          <div className={styles.tableWrap} tabIndex={0} role="region" aria-labelledby="compare-title">
+          <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Programme comparison table">
             <table className={styles.table}>
               <thead>
                 <tr>

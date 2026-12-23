@@ -142,9 +142,13 @@ export function formatSessionTime(time: string | null | undefined, _locale: Sess
   return `${hour}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
-/** Delivery mode and venue as one line, exactly as recorded; the "to be confirmed" text when neither is set. */
+// The database value "public" is not visitor wording; every other recorded value is shown as given.
+const PUBLIC_CLASS: Record<SessionLocale, string> = { "en-MY": "Public class", "ms-MY": "Kelas awam" };
+const deliveryLabel = (mode: string | null, locale: SessionLocale) => (mode === "public" ? PUBLIC_CLASS[locale] : mode);
+
+/** Delivery mode and venue as one line; the "to be confirmed" text when neither is set. */
 export function formatSessionVenue(session: Pick<PublicSchedule, "delivery_mode" | "venue">, locale: SessionLocale = DEFAULT_SESSION_LOCALE): string {
-  return [session.delivery_mode, session.venue].filter(Boolean).join(" · ") || sessionText(locale).venuePending;
+  return [deliveryLabel(session.delivery_mode, locale), session.venue].filter(Boolean).join(" · ") || sessionText(locale).venuePending;
 }
 
 /** "15 Nov": day and month of a calendar date, for the large date in session rows. */

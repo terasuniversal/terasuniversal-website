@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { revertW6seo, W6SEO_CHANGED } from "./w6seo-approved.mts";
 import { revertW6a2 } from "./w6a2-approved.mts";
+import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
 import { courseSeoDescriptions } from "../content/en/course-seo.js";
 import { insights } from "../data/insights.js";
 
@@ -49,7 +50,7 @@ check("integrity: reverting the named edits restores each file exactly (nothing 
 });
 check("unchanged: article data and routes, sitemap, robots, gallery and course catalogue", () => {
   // W6-SEO-a2 (owner-approved) later edited data/insights.js; its named edits are undone before hashing.
-  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW6a2(p, read(p))) === hash, p);
+  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW6a2(p, revertW27(p, read(p)))) === hash, p);
 });
 
 // The catalogue imports an extensionless module, so it is read as text (as training-catalogue-contract does).

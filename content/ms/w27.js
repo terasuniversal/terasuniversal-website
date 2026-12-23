@@ -21,7 +21,7 @@ export const metadata = {
 export const nav = [
   ["Program latihan", "/ms/training", "Latihan"],
   ["Penyelesaian korporat", "/corporate-training", "Korporat"],
-  ["Kalendar latihan", "/calendar", "Kalendar"],
+  ["Kalendar latihan", "/ms/calendar", "Kalendar"],
   ["Industri", "/industries", "Industri"],
   ["Kemudahan", "/about#about-facilities-title", "Kemudahan"],
   ["Tentang TERAS", "/about", "Tentang"],
@@ -70,7 +70,6 @@ export const heroText = {
   corporate: "Penyelesaian latihan korporat",
   routes: "Pilih laluan anda",
   alt: "Pelatih TERAS bekerja di atas perancah tiub di kawasan latihan amali TERAS di Jitra, Kedah",
-  placeholder: "Ruang media utama: rakaman kawasan latihan TERAS menunggu kelulusan penerbitan",
   video: { play: "Mainkan video latar", pause: "Jeda video latar" },
 };
 
@@ -224,8 +223,6 @@ export const stories = {
 };
 
 export const testimonial = {
-  placeholder: "Testimoni video peserta",
-  placeholderText: "Dikhaskan untuk testimoni TERAS yang tulen, dipaparkan selepas persetujuan bertulis direkodkan.",
   transcript: "Baca transkrip",
   media: {
     label: "Video testimoni peserta, Scaffolding Level 1, dalam Bahasa Melayu dengan sari kata Bahasa Melayu",
@@ -252,8 +249,7 @@ export const final = {
 
 export const newTab = " (dibuka dalam tab baharu)";
 
-// Teks alternatif gambar dan label ruang kosong (components/w27/media.js, app/page.js).
-export const photoToCome = "Gambar akan datang";
+// Teks alternatif gambar, dan label panel bagi slot tanpa gambar (components/w27/media.js, app/page.js).
 export const images = {
   erector: "Pemasang perancah bekerja di atas perancah tiub di kawasan latihan TERAS",
   inspector: "Latihan amali pemeriksaan perancah di kawasan latihan TERAS",
@@ -268,16 +264,11 @@ export const images = {
   facilityClassroom: "Sesi bilik kuliah di TERAS, dilihat dari belakang bilik",
   finalCta: "",
 };
-export const placeholders = {
-  supervisor: "Gambar sebenar latihan penyelia TERAS diperlukan",
-  aboutYard: "Gambar sebenar kawasan latihan TERAS, menunggu kelulusan penerbitan",
-  aboutTrainer: "Jurulatih TERAS, dengan persetujuan bertulis",
-  corporate: "Gambar sebenar latihan berkumpulan TERAS, menunggu kelulusan penerbitan",
-  individual: "Gambar sebenar pelatih TERAS, menunggu kelulusan penerbitan",
-  facilityAerial: "Pandangan udara kawasan latihan TERAS, menunggu kelulusan penerbitan",
-  facilityWah: "Struktur latihan bekerja di tempat tinggi",
+export const panels = {
+  facilityAerial: "Kawasan latihan amali",
+  facilityWah: "Struktur bekerja di tempat tinggi",
   facilityInspection: "Latihan amali pemeriksaan",
-  facilityClassroom: "Bilik kuliah TERAS, tanpa peserta yang boleh dikenal pasti atau dengan persetujuan bertulis",
+  facilityClassroom: "Bilik kuliah",
 };
 
 export const footer = {
@@ -285,7 +276,7 @@ export const footer = {
   creds: [["JKKP (DOSH)", "Pusat Latihan Diiktiraf, perancah tiub"], ["HRD Corp", "Penyedia Latihan Berdaftar"]],
   groups: [
     ["w27-f-train", "Latihan", [
-      ["Program latihan", "/ms/training"], ["Kalendar latihan", "/calendar"], ["Pemasang Perancah", "/ms/training#pemasang"],
+      ["Program latihan", "/ms/training"], ["Kalendar latihan", "/ms/calendar"], ["Pemasang Perancah", "/ms/training#pemasang"],
       ["Pemeriksa Perancah", "/ms/training#pemeriksa"], ["Penyelia Perancah", "/ms/training#penyelia"], ["Latihan Keselamatan Industri", "/ms/training#keselamatan"],
     ]],
     ["w27-f-co", "Syarikat", [

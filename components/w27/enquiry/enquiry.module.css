@@ -199,6 +199,75 @@
   cursor: default;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.secondary {
+  border-color: var(--w27-navy);
+  background: transparent;
+  color: var(--w27-navy);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--w27-navy);
+  color: var(--w27-white);
+}
+
+.address {
+  margin: 14px 0 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.address a {
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--w27-navy);
+  font-weight: 600;
+}
+
+.draft {
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid var(--w27-line-light);
+  border-top: 3px solid var(--w27-gold);
+  border-radius: var(--w27-r-sm);
+}
+
+.draft p {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+
+.draft label {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--w27-navy);
+  font-weight: 700;
+}
+
+.draft textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #8292A3;
+  border-radius: var(--w27-r-sm);
+  background: var(--w27-mist);
+  color: var(--w27-navy);
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+.copied {
+  margin-left: 12px;
+  font-size: 15px;
+}
+
 @media (max-width: 760px) { .hero { padding-top: 150px; } }
 @media (max-width: 640px) {
   .fields { grid-template-columns: minmax(0, 1fr); }

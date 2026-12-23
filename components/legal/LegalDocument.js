@@ -24,12 +24,12 @@ function Text({ value, pendingLabel }) {
   return <>{parts}</>;
 }
 
-function Block({ block, pendingLabel }) {
+function Block({ block, pendingLabel, title }) {
   if (block.p) return <p><Text value={block.p} pendingLabel={pendingLabel} /></p>;
   if (block.list) return <ul className={styles.list}>{block.list.map((item) => <li key={item}><Text value={item} pendingLabel={pendingLabel} /></li>)}</ul>;
   if (block.rows) {
     return (
-      <div className={styles.tableWrap}>
+      <div className={styles.tableWrap} tabIndex={0} role="group" aria-label={title}>
         <table className={styles.table}>
           {block.head && <thead><tr>{block.head.map((cell) => <th scope="col" key={cell}>{cell}</th>)}</tr></thead>}
           <tbody>
@@ -70,7 +70,7 @@ export default function LegalDocument({ doc, status }) {
         {doc.sections.map((section, index) => (
           <section className={styles.section} id={id(index)} aria-labelledby={`${id(index)}-title`} key={section.title}>
             <h2 id={`${id(index)}-title`} className={styles.h2}>{index + 1}. {section.title}</h2>
-            {section.blocks.map((block, blockIndex) => <Block block={block} pendingLabel={doc.pendingLabel} key={blockIndex} />)}
+            {section.blocks.map((block, blockIndex) => <Block block={block} pendingLabel={doc.pendingLabel} title={section.title} key={blockIndex} />)}
           </section>
         ))}
       </div>

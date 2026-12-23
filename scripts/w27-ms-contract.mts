@@ -49,14 +49,14 @@ check("client components never import the Malay content (no extra JavaScript on 
     assert.doesNotMatch(source, /(?:from|import)\s*\(?\s*["'][^"']*content\/ms/, name);
   }
 });
-check("server HTML language: the root layout's <html> is HtmlLang, which writes lang=\"ms\" only under /ms and \"en\" everywhere else", () => {
+check("server HTML language: the root layout's <html> is HtmlLang, which writes lang=\"ms\" only under /ms and on /privacy/ms, and \"en\" everywhere else", () => {
   const layout = read("app/layout.js");
   const htmlLang = read("components/HtmlLang.js");
   assert.match(layout, /^import HtmlLang from "\.\.\/components\/HtmlLang";$/m);
   assert.match(layout, /<HtmlLang className=\{montserrat\.variable \+ " " \+ poppins\.variable\}>/);
   assert.doesNotMatch(layout, /<html[\s>]/, "the layout no longer writes <html> itself");
-  assert.match(htmlLang, /const segment = useSelectedLayoutSegment\(\);/);
-  assert.match(htmlLang, /<html lang=\{segment === "ms" \? "ms" : "en"\} className=\{className\}>/);
+  assert.match(htmlLang, /const \[first, second\] = useSelectedLayoutSegments\(\);\n  const malay = first === "ms" \|\| \(first === "privacy" && second === "ms"\);/); // C-1: exactly /privacy/ms is added
+  assert.match(htmlLang, /<html lang=\{malay \? "ms" : "en"\} className=\{className\}>/);
   assert.doesNotMatch(htmlLang, /usePathname|headers\(|cookies\(|navigator|document\./, "no request data, so every page stays static");
   for (const path of ["app/ms/page.js", "app/ms/training/page.js"]) assert.match(read(path), /className=\{`\$\{s\.w27\} \$\{w27Body\.variable\}`\} lang="ms"/, path);
 });
@@ -73,7 +73,9 @@ check("/ms links to the same destinations as \"/\" (programme information goes t
   assert.ok(hrefs(msPage).includes(`/ms${enquiry}`) && !hrefs(msPage).includes(enquiry), "/ms keeps the Malay enquiry");
   const programme = (href: string) => (/^\/(ms\/)?training/.test(href) ? "/training" : href === `/ms${enquiry}` ? enquiry : href);
   assert.deepEqual([...new Set(hrefs(msPage).map(programme))].sort(), [...new Set(hrefs(enPage).map(programme))].sort());
-  assert.deepEqual(ms.nav.map(([, href]) => programme(href)), en.nav.map(([, href]: string[]) => href));
+  // C-1: the Malay menu opens the Malay calendar; only that exact pair is mapped.
+  assert.deepEqual(ms.nav.map(([, href]) => (href === "/ms/calendar" ? "/calendar" : programme(href))), en.nav.map(([, href]: string[]) => href));
+  assert.ok(ms.nav.some(([, href]) => href === "/ms/calendar") && !ms.nav.some(([, href]) => href === "/calendar"));
   assert.deepEqual(ms.hero.routes.map((r) => r.href), en.hero.routes.map((r: { href: string }) => r.href));
   assert.deepEqual(ms.industries.map((i) => i[2]), en.industries.map((i: string[]) => i[2]));
 });

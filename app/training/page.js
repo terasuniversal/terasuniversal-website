@@ -34,7 +34,7 @@ export default function TrainingPage() {
               <ul className={styles.features} aria-label={hero.featuresLabel}>{hero.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
             </div>
             <figure className={styles.figure}>
-              <Image src={hero.image.src} alt={hero.image.alt} style={{ objectPosition: "12% 40%" }} width={1200} height={800} priority sizes="(max-width: 960px) 100vw, 45vw" />
+              <Image src={hero.image.src} alt={hero.image.alt} style={{ objectPosition: "40% 30%" }} width={960} height={640} priority sizes="(max-width: 960px) 100vw, 45vw" />
               <figcaption className={styles.note}>{hero.image.caption}</figcaption>
             </figure>
           </div>

@@ -1,7 +1,8 @@
-// Only images accepted against the owner's visual standard (adult men, professional workwear, official
-// branding) are listed. The earlier legacy photographs were removed from the gallery because they do not
-// meet that standard; add items back only after they are approved.
+// GO C-1: only authentic TERAS photographs released by the Owner are listed (T095, T234 and T495, the same files as
+// lib/course-photos.js, with the same descriptions). Add an item only after its photograph is released.
+// Each item: [title, image, description for screen readers].
 export const trainingGallery = [
-  ["Instructor-led safety briefing", "/images/v2/hero-training-briefing-male-branded.webp"],
-  ["Classroom training", "/images/v2/delivery-instructor-led-male-branded.webp"],
+  ["Scaffold erection training", "/images/v2/course-card-scaffolding-T095.webp", "Trainees erecting a tube-and-coupler scaffold tower during TERAS scaffolding training"],
+  ["Scaffolding inspection practice", "/images/v2/course-card-inspector-T234.webp", "A TERAS trainer and participants reviewing inspection checklists beside a training scaffold"],
+  ["Working at height training", "/images/v2/course-card-wah-T495.webp", "Trainee wearing a full-body harness and energy-absorbing lanyard during working-at-height training"],
 ];

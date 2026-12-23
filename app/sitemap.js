@@ -9,6 +9,7 @@ const staticRoutes = [
   ["/training", "weekly", 0.9], ["/training/scaffolding-competency", "monthly", 0.8], ["/calendar", "weekly", 0.8],
   ["/industries", "monthly", 0.8], ["/contact", "monthly", 0.8], ["/request-proposal", "monthly", 0.8], ["/resources", "weekly", 0.7],
   ["/insights", "weekly", 0.7], ["/faq", "monthly", 0.7], ["/verify", "monthly", 0.7],
+  ["/ms", "monthly", 0.9], ["/ms/training", "weekly", 0.8], ["/enquiry", "monthly", 0.7], ["/ms/enquiry", "monthly", 0.7],
 ];
 
 export default function sitemap() {

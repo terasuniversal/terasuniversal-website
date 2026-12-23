@@ -6,14 +6,13 @@ import W27Alternates from "./W27Alternates";
 
 // Responsive hero (C2.1). Static image per breakpoint through <picture> art direction: phones (<=760px), tablets
 // (<=1024px), desktop poster (default). A slot without authorised media gets a transparent 1x1 source, so that width
-// downloads nothing and shows the labelled placeholder underneath. The desktop video island mounts only when a video is
-// configured. While any slot is still a placeholder the image is treated as decorative (alt=""): the heading carries
-// the meaning and the placeholder label is visible text.
+// downloads nothing and shows the plain navy grid underneath. The desktop video island mounts only when a video is
+// configured. While any slot has no media the image is treated as decorative (alt=""): the heading carries the meaning.
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
 
 // W27 P2-f: English by default; /ms passes content/ms/w27.js hero and heroText. Both homepages carry this hero exactly once, so
 // it also emits their shared hreflang set (W27Alternates).
-const EN = { explore: "Explore training programmes", corporate: "Corporate training solutions", routes: "Choose your route", alt: heroMedia.alt, placeholder: heroMedia.placeholder };
+const EN = { explore: "Explore training programmes", corporate: "Corporate training solutions", routes: "Choose your route", alt: heroMedia.alt };
 
 export default function W27Hero({ content = hero, t = EN, hrefLang }) {
   const { phone, tablet, desktopPoster, desktopVideo } = heroMedia;
@@ -39,7 +38,6 @@ export default function W27Hero({ content = hero, t = EN, hrefLang }) {
       </div>
       <div className={s.heroShade} />
       {desktopVideo && <W27HeroVideo av1={desktopVideo.av1} h264={desktopVideo.h264} t={t.video} />}
-      {!complete && <p className={s.heroPhLabel}>{t.placeholder}</p>}
       <div className={`${s.heroBody} ${s.wrap}`}>
         <p className={s.heroLabel}>{content.label}</p>
         <h1 id="w27-hero-h" className={s.heroTitle}>

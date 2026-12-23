@@ -1,8 +1,7 @@
 // English interface copy for the Hybrid Premium V2 training catalogue (/training, Phase S4C). Components read their text
 // from here so a Bahasa Melayu module (content/ms/training.js, same keys) can be added later without touching them.
 // Every string is the wording /training already published before S4C, plus the official TERAS slogan (brand.tagline in
-// data/companyProfile.js) and an "AI-generated illustration" caption on the existing hero image (the gallery page already
-// identifies it as an AI illustration). Course facts are not here: they come from data/courseCatalog.js.
+// data/companyProfile.js). GO C-1: the hero shows a released TERAS photograph (T495, lib/course-photos.js). Course facts are not here: they come from data/courseCatalog.js.
 export const trainingContent = {
   slogan: "Building Competence. Creating Opportunities.",
   hero: {
@@ -13,7 +12,7 @@ export const trainingContent = {
     secondary: { label: "Request Corporate Training", href: "/request-proposal?source=training-hero" },
     featuresLabel: "Training strengths",
     features: ["Practical Delivery", "Industry Focused", "Competency Based", "Custom Programmes"],
-    image: { src: "/images/v2/delivery-instructor-led-male-branded.webp", alt: "An instructor holds up a scaffold coupler to a classroom of eight trainees taking notes", caption: "AI-generated illustration" },
+    image: { src: "/images/v2/course-card-wah-T495.webp", alt: "Trainee wearing a full-body harness and energy-absorbing lanyard during working-at-height training", caption: "Working at height training at TERAS" },
   },
   catalogue: {
     eyebrow: "Course Catalogue",
