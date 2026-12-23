@@ -35,11 +35,11 @@ function Field({ id, label, value, required, optional, limit, error, hint, type,
   );
 }
 
-export default function EnquiryForm({ copy, courses, sessions = [], initialValues = {}, privacyAvailable }) {
+export default function EnquiryForm({ copy, courses, sessions = [], initialType = "individual", initialValues = {}, privacyAvailable }) {
   const id = useId();
   const formRef = useRef(null);
   const [ready, setReady] = useState(false);
-  const [type, setType] = useState("individual");
+  const [type, setType] = useState(initialType);
   const [draft, setDraft] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [email, setEmail] = useState(null);

@@ -10,9 +10,9 @@ const CORPORATE_FIELDS = [
   "location", "timeframe", "session", "requirements",
 ];
 
-// Email destinations (GO C-1). null = the Owner has not confirmed that address in writing: the email button is not shown
-// and the form offers WhatsApp only. Entering the confirmed address here is the only step that turns the button on.
-export const emailRecipients = { individual: null, corporate: null };
+// Email destinations, confirmed by the Owner as active and monitored (GO C-1A). They are the draft's "To" address only: the
+// visitor sends it from their own email app. null turns that channel off and the form offers WhatsApp only.
+export const emailRecipients = { individual: "admin@terasuniversal.com.my", corporate: "training@terasuniversal.com.my" };
 // Owner decision (GO C-1): individuals use WhatsApp first and email second; companies use email first and WhatsApp second.
 const CHANNELS = { individual: ["whatsapp", "email"], corporate: ["email", "whatsapp"] };
 // Some systems silently drop a longer mailto link. The message is then offered for copying instead of being cut.
@@ -64,9 +64,15 @@ export function sessionLabel(value, lang) {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
+/** The session rows build their link with the site's one enquiryHref(); this opens the same course and date in the W27 form. */
+export function toEnquiryForm(href, prefix = "") {
+  return `${prefix}/enquiry${new URL(href, "https://example.invalid").search}`;
+}
+
 export function enquiryPrefill(query, courses, sessions) {
   const course = courses.find(({ slug }) => slug === query?.course)?.slug ?? "";
   return {
+    type: query?.type === "corporate" ? "corporate" : "individual", // the corporate buttons open the company form
     course,
     session: sessionDates(sessions, course).includes(query?.session) ? query.session : "",
     source: SOURCES.includes(query?.source) ? query.source : "",

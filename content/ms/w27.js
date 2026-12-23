@@ -25,7 +25,7 @@ export const nav = [
   ["Industri", "/industries", "Industri"],
   ["Kemudahan", "/about#about-facilities-title", "Kemudahan"],
   ["Tentang TERAS", "/about", "Tentang"],
-  ["Hubungi kami", "/contact", "Hubungi"],
+  ["Hubungi kami", "/ms/enquiry", "Hubungi"],
 ];
 
 export const header = {
@@ -39,6 +39,7 @@ export const header = {
   mainNav: "Navigasi utama",
   menuNav: "Navigasi utama (menu)",
   proposal: "Minta cadangan korporat",
+  proposalHref: "/ms/enquiry?type=corporate&source=direct",
   whatsapp: "WhatsApp kami",
   whatsappAria: "WhatsApp TERAS (dibuka dalam tab baharu)",
   menu: "Menu",
@@ -51,6 +52,7 @@ export const sticky = {
   label: "Tindakan pantas",
   findCourse: "Cari kursus",
   proposal: "Minta cadangan",
+  proposalHref: "/ms/enquiry?type=corporate&source=direct",
   whatsappAria: "WhatsApp TERAS (dibuka dalam tab baharu)",
 };
 
@@ -244,7 +246,6 @@ export const final = {
   primary: "Minta cadangan korporat",
   secondary: "Daftarkan minat untuk kursus",
   contact: ["Atau hubungi", "WhatsApp kami", "pada waktu pejabat"],
-  formNote: "Borang permohonan diterbitkan dalam bahasa Inggeris.",
 };
 
 export const newTab = " (dibuka dalam tab baharu)";
@@ -283,7 +284,7 @@ export const footer = {
       ["Tentang TERAS", "/about"], ["Penyelesaian korporat", "/corporate-training"], ["Industri", "/industries"],
       ["Kemudahan", "/about#about-facilities-title"], ["Sumber", "/resources"],
     ]],
-    ["w27-f-help", "Bantuan", [["Semak sijil", "/verify"], ["Hubungi kami", "/contact"], ["Soalan lazim", "/faq"]]],
+    ["w27-f-help", "Bantuan", [["Semak sijil", "/verify"], ["Hubungi kami", "/ms/enquiry"], ["Soalan lazim", "/faq"]]],
   ],
   // Jujur tentang bahasa: halaman Melayu yang wujud hanyalah /ms, /ms/training dan Notis Privasi.
   languageNote: "Laman utama dan maklumat program tersedia dalam Bahasa Melayu. Sebahagian halaman lain buat masa ini tersedia dalam bahasa Inggeris.",

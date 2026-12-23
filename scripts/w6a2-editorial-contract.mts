@@ -11,6 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { revertW6a2, W6A2_CHANGED } from "./w6a2-approved.mts";
+import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
 import { insights } from "../data/insights.js";
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -56,7 +57,7 @@ check("integrity: reverting the named edits restores data/insights.js exactly (n
   for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW6a2(p, read(p))) === hash, p);
 });
 check("unchanged: article route, listing, sitemap, robots and InsightsCentre", () => {
-  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(read(p)) === hash, p);
+  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW27(p, read(p))) === hash, p);
 });
 check("readTime: each complete article = ceil(body words / 200) minutes", () => {
   assert(complete.length === 4, `complete=${complete.length}`);

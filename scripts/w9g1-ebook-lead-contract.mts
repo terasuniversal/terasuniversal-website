@@ -15,6 +15,7 @@ import { revertW9g3 } from "./w9g3-approved.mts";
 import { revertFt1r1Schemas } from "./ft1r1-approved.mts"; // F-T1-r1: T1's two schemas.ts named edits, content-gated, undone first
 import { revertSfft02 } from "./sfft02-approved.mts"; // SF-FT02 is later than F-T1-r1: its schemas.ts named edits are undone before it
 import { revertSfft02W2 } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than W1: its schemas.ts named edits are undone first
+import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (p: string) => readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n");
@@ -51,7 +52,7 @@ check("integrity: reverting the named edits restores each file exactly (nothing 
   for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g1(p, revertW9g3(p, revertFt1r1Schemas(new URL("../", import.meta.url), p, revertSfft02(p, revertSfft02W2(p, read(p))))))) === hash, p);
 });
 check("unchanged: preview gate, release facts, promo, Privacy Notice (EN/BM), sitemap, robots", () => {
-  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(read(p)) === hash, p);
+  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW27(p, read(p))) === hash, p);
 });
 check("switch: TERAS_EBOOK_PUBLIC must be exactly \"on\"; POST answers 404 first; other methods always 404", () => {
   assert(/return env\.TERAS_EBOOK_PUBLIC === "on";/.test(read("lib/ebook-lead.js")), "flag");

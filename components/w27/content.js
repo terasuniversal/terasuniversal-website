@@ -18,7 +18,7 @@ export const nav = [
   ["Industries", "/industries", "Industries"],
   ["Facilities", "/about#about-facilities-title", "Facilities"],
   ["About TERAS", "/about", "About"],
-  ["Contact", "/contact", "Contact"],
+  ["Contact", "/enquiry", "Contact"],
 ];
 
 export const hero = {

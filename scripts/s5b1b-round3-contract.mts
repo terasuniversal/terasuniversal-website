@@ -7,6 +7,7 @@ import { socialMetadata, SOCIAL_IMAGE, TWITTER_IMAGE } from "../lib/social-metad
 import { revertPublicFirst, PF_CHANGED, PF_ADDED, PF_WITHHELD } from "./public-first-approved.mts";
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
 import { approvedRootLoading } from "./w10ux-approved.mts"; // W10-UX-01: root loading boundary moved to /calendar
+import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the AI disclosure check below only
 
 // S5B-1B Round 3 (owner-approved, local only): hard 404 for unknown industry slugs, per-page social metadata, the
 // V2 bridge on legacy-bodied informational pages, AI-image disclosure and the re-rendered share image.
@@ -81,7 +82,7 @@ check("visual bridge: scoped to .page, approved palette only, no admin/certifica
 
 const NOTE = "AI-generated illustration for visual representation.";
 check("AI disclosure: /about hero and the homepage delivery image are captioned and their alt text says so", () => {
-  const about = read("app/about/page.js");
+  const about = revertW27("app/about/page.js", read("app/about/page.js"));
   assert.ok(about.includes(`<figcaption className={bridge.aiNote}>${NOTE}</figcaption>`));
   assert.match(about, /alt="AI-generated illustration: an instructor briefing six trainees/);
   const delivery = read("components/home/DeliveryOptions.js");
@@ -90,7 +91,7 @@ check("AI disclosure: /about hero and the homepage delivery image are captioned 
   assert.match(read("components/home/home.module.css"), /^\.wide \.aiNote \{/m);
   // Already disclosed before this round and kept: homepage hero caption, /training caption, /gallery intro, footer note.
   assert.match(read("components/home/HomeHero.js"), /AI-generated illustration/);
-  assert.match(read("app/gallery/page.js"), /These are AI-generated illustrations/);
+  assert.match(revertW27("app/gallery/page.js", read("app/gallery/page.js")), /These are AI-generated illustrations/);
   assert.match(read("content/en/footer.js"), /AI-generated illustrations/);
 });
 // S5C: the poster (provenance still unknown) is withdrawn from public pages and replaced by authentic TERAS photographs;

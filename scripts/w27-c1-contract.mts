@@ -3,14 +3,17 @@
  *  - Enquiry: individuals WhatsApp first and email second (email optional); companies email first and WhatsApp second
  *    (email mandatory). Email is a prefilled draft in the visitor's own app, offered only for a confirmed recipient. The
  *    form never calls an API, stores nothing and creates no CRM lead.
+ *  - C-1A (24 Dec 2026): both recipients confirmed; W27 corporate and Contact links open this form, not the old CRM-lead forms.
  *  - Pages: released TERAS photographs instead of AI illustrations; no internal wording shown to visitors.
  *  - Accessibility, language, certificate error text, session label and the four approved sitemap entries.
- * Synthetic data only: no real recipient, network, database or page rendering.
+ * Synthetic visitor data only; nothing is sent: no network, database or page rendering.
  * Run: node --experimental-transform-types scripts/w27-c1-contract.mts
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { emailRecipients, enquiryChannels, prepareEnquiry } from "../components/w27/enquiry/enquiry.js";
+import { fileURLToPath } from "node:url";
+import { emailRecipients, enquiryChannels, enquiryPrefill, prepareEnquiry, toEnquiryForm } from "../components/w27/enquiry/enquiry.js";
 import { enquiry as en } from "../content/en/enquiry.js";
 import { enquiry as ms } from "../content/ms/enquiry.js";
 import { formatSessionVenue } from "../lib/session-display.ts";
@@ -30,13 +33,17 @@ const person = { name: "Ujian Satu", phone: "0123456789", course: "basic" };
 const company = { ...person, email: "pic@example.invalid", company: "Syarikat Ujian", participants: "11-25", location: "site", timeframe: "March" };
 const prepare = (type: string, draft: object, over: object = {}) => prepareEnquiry({ draft, type, courses, copy: en, privacyAvailable: true, recipients: TEST, ...over } as never);
 
-check("recipients: email stays off until the Owner confirms an address (both null), so only WhatsApp is offered", () => {
-  assert.deepEqual(emailRecipients, { individual: null, corporate: null });
-  for (const type of ["individual", "corporate"]) {
-    assert.deepEqual(enquiryChannels(type), ["whatsapp"], type);
-    const r = prepareEnquiry({ draft: company, type, courses, copy: en, privacyAvailable: true } as never);
-    assert.deepEqual([r.errors, r.email], [{}, null], type);
-    assert.match(String(r.href), /^https:\/\/wa\.me\/60195193834\?text=/, type);
+check("recipients: the two addresses the Owner confirmed (C-1A), each only in the To field of a draft; null still turns email off", () => {
+  assert.deepEqual(emailRecipients, { individual: "admin@terasuniversal.com.my", corporate: "training@terasuniversal.com.my" });
+  assert.deepEqual([enquiryChannels("individual"), enquiryChannels("corporate")], [["whatsapp", "email"], ["email", "whatsapp"]]);
+  for (const type of ["individual", "corporate"] as const) {
+    const on = prepareEnquiry({ draft: company, type, courses, copy: en, privacyAvailable: true } as never);
+    assert.deepEqual(on.errors, {}, type);
+    assert.ok(String(on.email?.href).startsWith(`mailto:${emailRecipients[type]}?subject=`), type);
+    assert.match(String(on.href), /^https:\/\/wa\.me\/60195193834\?text=/, type);
+    const off = { individual: null, corporate: null };
+    assert.deepEqual(enquiryChannels(type, off as never), ["whatsapp"], type);
+    assert.equal(prepareEnquiry({ draft: company, type, courses, copy: en, privacyAvailable: true, recipients: off } as never).email, null, type);
   }
 });
 check("order: individual WhatsApp then email; corporate email then WhatsApp; each recipient is gated on its own", () => {
@@ -81,6 +88,50 @@ check("no CRM ingestion: the enquiry form makes no request, stores nothing and n
   for (const p of ["components/w27/enquiry/enquiry.js", "components/w27/enquiry/EnquiryForm.js", "components/w27/enquiry/EnquiryPage.js", "app/enquiry/page.js", "app/ms/enquiry/page.js"]) {
     assert.doesNotMatch(code(p), /\bfetch\(|XMLHttpRequest|sendBeacon|\/api\/|request-proposal|supabase|"use server"|action=\{|localStorage|sessionStorage|document\.cookie/, p);
   }
+});
+
+// Every source that renders a W27 page. The old forms (/request-proposal and /contact) stay online for the rest of the site, but
+// both create a CRM lead, so no W27 page may link to them (C-1A).
+const W27_PAGES = ["app/page.js", "app/ms/page.js", "app/ms/training/page.js", "app/ms/calendar/page.js", "app/enquiry/page.js", "app/ms/enquiry/page.js",
+  "components/w27/content.js", "components/w27/W27Header.js", "components/w27/W27StickyCta.js", "components/w27/W27Footer.js", "components/w27/W27FooterMs.js",
+  "components/w27/W27Hero.js", "components/w27/calendar-ms/CalendarMs.js", "components/w27/enquiry/EnquiryPage.js", "components/w27/enquiry/EnquiryForm.js",
+  "content/ms/w27.js", "content/ms/training.js", "content/ms/calendar-w27.js", "content/en/enquiry.js", "content/ms/enquiry.js"];
+check("links: no W27 page leads to a form that creates a CRM lead; those forms and their APIs are unchanged since the pin", () => {
+  for (const p of W27_PAGES) assert.doesNotMatch(code(p), /\/request-proposal|["'`]\/contact\b/, p);
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: fileURLToPath(root), encoding: "utf8" });
+  assert.equal(git("diff", "--name-only", W27_PIN, "--", "app/request-proposal", "app/contact", "app/api", "components/ProposalWizard.js", "components/ContactEnquiryForm.js").trim(), "");
+});
+check("links: every corporate button opens the company form in the page's own language", () => {
+  const corporate = "/enquiry?type=corporate&source=direct";
+  const count = (p: string, href: string) => read(p).split(`"${href}"`).length - 1;
+  assert.deepEqual(["app/page.js", "components/w27/W27Header.js", "components/w27/W27StickyCta.js"].map((p) => count(p, corporate)), [2, 1, 1]);
+  assert.deepEqual(["app/ms/page.js", "app/ms/training/page.js", "content/ms/w27.js"].map((p) => count(p, `/ms${corporate}`)), [2, 2, 2]);
+  for (const p of ["app/ms/page.js", "app/ms/training/page.js", "content/ms/w27.js"]) assert.equal(count(p, corporate), 0, p);
+  for (const p of ["components/w27/W27Header.js", "components/w27/W27StickyCta.js"]) assert.match(read(p), /href=\{t\.proposalHref\}/, p);
+});
+check("links: session rows open the enquiry form with the course and date; the old sticky bar stays off every W27 page", () => {
+  assert.equal(toEnquiryForm("/request-proposal?course=basic&session=2027-06-07&source=calendar", "/ms"), "/ms/enquiry?course=basic&session=2027-06-07&source=calendar");
+  assert.equal(toEnquiryForm("/request-proposal?source=calendar"), "/enquiry?source=calendar");
+  assert.match(read("app/page.js"), /: toEnquiryForm\(enquiryHref\(\{ [^}]*source: "calendar" \}\)\);/);
+  assert.match(read("app/ms/page.js"), /: toEnquiryForm\(enquiryHref\(\{ [^}]*source: "calendar" \}\), "\/ms"\),/);
+  for (const path of ['"/"', '"/ms"', '"/enquiry"']) assert.ok(read("components/StickyCta.js").includes(`pathname === ${path}`), path);
+  assert.match(read("components/StickyCta.js"), /pathname\?\.startsWith\("\/ms\/"\)/);
+});
+check("links: ?type accepts exactly \"corporate\"; anything else opens the individual form", () => {
+  assert.equal(enquiryPrefill({ type: "corporate" }, courses, []).type, "corporate");
+  for (const type of [undefined, "", "Corporate", "individual", "admin", ["corporate", "x"]]) assert.equal(enquiryPrefill({ type } as never, courses, []).type, "individual", String(type));
+  assert.match(read("components/w27/enquiry/EnquiryPage.js"), /initialType=\{type\}/);
+});
+// CTA-B HOLD: the Malay calendar has no official schedule yet. The menu and footer may lead to it (N-3, GO C-1); the buttons that
+// promise a course and date keep opening the English calendar, marked hreflang="en", until CTA-B is approved.
+check("calendar: Malay menu and footer open /ms/calendar; the Malay calendar buttons stay on /calendar while CTA-B is on hold", () => {
+  assert.equal(read("content/ms/w27.js").split('"Kalendar latihan", "/ms/calendar"').length - 1, 2);
+  for (const [p, n] of [["app/ms/page.js", 3], ["app/ms/training/page.js", 1]] as const) {
+    assert.equal(read(p).split('href="/calendar" hrefLang="en"').length - 1, n, p);
+    assert.doesNotMatch(read(p), /href="\/ms\/calendar"/, p);
+  }
+  assert.match(read("components/w27/W27Header.js"), /href="\/calendar" hrefLang=\{toEnglish\}>\{t\.findCourse\}/);
+  assert.match(read("components/w27/W27StickyCta.js"), /href="\/calendar" hrefLang=\{hrefLang\}>\{t\.findCourse\}/);
 });
 
 const RELEASED: Record<string, string> = {

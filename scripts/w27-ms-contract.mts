@@ -67,15 +67,20 @@ check("/ms has the sections of \"/\" in the same order", () => {
 });
 check("/ms links to the same destinations as \"/\" (programme information goes to /ms/training)", () => {
   const hrefs = (source: string) => [...source.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
-  // CTA-A: the final enquiry button keeps the page's own language; both exact links are required, and only that pair is mapped.
-  const enquiry = "/enquiry?source=direct";
-  assert.ok(hrefs(enPage).includes(enquiry) && !hrefs(enPage).includes(`/ms${enquiry}`), "/ keeps the English enquiry");
-  assert.ok(hrefs(msPage).includes(`/ms${enquiry}`) && !hrefs(msPage).includes(enquiry), "/ms keeps the Malay enquiry");
-  const programme = (href: string) => (/^\/(ms\/)?training/.test(href) ? "/training" : href === `/ms${enquiry}` ? enquiry : href);
+  // CTA-A: the enquiry buttons keep the page's own language; both exact links are required, and only these pairs are mapped.
+  // C-1A adds the company button (the same form, opened for companies) and the Contact link.
+  const enquiries = ["/enquiry?source=direct", "/enquiry?type=corporate&source=direct"];
+  for (const enquiry of enquiries) {
+    assert.ok(hrefs(enPage).includes(enquiry) && !hrefs(enPage).includes(`/ms${enquiry}`), `/ keeps the English ${enquiry}`);
+    assert.ok(hrefs(msPage).includes(`/ms${enquiry}`) && !hrefs(msPage).includes(enquiry), `/ms keeps the Malay ${enquiry}`);
+  }
+  const own = [...enquiries, "/enquiry"];
+  const programme = (href: string) => (/^\/(ms\/)?training/.test(href) ? "/training" : own.find((enquiry) => href === `/ms${enquiry}`) ?? href);
   assert.deepEqual([...new Set(hrefs(msPage).map(programme))].sort(), [...new Set(hrefs(enPage).map(programme))].sort());
   // C-1: the Malay menu opens the Malay calendar; only that exact pair is mapped.
   assert.deepEqual(ms.nav.map(([, href]) => (href === "/ms/calendar" ? "/calendar" : programme(href))), en.nav.map(([, href]: string[]) => href));
   assert.ok(ms.nav.some(([, href]) => href === "/ms/calendar") && !ms.nav.some(([, href]) => href === "/calendar"));
+  assert.ok(ms.nav.some(([, href]) => href === "/ms/enquiry") && !ms.nav.some(([, href]) => href === "/enquiry"));
   assert.deepEqual(ms.hero.routes.map((r) => r.href), en.hero.routes.map((r: { href: string }) => r.href));
   assert.deepEqual(ms.industries.map((i) => i[2]), en.industries.map((i: string[]) => i[2]));
 });

@@ -13,10 +13,11 @@ import styles from "./enquiry.module.css";
 const courses = courseCatalog.map(({ slug, title }) => ({ slug, title }));
 
 export default function EnquiryPage({ copy, query, sessions = [] }) {
-  const { course, session, source } = enquiryPrefill(query, courses, sessions);
+  const { type, course, session, source } = enquiryPrefill(query, courses, sessions);
   const ms = copy.lang === "ms";
   const localePrefix = ms ? "/ms" : "";
   const queryString = new URLSearchParams();
+  if (type === "corporate") queryString.set("type", type);
   if (course) queryString.set("course", course);
   if (session) queryString.set("session", session);
   if (source) queryString.set("source", source);
@@ -38,8 +39,9 @@ export default function EnquiryPage({ copy, query, sessions = [] }) {
         </section>
         <div className={`${s.wrap} ${styles.content}`}>
           <EnquiryForm
-            key={`${course}:${session}`}
+            key={`${type}:${course}:${session}`}
             copy={copy}
+            initialType={type}
             initialValues={{ course, session }}
             courses={courses}
             sessions={sessions}

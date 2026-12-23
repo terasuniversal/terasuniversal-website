@@ -17,6 +17,7 @@ import { getUpcomingSchedules } from "../lib/public-content";
 import { describeSession } from "../lib/session-display";
 import { catalogueCourseForSession, catalogueDurationText } from "../lib/course-session-map";
 import { enquiryHref } from "../components/public/PrimaryCtaGroup";
+import { toEnquiryForm } from "../components/w27/enquiry/enquiry";
 
 // Website 2027 homepage (W27 P2-b, OWNER GO "W27 P2-A AND P2-B LOCAL DEVELOPMENT"; local until a separate GO-GIT, not for Production release
 // until a separate Production GO). The accepted C2.1 design (W27 P1 Preview) on "/": W27 header, hero, sections, footer
@@ -44,7 +45,7 @@ export default async function HomePage() {
       ? view.action.href
       : view.action.type === "details" && scheduleSlug
         ? `/training/${scheduleSlug}`
-        : enquiryHref({ course: scheduleSlug ?? undefined, session: session.start_date, source: "homepage-sessions" });
+        : toEnquiryForm(enquiryHref({ course: scheduleSlug ?? undefined, session: session.start_date, source: "calendar" }));
     return {
       id: session.id,
       startDate: session.start_date,
@@ -115,7 +116,7 @@ export default async function HomePage() {
                   <h3 id="w27-jc-h">Corporate training solutions</h3>
                   <p>Workforce programmes at your site or at our yard, scoped to your headcount, schedule and site requirements. HRD Corp claimable where eligible.</p>
                   <ol className={s.steps}>{corporateSteps.map(([b, t]) => <li key={b}><b>{b}</b><span>{t}</span></li>)}</ol>
-                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal">Request a corporate proposal</a><a className={`${s.btn} ${s.btnLine}`} href="/contact">Talk to our team</a></div>
+                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnGold}`} href="/enquiry?type=corporate&source=direct">Request a corporate proposal</a><a className={`${s.btn} ${s.btnLine}`} href="#contact">Talk to our team</a></div>
                 </div>
               </article>
               <article className={s.jr} id="journey-individual" aria-labelledby="w27-ji-h">
@@ -247,7 +248,7 @@ export default async function HomePage() {
           <div className={s.wrap}>
             <h2 id="w27-final-h">Ready to plan the next class, or the next workforce programme?</h2>
             <p>Tell us who needs training, where and when. We will come back with the right programme and a proposal.</p>
-            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal">Request a corporate proposal</a><a className={`${s.btn} ${s.btnLine}`} href="/enquiry?source=direct">Register interest in a course</a></div>
+            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/enquiry?type=corporate&source=direct">Request a corporate proposal</a><a className={`${s.btn} ${s.btnLine}`} href="/enquiry?source=direct">Register interest in a course</a></div>
             <p className={s.contact}>Or call <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">WhatsApp us<span className={s.srOnly}> (opens in a new tab)</span></a> during office hours</p>
           </div>
         </section>

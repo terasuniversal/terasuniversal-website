@@ -63,7 +63,7 @@ export default function MalayTrainingPage() {
             <h1 id="w27-tr-h" className={c.title}>{page.title}</h1>
             <p className={c.lead}>{page.lead}</p>
             <p>{page.nameNote}</p>
-            <div className={s.ctas} id="w27-hero-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/calendar" hrefLang="en">{page.calendar}</a><a className={`${s.btn} ${s.btnLine}`} href="/request-proposal" hrefLang="en">{page.proposal}</a></div>
+            <div className={s.ctas} id="w27-hero-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/calendar" hrefLang="en">{page.calendar}</a><a className={`${s.btn} ${s.btnLine}`} href="/ms/enquiry?type=corporate&source=direct">{page.proposal}</a></div>
             <nav className={c.jump} aria-label={page.jump}>{groups.map((g) => <a key={g.id} href={`#${g.id}`}>{g.title}</a>)}</nav>
           </div>
         </section>
@@ -74,7 +74,7 @@ export default function MalayTrainingPage() {
               {g.slugs.map((slug) => <Course key={slug} slug={slug} />)}
               {g.slugs.length === 0 && (
                 <div className={`${c.course} ${c.open}`}>
-                  <div><p>{page.supervisor.text}</p><a className={s.link} href="/contact" hrefLang="en">{page.supervisor.link}</a></div>
+                  <div><p>{page.supervisor.text}</p><a className={s.link} href="/ms/enquiry?source=direct">{page.supervisor.link}</a></div>
                   <dl className={c.facts}>{page.supervisor.levels.map(([k, v]) => <div key={k}><dt lang="en">{k}</dt><dd>{v}</dd></div>)}</dl>
                 </div>
               )}
@@ -85,8 +85,8 @@ export default function MalayTrainingPage() {
           <div className={s.wrap}>
             <h2 id="w27-final-h">{final.title}</h2>
             <p>{final.text}</p>
-            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal" hrefLang="en">{final.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="/ms/enquiry?source=direct">{final.secondary}</a></div>
-            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<span className={s.srOnly}>{newTab}</span></a> {final.contact[2]}. {final.formNote}</p>
+            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/ms/enquiry?type=corporate&source=direct">{final.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="/ms/enquiry?source=direct">{final.secondary}</a></div>
+            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<span className={s.srOnly}>{newTab}</span></a> {final.contact[2]}.</p>
           </div>
         </section>
       </main>

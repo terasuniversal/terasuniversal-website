@@ -28,7 +28,7 @@ export default function W27Footer() {
           <a href="/about#about-facilities-title">Facilities</a><a href="/resources">Resources</a>
         </nav>
         <nav className={s.ftrNav} aria-labelledby="w27-f-help"><h2 id="w27-f-help">Help</h2>
-          <a href="/verify">Verify a certificate</a><a href="/contact">Contact</a><a href="/faq">FAQ</a>
+          <a href="/verify">Verify a certificate</a><a href="/enquiry">Contact</a><a href="/faq">FAQ</a>
         </nav>
       </div>
       <div className={`${s.wrap} ${s.ftrBase}`}><span>© {new Date().getFullYear()} TERAS UNIVERSAL Sdn. Bhd. Registered with SSM since 2012.</span>{privacyPublished && <a className={s.ftrLegal} href={footerContent.privacyLink.href}>{footerContent.privacyLink.label}</a>}<span>Jitra, Kedah, Malaysia</span></div>

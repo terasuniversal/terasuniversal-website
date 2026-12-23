@@ -17,6 +17,7 @@ import { getUpcomingSchedules } from "../../lib/public-content";
 import { describeSession } from "../../lib/session-display";
 import { catalogueCourseForSession, catalogueDurationText } from "../../lib/course-session-map";
 import { enquiryHref } from "../../components/public/PrimaryCtaGroup";
+import { toEnquiryForm } from "../../components/w27/enquiry/enquiry";
 import { CANONICAL_ORIGIN } from "../../lib/canonical-origin";
 import { socialMetadata } from "../../lib/social-metadata";
 
@@ -62,10 +63,10 @@ export default async function MalayHomePage() {
       category: ms.calendar.session.categories[course?.category] ?? course?.category ?? "",
       courseHref: slug ? `/ms/training#${slug}` : null,
       duration: malayDuration(catalogueDurationText(course), ms.calendar.session.days),
-      // The same destinations as the English homepage: registration, course page or the one enquiry URL format.
+      // The same destinations as the English homepage: registration, course page or the enquiry form (here in Malay).
       actionHref: view.action.type === "register" ? view.action.href
         : view.action.type === "details" && slug ? `/training/${slug}`
-          : enquiryHref({ course: slug ?? undefined, session: session.start_date, source: "homepage-sessions" }),
+          : toEnquiryForm(enquiryHref({ course: slug ?? undefined, session: session.start_date, source: "calendar" }), "/ms"),
       actionAria: `${text.actionLabel}: ${session.title}, ${view.dateText}`,
     };
   });
@@ -116,7 +117,7 @@ export default async function MalayHomePage() {
                   <h3 id="w27-jc-h">{corporate.title}</h3>
                   <p>{corporate.text}</p>
                   <ol className={s.steps}>{corporate.steps.map(([b, t]) => <li key={b}><b>{b}</b><span>{t}</span></li>)}</ol>
-                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal" hrefLang="en">{corporate.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="/contact" hrefLang="en">{corporate.secondary}</a></div>
+                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnGold}`} href="/ms/enquiry?type=corporate&source=direct">{corporate.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="#contact">{corporate.secondary}</a></div>
                 </div>
               </article>
               <article className={s.jr} id="journey-individual" aria-labelledby="w27-ji-h">
@@ -212,7 +213,7 @@ export default async function MalayHomePage() {
                     <span role="cell">{row.duration ?? calendar.noDuration}</span>
                     <span role="cell">{row.venueText}</span>
                     <span className={s.calFee} role="cell"><b>{row.feeShort}</b>{row.feeAmount ? <span className={s.calUnit}>{row.feeUnit}</span> : null}</span>
-                    <span role="cell"><a className={`${s.btn} ${s.btnGold} ${s.btnSm}`} href={row.actionHref} hrefLang="en" aria-label={row.actionAria}>{row.actionText}</a></span>
+                    <span role="cell"><a className={`${s.btn} ${s.btnGold} ${s.btnSm}`} href={row.actionHref} hrefLang={row.actionHref.startsWith("/ms") ? undefined : "en"} aria-label={row.actionAria}>{row.actionText}</a></span>
                   </div>
                 ))}
               </div>
@@ -244,8 +245,8 @@ export default async function MalayHomePage() {
           <div className={s.wrap}>
             <h2 id="w27-final-h">{final.title}</h2>
             <p>{final.text}</p>
-            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal" hrefLang="en">{final.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="/ms/enquiry?source=direct">{final.secondary}</a></div>
-            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<NewTab /></a> {final.contact[2]}. {final.formNote}</p>
+            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/ms/enquiry?type=corporate&source=direct">{final.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="/ms/enquiry?source=direct">{final.secondary}</a></div>
+            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<NewTab /></a> {final.contact[2]}.</p>
           </div>
         </section>
       </main>

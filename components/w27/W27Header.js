@@ -15,7 +15,7 @@ import { nav, PHONE, TEL, WHATSAPP } from "./content";
 // (content/ms/w27.js header), so no Malay text is added to the English page's JavaScript.
 const EN = {
   lang: "en", home: "/", nav, language: "Language", newTab: " (opens in a new tab)", verify: "Verify a certificate",
-  homeAlt: "TERAS UNIVERSAL, home", mainNav: "Main", menuNav: "Main (menu)", proposal: "Request corporate proposal",
+  homeAlt: "TERAS UNIVERSAL, home", mainNav: "Main", menuNav: "Main (menu)", proposal: "Request corporate proposal", proposalHref: "/enquiry?type=corporate&source=direct",
   whatsapp: "WhatsApp us", whatsappAria: "WhatsApp TERAS (opens in a new tab)", menu: "Menu", close: "Close", findCourse: "Find a course and date",
 };
 
@@ -85,7 +85,7 @@ export default function W27Header({ t = EN, enHref = "/", msHref = "/ms" }) {
           <nav className={s.nav} aria-label={t.mainNav}>
             {t.nav.map(([, href, short]) => <a key={href} href={href} hrefLang={hl(href)}>{short}</a>)}
           </nav>
-          <a className={`${s.btn} ${s.btnGold} ${s.btnSm} ${s.hdrCta}`} href="/request-proposal" hrefLang={toEnglish}>{t.proposal}</a>
+          <a className={`${s.btn} ${s.btnGold} ${s.btnSm} ${s.hdrCta}`} href={t.proposalHref}>{t.proposal}</a>
           <a className={s.hdrWa} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={t.whatsappAria}><Icon name="chat" /></a>
           <button ref={openBtn} className={s.menuBtn} type="button" aria-expanded={open} aria-controls="w27-menu" onClick={() => setOpen(true)}><i aria-hidden="true" />{t.menu}</button>
         </div>
@@ -107,7 +107,7 @@ export default function W27Header({ t = EN, enHref = "/", msHref = "/ms" }) {
             <a href={TEL}><Icon name="phone" />{PHONE}</a>
             <Lang t={t} enHref={enHref} msHref={msHref} />
           </div>
-          <a className={`${s.btn} ${s.btnGold}`} href="/request-proposal" hrefLang={toEnglish}>{t.proposal}</a>
+          <a className={`${s.btn} ${s.btnGold}`} href={t.proposalHref}>{t.proposal}</a>
           <a className={`${s.btn} ${s.btnLine}`} href="/calendar" hrefLang={toEnglish}>{t.findCourse}</a>
         </div>
       </div>
