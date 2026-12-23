@@ -25,7 +25,7 @@ const STICKY = "components/StickyCta.js";
 const LAYOUT = "app/layout.js"; // GO-W27-HTMLLANG-PREP-LOCAL: the root <html> is HtmlLang (lang="ms" under /ms only)
 const SCRIPTS = ["scripts/check-phase3-homepage-course-route.mts", "scripts/font-assets-contract.mts" /* HtmlLang */, "scripts/ft1r1-foundation.test.mts", "scripts/home-content-contract.mts", "scripts/inv-a1-foundation.test.mts",
   "scripts/premium-footer-contract.mts", "scripts/premium-header-pilot-contract.mts" /* and C-1 */, "scripts/public-design-foundation-contract.mts", "scripts/public-first-launch-contract.mts" /* HtmlLang */, "scripts/sfft02-approved.test.mts",
-  "scripts/sfft02-w2-approved.test.mts", "scripts/sfft02-w3-approved.test.mts", "scripts/sfux02-d1-approved.test.mts" /* GO-W27-D1-CONTRACT-COMPATIBILITY-LOCAL */, "scripts/w4a-remediation-contract.mts" /* HtmlLang */, "scripts/w8h-homepage-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"];
+  "scripts/sfft02-w2-approved.test.mts", "scripts/sfft02-w3-approved.test.mts", "scripts/sfux02-d1-approved.test.mts" /* GO-W27-D1-CONTRACT-COMPATIBILITY-LOCAL */, "scripts/w4a-remediation-contract.mts" /* HtmlLang */, "scripts/w8h-homepage-contract.mts", "scripts/w9g1-ebook-lead-contract.mts" /* C-1A */, "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"];
 // C-1 (Owner-approved, 23 Dec 2026): released photographs, header accessibility, sitemap entries, certificate error text.
 const C1 = ["app/about/page.js", "app/gallery/page.js", "app/sitemap.js", "app/verify/VerificationResult.tsx", "components/premium/PremiumHeader.js", "content/en/training.js"];
 
@@ -36,11 +36,11 @@ test("W27: the pinned baseline is one full commit and fails closed otherwise", (
   }
 });
 
-test("W27: exactly the 26 exact paths (homepage, root layout, StickyCta, 6 C-1 files, 17 contract scripts); base blob = the file at the pin", () => {
+test("W27: exactly the 27 exact paths (homepage, root layout, StickyCta, 6 C-1 files, 18 contract scripts); base blob = the file at the pin", () => {
   const m = w27Entries();
   assert.ok(m, "entry table well formed");
   assert.deepEqual([...m!.keys()].sort(), [PAGE, LAYOUT, STICKY, ...C1, ...SCRIPTS].sort());
-  assert.equal(m!.size, 26);
+  assert.equal(m!.size, 27);
   assert.deepEqual(W27_CHANGED, [PAGE, LAYOUT, STICKY, ...C1, ...SCRIPTS].sort());
   assert.ok(!W27_CHANGED.includes("scripts/w8h-approved.mts"), "A2 w8h-approved.mts is not changed");
   assert.equal(W27_EDIT_COUNT >= 1 + SCRIPTS.length, true, `named edits: ${W27_EDIT_COUNT}`);

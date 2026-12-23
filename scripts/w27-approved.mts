@@ -54,6 +54,7 @@ export const W27_ENTRIES: readonly W27Entry[] = Object.freeze([
   { path: "scripts/sfux02-d1-approved.test.mts", base_blob: "d80bd6ff54a699c3b9c26f7623e50c53a5392c67", base_sha256: "05a327ace712a78b42535b34e2b7ebf26af7d85d119d397add418f02ee5c5a24", approved_blob: "fe4ca8d191c63dd8f9964d992b2476adc732c04b", approved_sha256: "ccc103c4c68e684166519df3e13cd9f168cf9e6fbeb28633aea581c89f8b1fcd" },
   { path: "scripts/w4a-remediation-contract.mts", base_blob: "eba910510c5df7973b7415be3ed42db950fa60cb", base_sha256: "6216f07a28a1804f6d5c51d610a512143db45503b83fdcac61b3f8c807ff92d4", approved_blob: "76eaec2b254d3d1ec25754c732b155b136498d35", approved_sha256: "d40effacaf560870d45df5834ea62ae22576702859147bd2714611684fa93c36" },
   { path: "scripts/w8h-homepage-contract.mts", base_blob: "f144b3f8267c7763962544916960a0bafc96c537", base_sha256: "b81ffaa711d9299b957d08c1348d839a8cd723d18770cf1a733a951dbcd806f3", approved_blob: "804f5b4ddd58d21d1f3cd8ce1cf27dcb6ccf510e", approved_sha256: "4322df2473dab89823cbbe4f0abc7e411db0acad0a7fccbb7f79fe8a64908df3" },
+  { path: "scripts/w9g1-ebook-lead-contract.mts", base_blob: "e1bd057f77d653e580188e19174b0a25044c1631", base_sha256: "e93a6bf4f65fb96df5f684871d277cc27d06c80df3248ddabbd96ad0db9d8392", approved_blob: "a46217d86a7431387107279049840a9ad3c177f2", approved_sha256: "f979d5685d0b00ee79ab6944562e4a8ffd61195230e1fbbfaae1d54825cf7b3e" },
   { path: "scripts/w9g3-ebook-contract.mts", base_blob: "ae7a58df5692e23f690dfc537fc9849fecaebbc6", base_sha256: "ccdfeae61207bd3b512c2fedab302b71c4f4d3a8ea5acf01e4e398c3ae85cfd9", approved_blob: "55da7f55cebe8da56c64d0781c0356df1cada027", approved_sha256: "93be642bced1147ef9034a186ec89a79c80943f5f3c10d497f43763f61134f30" },
   { path: "scripts/w9lp-lc.test.mts", base_blob: "d10130b4a840867cc2945eaecb3c5e36fa0b6aab", base_sha256: "a0777848d0949067455498e60c1d6ce15b3c05dcf8a1d64490c1439d6df00647", approved_blob: "c273d4b3f870f0eec80bb41a739e14a9d7abad5d", approved_sha256: "66f7cb1c9a161c5121b16f152a4db188039129d81b116e424d4090ec3798f342" },
 ]);
@@ -207,6 +208,10 @@ const W27_EDITS: Readonly<Record<string, readonly [string, string][]>> = Object.
     ["// data/companyProfile.js). GO C-1: the hero shows a released TERAS photograph (T495, lib/course-photos.js). Course facts are not here: they come from data/courseCatalog.js.\n", "// data/companyProfile.js) and an \"AI-generated illustration\" caption on the existing hero image (the gallery page already\n// identifies it as an AI illustration). Course facts are not here: they come from data/courseCatalog.js.\n"],
     ["    image: { src: \"/images/v2/course-card-wah-T495.webp\", alt: \"Trainee wearing a full-body harness and energy-absorbing lanyard during working-at-height training\", caption: \"Working at height training at TERAS\" },\n", "    image: { src: \"/images/v2/delivery-instructor-led-male-branded.webp\", alt: \"An instructor holds up a scaffold coupler to a classroom of eight trainees taking notes\", caption: \"AI-generated illustration\" },\n"],
   ],
+  "scripts/w9g1-ebook-lead-contract.mts": [
+    ["import { revertW27 } from \"./w27-approved.mts\"; // W27 C-1 is later: undone first, in the one reader below only\n", ""],
+    ["  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW27(p, read(p))) === hash, p);\n", "  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(read(p)) === hash, p);\n"],
+  ],
 });
 export const W27_EDIT_COUNT = Object.values(W27_EDITS).reduce((n, list) => n + list.length, 0);
 
@@ -305,15 +310,14 @@ export const W27_RANGE_EXTRA: readonly W27RangeEntry[] = Object.freeze([
   { status: "M", path: "scripts/s5b1b-round3-contract.mts", blob: "1e42fac484790eb3f969d7b4943429652288b386" },
   { status: "M", path: "scripts/s5c-visual-contract.mts", blob: "21bc68ed7952cee154623896f282f51b384dd837" },
   { status: "M", path: "scripts/training-catalogue-contract.mts", blob: "02ffce4d6761e6b708da290b885ce5bfcbecda7f" },
-  { status: "A", path: "scripts/w27-approved.test.mts", blob: "0fa16b76bfd40ffbb85584115a3be3b678124e63" },
+  { status: "A", path: "scripts/w27-approved.test.mts", blob: "08865ed7d44d5ebb9fc9935f834328fad5150c64" },
   { status: "A", path: "scripts/w27-c1-contract.mts", blob: "70619ef715abbf2403e34e4058efd33f152a57dd" },
-  { status: "A", path: "scripts/w27-layer-order.test.mts", blob: "4b26b3e1d2268c9f2e24576c55969ed30b4cdd19" },
+  { status: "A", path: "scripts/w27-layer-order.test.mts", blob: "af2658100790bf960ac3c34396d157329340cffb" },
   { status: "A", path: "scripts/w27-legacy-unreferenced-contract.mts", blob: "0d03d750a8aa699404d9ae4163c7f71f01c5b471" },
   { status: "A", path: "scripts/w27-legacy-unreferenced.test.mts", blob: "8a7582d10aa08e3e2ef3860cc6c0baa94fb6b0f7" },
   { status: "A", path: "scripts/w27-ms-contract.mts", blob: "5474709f6b2c1de10b2ddf69f097ec0f44005596" },
   { status: "M", path: "scripts/w6a2-editorial-contract.mts", blob: "b1f1fbafb1264c9a8bfb0d4ecae71097b7de8200" },
   { status: "M", path: "scripts/w6seo-a1-contract.mts", blob: "b70b5a55619fb22584dc670241a4c0f8607c749e" },
-  { status: "M", path: "scripts/w9g1-ebook-lead-contract.mts", blob: "a46217d86a7431387107279049840a9ad3c177f2" },
   { status: "M", path: "vercel.json", blob: "23e70334a2afc6e9f76b12dced91e233bb7cf94b" },
 ]);
 // W27_RANGE_EXTRA:END

@@ -45,6 +45,11 @@ export const W27_HTMLLANG_READERS: Readonly<Record<string, string>> = Object.fre
   "scripts/w4a-remediation-contract.mts": "revertW27(path, read(path))",
 });
 const HTMLLANG_IMPORT = /^import \{ revertW27 \} from "\.\/w27-approved\.mts"; \/\/ W27 P2-f \(HtmlLang\) is later: undone first, in the one app\/layout\.js reader below only\n/gm;
+// W27 C-1A (Owner, 24 Dec 2026): the W9-G1 contract pins app/sitemap.js; W27 wraps exactly that one reader so that its unchanged
+// hash sees the 10ba180c sitemap. Older layers (F-T1-r1, SF-FT02) restore this script, so it is listed and checked like the others.
+export const W27_C1_READERS: Readonly<Record<string, string>> = Object.freeze({ "scripts/w9g1-ebook-lead-contract.mts": "revertW27(p, read(p))" });
+const C1_IMPORT = /^import \{ revertW27 \} from "\.\/w27-approved\.mts"; \/\/ W27 C-1 is later: undone first, in the one reader below only\n/gm;
+const ONE_WRAP_READERS = { ...W27_HTMLLANG_READERS, ...W27_C1_READERS };
 const A_ITEMS = ["scripts/check-phase3-homepage-course-route.mts", "scripts/home-content-contract.mts", "scripts/premium-footer-contract.mts",
   "scripts/premium-header-pilot-contract.mts", "scripts/public-design-foundation-contract.mts", "scripts/w8h-homepage-contract.mts"];
 const IMPORT = /^import \{ revertW27 \} from "\.\/w27-approved\.mts"; \/\/ W27 P2-a is later than SF-FT02 W3: undone first(?:, in read\(\))?\n/gm;
@@ -88,10 +93,10 @@ export function layerOrderViolations(path: string, text: string, pin: string): s
   return bad;
 }
 
-test("D-1 scope: exactly seven layer readers, all covered by the content-gated W27 table; 17 scripts = 6 A-items + 7 readers + the D1 test reader + 3 HtmlLang readers", () => {
+test("D-1 scope: exactly seven layer readers, all covered by the content-gated W27 table; 18 scripts = 6 A-items + 7 readers + the D1 test reader + 3 HtmlLang readers + 1 C-1 reader", () => {
   assert.equal(W27_LAYER_READERS.length, 7);
   const scripts = W27_CHANGED.filter((p) => p.startsWith("scripts/"));
-  assert.deepEqual(scripts, [...A_ITEMS, ...W27_LAYER_READERS, W27_D1_READER, ...Object.keys(W27_HTMLLANG_READERS)].sort());
+  assert.deepEqual(scripts, [...A_ITEMS, ...W27_LAYER_READERS, W27_D1_READER, ...Object.keys(ONE_WRAP_READERS)].sort());
   assert.ok(!W27_CHANGED.includes("scripts/w8h-approved.mts"), "A2 unchanged");
   // Only the seven readers are pure ordering changes; every A-item carries reviewed checks of its own.
   for (const p of A_ITEMS) assert.notDeepEqual(layerOrderViolations(p, read(p), pinned(p)), [], `${p} is not ordering-only`);
@@ -205,12 +210,13 @@ test("D-2 D1 reader negative: wrap dropped, doubled, extra wrap, import changed 
 /** Every way an HtmlLang reader can differ from "pin + one import + exactly its one revertW27 wrap" (empty = exact). */
 export function htmlLangReaderViolations(path: string, text: string, pin: string): string[] {
   const bad: string[] = [];
-  const wrap = W27_HTMLLANG_READERS[path];
+  const wrap = ONE_WRAP_READERS[path];
   if (!wrap) return [`${path}: not an HtmlLang reader`];
   const t = lf(text);
-  const imports = t.match(HTMLLANG_IMPORT) ?? [];
+  const IMPORT_LINE = path in W27_C1_READERS ? C1_IMPORT : HTMLLANG_IMPORT;
+  const imports = t.match(IMPORT_LINE) ?? [];
   if (imports.length !== 1) bad.push(`${path}: ${imports.length} revertW27 imports (expected 1)`);
-  let body = t.replace(HTMLLANG_IMPORT, "");
+  let body = t.replace(IMPORT_LINE, "");
   const calls = body.split("revertW27(").length - 1;
   if (calls !== 1) bad.push(`${path}: ${calls} revertW27 calls (expected 1)`);
   if (body.split(wrap).length !== 2) bad.push(`${path}: wrap ${wrap} not found exactly once`);
@@ -222,7 +228,7 @@ export function htmlLangReaderViolations(path: string, text: string, pin: string
 }
 
 test("D-3 HtmlLang readers: released main plus one import and one wrap each; revertW27 restores them exactly (LF and CRLF)", () => {
-  for (const p of Object.keys(W27_HTMLLANG_READERS)) {
+  for (const p of Object.keys(ONE_WRAP_READERS)) {
     const cur = lf(read(p)), pin = lf(pinned(p));
     assert.deepEqual(htmlLangReaderViolations(p, cur, pin), [], p);
     assert.deepEqual(htmlLangReaderViolations(p, crlf(cur), pin), [], `${p} (CRLF)`);
@@ -239,13 +245,13 @@ test("D-3 HtmlLang readers: released main plus one import and one wrap each; rev
 });
 
 test("D-3 HtmlLang readers negative: wrap dropped, doubled, moved, import changed or doubled, weakened or extra assertion", () => {
-  for (const [p, wrap] of Object.entries(W27_HTMLLANG_READERS)) {
+  for (const [p, wrap] of Object.entries(ONE_WRAP_READERS)) {
     const cur = lf(read(p)), pin = lf(pinned(p));
     const inner = wrap.slice(wrap.indexOf(", ") + 2, -1);
     const mutants: [string, string, RegExp][] = [
       ["wrap dropped", cur.replace(wrap, inner), /revertW27 calls|not found exactly once/],
       ["wrap doubled", cur.replace(wrap, wrap.replace(inner, wrap)), /revertW27 calls/],
-      ["import comment changed", cur.replace("in the one app/layout.js reader below only", "in read()"), /0 revertW27 imports/],
+      ["import comment changed", cur.replace(/in the one (?:app\/layout\.js )?reader below only/, "in read()"), /0 revertW27 imports/],
       ["import doubled", cur.replace(/^(import \{ revertW27 \}.*\n)/m, "$1$1"), /2 revertW27 imports/],
       ["weakened assertion", cur.replace(/assert(?:\.\w+)?\(/, "void ("), /beyond the one|assertion count/],
       ["extra assertion", `${cur}\nassert(true, "x");\n`, /beyond the one|assertion count/],
