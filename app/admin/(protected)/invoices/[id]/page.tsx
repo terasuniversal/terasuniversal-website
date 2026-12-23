@@ -17,6 +17,7 @@ import { getToyyibpayCapability } from "../../../../../lib/payments/toyyibpay";
 import { InvoiceDraftForm } from "./InvoiceDraftForm";
 import { InvoiceActionsPanel } from "./InvoiceActionsPanel";
 import { HrdfClaimCard } from "./HrdfClaimCard";
+import { InvoiceSponsorshipCard } from "../../sponsorships/InvoiceSponsorshipCard";
 import { formatMalaysiaShortDate, formatMalaysiaShortDateTime } from "../../../../../lib/date-time";
 import { INVOICE_DUE_DAYS, preparedByName } from "../../../../../lib/sales/document-defaults";
 import { loadDocumentDefaults } from "../../../../../lib/sales/document-settings";
@@ -71,11 +72,15 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   // canEditInvoices: invoice, payment and receipt actions need Invoices edit. HRDF claims are managed outside the
   // CRM (S1), so no HRDF edit right is consulted here.
   // invoicesAdminGrant: asked only for a capability-eligible profile, as before.
-  const [, canEditInvoices, invoicesAdminGrant] = await Promise.all([
+  const [, canEditInvoices, invoicesAdminGrant, canViewSponsorships, sponsorshipsEditGrant] = await Promise.all([
     requireModuleAccess("invoices"),
     hasModuleAccess("invoices", "edit"),
     capabilityEligible ? hasModuleAccess("invoices", "admin") : Promise.resolve(false),
+    // SF-UX02 D1: Sponsorships view shows a draft's live links; the M-D1d exemption needs the Admin role + Sponsorships edit.
+    hasModuleAccess("sponsorships"),
+    capabilityEligible ? hasModuleAccess("sponsorships", "edit") : Promise.resolve(false),
   ]);
+  const canManageExemption = capabilityEligible && sponsorshipsEditGrant && isAdmin(profile.role);
   // Same rule as app.can_module('invoices', 'edit'): admin, or an Editor with Custom Module Access, plus Invoices edit.
   const canManage = capabilityEligible && canEditInvoices;
   // SF-FT02 W1 B2-INV (S-A): Invoices Admin = app.can_module('invoices','admin') — admin role, or an Editor with Custom
@@ -326,6 +331,16 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
               )}
             </div>
           </Card>
+
+          <InvoiceSponsorshipCard
+            supabase={supabase}
+            invoiceId={id}
+            invoiceStatus={inv.status}
+            quotationId={inv.quotation_id}
+            snapshotRaw={inv.sponsorship_snapshot}
+            canViewSponsorships={canViewSponsorships}
+            canManageExemption={canManageExemption}
+          />
 
           {(reconError || reconItems.length > 0) && (
             <Card title="Payments needing reconciliation">

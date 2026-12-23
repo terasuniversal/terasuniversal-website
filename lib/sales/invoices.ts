@@ -94,6 +94,8 @@ export interface InvoiceRow {
   document_settings_version_id?: string | null;
   /** {"v":1,...} | {"v":0} | null; read only through lib/documents/payment-block.ts parsePaymentBlockSnapshot. */
   payment_block_snapshot?: unknown;
+  /** SF-UX02 D1 M-D1c: {"v":1,"commitments":[...]} | {"v":0} | null (drafts, pre-D1); read only through lib/sales/sponsorships.ts. */
+  sponsorship_snapshot?: unknown;
   issued_by?: string | null;
   issued_by_name_snapshot?: string | null;
   updated_by: string | null;

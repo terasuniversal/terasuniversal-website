@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import s from "./w27.module.css";
 import Icon from "./Icons";
-import { LOGO } from "./media";
+import { LOGO } from "./logo";
 import { nav, PHONE, TEL, WHATSAPP } from "./content";
 
 // Website 2027 public header (C2.1). A new component: the live PremiumHeader, MegaNav and MobileNav are not changed.
@@ -11,19 +11,30 @@ import { nav, PHONE, TEL, WHATSAPP } from "./content";
 // shift). Below 1241px the navigation moves into a modal menu: focus moves in, Tab is kept inside, Escape closes it and
 // focus returns to the Menu button. No inline script (CSP): all behaviour is in this client component.
 
-const NEW_TAB = <span className={s.srOnly}> (opens in a new tab)</span>;
+// W27 P2-f: the header text is English by default ("/" passes nothing). The Bahasa Melayu pages pass their own text object
+// (content/ms/w27.js header), so no Malay text is added to the English page's JavaScript.
+const EN = {
+  lang: "en", home: "/", nav, language: "Language", newTab: " (opens in a new tab)", verify: "Verify a certificate",
+  homeAlt: "TERAS UNIVERSAL, home", mainNav: "Main", menuNav: "Main (menu)", proposal: "Request corporate proposal",
+  whatsapp: "WhatsApp us", whatsappAria: "WhatsApp TERAS (opens in a new tab)", menu: "Menu", close: "Close", findCourse: "Find a course and date",
+};
 
-function Lang() {
-  // English is the only published language. The BM switch is shown as not yet available (no new route is created).
+// EN/BM switch: two real links between the two versions of the same page (no script, no cookie, no automatic redirect).
+function Lang({ t, enHref, msHref }) {
+  const current = (lang) => (t.lang === lang ? "true" : undefined);
   return (
-    <span className={s.lang} role="group" aria-label="Language">
-      <span lang="en" aria-current="true">EN<span className={s.srOnly}> English</span></span>
-      <span lang="ms" className={s.langOff}>BM<span className={s.srOnly}> Bahasa Melayu, not yet available</span></span>
+    <span className={s.lang} role="group" aria-label={t.language}>
+      <a href={enHref} lang="en" hrefLang="en" aria-current={current("en")}>EN<span className={s.srOnly}> English</span></a>
+      <a href={msHref} lang="ms" hrefLang="ms" aria-current={current("ms")}>BM<span className={s.srOnly}> Bahasa Melayu</span></a>
     </span>
   );
 }
 
-export default function W27Header() {
+export default function W27Header({ t = EN, enHref = "/", msHref = "/ms" }) {
+  // Links from a Malay page to a page that exists only in English say so (hreflang), so software can announce it.
+  const toEnglish = t.lang === "en" ? undefined : "en";
+  const hl = (href) => (toEnglish && !href.startsWith("/ms") ? toEnglish : undefined);
+  const newTab = <span className={s.srOnly}>{t.newTab}</span>;
   const [stuck, setStuck] = useState(false);
   const [open, setOpen] = useState(false);
   const openBtn = useRef(null);
@@ -64,40 +75,40 @@ export default function W27Header() {
     <>
       <header className={stuck ? `${s.hdr} ${s.isStuck}` : s.hdr}>
         <div className={`${s.util} ${s.wrap}`}>
-          <a className={s.verify} href="/verify"><Icon name="shield" />Verify a certificate</a>
+          <a className={s.verify} href="/verify" hrefLang={toEnglish}><Icon name="shield" />{t.verify}</a>
           <a className={s.hideSm} href={TEL}><Icon name="phone" />{PHONE}</a>
-          <a className={s.hideSm} href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />WhatsApp{NEW_TAB}</a>
-          <Lang />
+          <a className={s.hideSm} href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />WhatsApp{newTab}</a>
+          <Lang t={t} enHref={enHref} msHref={msHref} />
         </div>
         <div className={`${s.bar} ${s.wrap}`}>
-          <a className={s.logo} href="/"><img src={LOGO.src} alt="TERAS UNIVERSAL, home" width={LOGO.width} height={LOGO.height} /></a>
-          <nav className={s.nav} aria-label="Main">
-            {nav.map(([, href, short]) => <a key={href} href={href}>{short}</a>)}
+          <a className={s.logo} href={t.home}><img src={LOGO.src} alt={t.homeAlt} width={LOGO.width} height={LOGO.height} /></a>
+          <nav className={s.nav} aria-label={t.mainNav}>
+            {t.nav.map(([, href, short]) => <a key={href} href={href} hrefLang={hl(href)}>{short}</a>)}
           </nav>
-          <a className={`${s.btn} ${s.btnGold} ${s.btnSm} ${s.hdrCta}`} href="/request-proposal">Request corporate proposal</a>
-          <a className={s.hdrWa} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label="WhatsApp TERAS (opens in a new tab)"><Icon name="chat" /></a>
-          <button ref={openBtn} className={s.menuBtn} type="button" aria-expanded={open} aria-controls="w27-menu" onClick={() => setOpen(true)}><i aria-hidden="true" />Menu</button>
+          <a className={`${s.btn} ${s.btnGold} ${s.btnSm} ${s.hdrCta}`} href="/request-proposal" hrefLang={toEnglish}>{t.proposal}</a>
+          <a className={s.hdrWa} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={t.whatsappAria}><Icon name="chat" /></a>
+          <button ref={openBtn} className={s.menuBtn} type="button" aria-expanded={open} aria-controls="w27-menu" onClick={() => setOpen(true)}><i aria-hidden="true" />{t.menu}</button>
         </div>
       </header>
 
-      <div ref={panel} className={s.mnav} id="w27-menu" role="dialog" aria-modal="true" aria-label="Site menu" hidden={!open} onKeyDown={onPanelKey}
+      <div ref={panel} className={s.mnav} id="w27-menu" role="dialog" aria-modal="true" aria-label="Site menu" {...t.menuAria} hidden={!open} onKeyDown={onPanelKey}
         onClick={(event) => { if (event.target.closest("a")) setOpen(false); }}>
         <div className={s.wrap}>
           <div className={s.mnavTop}>
             <img src={LOGO.src} alt="TERAS UNIVERSAL" width={LOGO.width} height={LOGO.height} />
-            <button ref={closeBtn} className={s.menuBtn} type="button" onClick={() => setOpen(false)}>Close</button>
+            <button ref={closeBtn} className={s.menuBtn} type="button" onClick={() => setOpen(false)}>{t.close}</button>
           </div>
-          <nav className={s.mnavList} aria-label="Main (menu)">
-            {nav.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
+          <nav className={s.mnavList} aria-label={t.menuNav}>
+            {t.nav.map(([label, href]) => <a key={href} href={href} hrefLang={hl(href)}>{label}</a>)}
           </nav>
           <div className={s.mnavUtil}>
-            <a href="/verify"><Icon name="shield" />Verify a certificate</a>
-            <a href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />WhatsApp us{NEW_TAB}</a>
+            <a href="/verify" hrefLang={toEnglish}><Icon name="shield" />{t.verify}</a>
+            <a href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />{t.whatsapp}{newTab}</a>
             <a href={TEL}><Icon name="phone" />{PHONE}</a>
-            <Lang />
+            <Lang t={t} enHref={enHref} msHref={msHref} />
           </div>
-          <a className={`${s.btn} ${s.btnGold}`} href="/request-proposal">Request corporate proposal</a>
-          <a className={`${s.btn} ${s.btnLine}`} href="/calendar">Find a course and date</a>
+          <a className={`${s.btn} ${s.btnGold}`} href="/request-proposal" hrefLang={toEnglish}>{t.proposal}</a>
+          <a className={`${s.btn} ${s.btnLine}`} href="/calendar" hrefLang={toEnglish}>{t.findCourse}</a>
         </div>
       </div>
     </>

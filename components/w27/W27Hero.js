@@ -2,6 +2,7 @@ import s from "./w27.module.css";
 import W27HeroVideo from "./W27HeroVideo";
 import { hero } from "./content";
 import { heroMedia } from "./media";
+import W27Alternates from "./W27Alternates";
 
 // Responsive hero (C2.1). Static image per breakpoint through <picture> art direction: phones (<=760px), tablets
 // (<=1024px), desktop poster (default). A slot without authorised media gets a transparent 1x1 source, so that width
@@ -10,42 +11,49 @@ import { heroMedia } from "./media";
 // the meaning and the placeholder label is visible text.
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
 
-export default function W27Hero() {
+// W27 P2-f: English by default; /ms passes content/ms/w27.js hero and heroText. Both homepages carry this hero exactly once, so
+// it also emits their shared hreflang set (W27Alternates).
+const EN = { explore: "Explore training programmes", corporate: "Corporate training solutions", routes: "Choose your route", alt: heroMedia.alt, placeholder: heroMedia.placeholder };
+
+export default function W27Hero({ content = hero, t = EN, hrefLang }) {
   const { phone, tablet, desktopPoster, desktopVideo } = heroMedia;
   const complete = Boolean(phone && tablet && desktopPoster);
   const anyImage = phone || tablet || desktopPoster;
   const size = desktopPoster || tablet || phone;
-  const classes = [s.hero, phone && s.hasPhoneImage].filter(Boolean).join(" ");
+  const classes = [s.hero, phone && s.hasPhoneImage, complete && s.hasAllMedia].filter(Boolean).join(" ");
   return (
     <section className={classes} id="top" aria-labelledby="w27-hero-h">
+      <W27Alternates />
       <div className={s.heroMedia}>
         {!complete && <div className={`${s.heroPlaceholder} ${s.heroPhOnly}`} aria-hidden="true" />}
         {anyImage && (
           <picture>
-            {phone?.avif && <source media="(max-width: 760px)" type="image/avif" srcSet={phone.avif} />}
-            <source media="(max-width: 760px)" srcSet={phone?.src || BLANK} />
-            <source media="(max-width: 1024px)" srcSet={tablet?.src || BLANK} />
-            <img src={desktopPoster?.src || BLANK} alt={complete ? heroMedia.alt : ""} width={size.width} height={size.height} fetchPriority="high" decoding="async" />
+            {phone?.avif && <source media="(max-width: 760px)" type="image/avif" srcSet={phone.avif} sizes={phone.sizes} />}
+            <source media="(max-width: 760px)" srcSet={phone?.webp || phone?.src || BLANK} sizes={phone?.sizes} />
+            {tablet?.avif && <source media="(max-width: 1024px)" type="image/avif" srcSet={tablet.avif} sizes={tablet.sizes} />}
+            <source media="(max-width: 1024px)" srcSet={tablet?.webp || tablet?.src || BLANK} sizes={tablet?.sizes} />
+            {desktopPoster?.avif && <source type="image/avif" srcSet={desktopPoster.avif} sizes={desktopPoster.sizes} />}
+            <img src={desktopPoster?.src || BLANK} alt={complete ? t.alt : ""} width={size.width} height={size.height} fetchPriority="high" decoding="async" />
           </picture>
         )}
-        {desktopVideo && <W27HeroVideo av1={desktopVideo.av1} h264={desktopVideo.h264} />}
       </div>
       <div className={s.heroShade} />
-      {!complete && <p className={s.heroPhLabel}>{heroMedia.placeholder}</p>}
+      {desktopVideo && <W27HeroVideo av1={desktopVideo.av1} h264={desktopVideo.h264} t={t.video} />}
+      {!complete && <p className={s.heroPhLabel}>{t.placeholder}</p>}
       <div className={`${s.heroBody} ${s.wrap}`}>
-        <p className={s.heroLabel}>{hero.label}</p>
+        <p className={s.heroLabel}>{content.label}</p>
         <h1 id="w27-hero-h" className={s.heroTitle}>
-          {hero.lines.map(([word, gold], i) => <span key={word} className={gold ? s.gold : undefined}>{word}{i < hero.lines.length - 1 ? " " : ""}</span>)}
+          {content.lines.map(([word, gold], i) => <span key={word} className={gold ? s.gold : undefined}>{word}{i < content.lines.length - 1 ? " " : ""}</span>)}
         </h1>
-        <p className={s.heroCopy}>{hero.copy}</p>
+        <p className={s.heroCopy}>{content.copy}</p>
         <div className={s.ctas} id="w27-hero-ctas">
-          <a className={`${s.btn} ${s.btnGold}`} href="#programmes">Explore training programmes</a>
-          <a className={`${s.btn} ${s.btnLine}`} href="#journeys">Corporate training solutions</a>
+          <a className={`${s.btn} ${s.btnGold}`} href="#programmes">{t.explore}</a>
+          <a className={`${s.btn} ${s.btnLine}`} href="#journeys">{t.corporate}</a>
         </div>
       </div>
-      <nav className={`${s.heroRoutes} ${s.wrap}`} aria-label="Choose your route">
-        {hero.routes.map((r) => (
-          <a key={r.href} className={s.route} href={r.href}><small>{r.tag}</small><b>{r.title}</b><span>{r.text}</span></a>
+      <nav className={`${s.heroRoutes} ${s.wrap}`} aria-label={t.routes}>
+        {content.routes.map((r) => (
+          <a key={r.href} className={s.route} href={r.href} hrefLang={r.href.startsWith("#") ? undefined : hrefLang}><small>{r.tag}</small><b>{r.title}</b><span>{r.text}</span></a>
         ))}
       </nav>
     </section>

@@ -8,7 +8,10 @@ import { WHATSAPP } from "./content";
 // Website 2027 sticky CTA: the C2.1 quick-action bar for phones and tablets (<=1024px; hidden by CSS on desktop).
 // It appears only once the hero buttons and the final call to action are both out of view, so it never repeats a
 // visible CTA, and it stays visible while it holds keyboard focus.
-export default function W27StickyCta() {
+// W27 P2-f: English by default; the Bahasa Melayu pages pass content/ms/w27.js sticky.
+const EN = { label: "Quick actions", findCourse: "Find a course", proposal: "Get a proposal", whatsappAria: "WhatsApp TERAS (opens in a new tab)" };
+
+export default function W27StickyCta({ t = EN, hrefLang }) {
   const [on, setOn] = useState(false);
   const [focused, setFocused] = useState(false);
   const bar = useRef(null);
@@ -27,11 +30,11 @@ export default function W27StickyCta() {
 
   const visible = on || focused;
   return (
-    <nav ref={bar} className={visible ? `${s.mbar} ${s.mbarOn}` : s.mbar} aria-label="Quick actions"
+    <nav ref={bar} className={visible ? `${s.mbar} ${s.mbarOn}` : s.mbar} aria-label={t.label}
       onFocus={() => setFocused(true)} onBlur={(e) => { if (!bar.current?.contains(e.relatedTarget)) setFocused(false); }}>
-      <a className={`${s.btn} ${s.btnLine}`} href="/calendar">Find a course</a>
-      <a className={`${s.btn} ${s.btnGold}`} href="/request-proposal">Get a proposal</a>
-      <a className={`${s.btn} ${s.btnLine} ${s.wa}`} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label="WhatsApp TERAS (opens in a new tab)"><Icon name="chat" /></a>
+      <a className={`${s.btn} ${s.btnLine}`} href="/calendar" hrefLang={hrefLang}>{t.findCourse}</a>
+      <a className={`${s.btn} ${s.btnGold}`} href="/request-proposal" hrefLang={hrefLang}>{t.proposal}</a>
+      <a className={`${s.btn} ${s.btnLine} ${s.wa}`} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={t.whatsappAria}><Icon name="chat" /></a>
     </nav>
   );
 }

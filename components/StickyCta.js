@@ -80,7 +80,8 @@ export default function StickyCta() {
   // (components/w27/W27StickyCta.js), so the legacy bar steps aside there to avoid two stacked bars.
   // W27 P2-b (Owner decision B-5 (4)): the Website 2027 homepage "/" carries the same W27 sticky CTA, so the legacy bar
   // steps aside on "/" too. It is unchanged on every other route.
-  if (pathname === "/verify" || pathname?.startsWith("/verify/") || pathname === "/w27-preview" || pathname === "/") {
+  // W27 P2-f: the Bahasa Melayu pages (/ms and below) carry the same W27 sticky CTA in Malay.
+  if (pathname === "/verify" || pathname?.startsWith("/verify/") || pathname === "/w27-preview" || pathname === "/ms" || pathname?.startsWith("/ms/") || pathname === "/") {
     return null;
   }
 

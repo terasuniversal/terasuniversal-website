@@ -20,6 +20,7 @@ import { revertSfft02B2inv, revertSfft02B2invInBase } from "./sfft02-b2inv-appro
 import { revertW6a2 } from "./w6a2-approved.mts";
 import { revertW9g1 } from "./w9g1-approved.mts";
 import { revertW9g3 } from "./w9g3-approved.mts";
+import { revertW27 } from "./w27-approved.mts"; // W27 P2-f (HtmlLang) is later: undone first, in the one app/layout.js reader below only
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -96,7 +97,7 @@ const EVIDENCE = "D:/Projects/_design/teras-hybrid-v2/docs/WEBSITE-PUBLIC-FIRST-
 
 check("every changed file differs only by its named Public-First edit (revert reproduces the pre-Public-First bytes)", () => {
   assert.deepEqual([...PF_CHANGED].sort(), Object.keys(BEFORE).sort());
-  for (const path of PF_CHANGED) assert.equal(norm16(revertPublicFirst(path, text(path))), BEFORE[path], path);
+  for (const path of PF_CHANGED) assert.equal(norm16(revertPublicFirst(path, revertW27(path, text(path)))), BEFORE[path], path);
 });
 check("the listed new files exist", () => {
   for (const path of PF_ADDED) assert.ok(existsSync(new URL(path, root)), path);

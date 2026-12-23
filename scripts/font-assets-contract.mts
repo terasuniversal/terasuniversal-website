@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
+import { revertW27 } from "./w27-approved.mts"; // W27 P2-f (HtmlLang) is later: undone first, in the one app/layout.js reader below only
 
 // Contract for the self-hosted fonts (app/fonts): asset integrity, licences, wiring in the two
 // layouts, no remaining Google Fonts loader, and Latin-subset glyph coverage of site source.
@@ -91,7 +92,7 @@ check("wiring: root layout uses next/font/local with the approved families, weig
   assert.match(rootLayout, /variable: "--font-montserrat"/);
   assert.match(rootLayout, /variable: "--font-poppins"/);
   assert.equal((rootLayout.match(/display: "swap"/g) ?? []).length, 2);
-  assert.match(rootLayout, /<html lang="en" className=\{montserrat\.variable \+ " " \+ poppins\.variable\}>/);
+  assert.match(revertW27("app/layout.js", rootLayout), /<html lang="en" className=\{montserrat\.variable \+ " " \+ poppins\.variable\}>/);
 });
 check("wiring: admin layout uses next/font/local for Inter with the same variable and display swap", () => {
   assert.match(adminLayout, /import localFont from "next\/font\/local";/);

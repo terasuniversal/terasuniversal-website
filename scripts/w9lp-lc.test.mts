@@ -17,6 +17,7 @@ import { revertInvA1Foundation } from "./inv-a1-approved.mts"; // INV-A1 is late
 import { revertSfft02Foundation } from "./sfft02-approved.mts"; // SF-FT02 is later than INV-A1: undone before it
 import { revertSfft02W2Foundation } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than SF-FT02: undone before it
 import { revertSfft02W3Foundation } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than SF-FT02 W2: undone before it
+import { revertSfux02D1Foundation } from "./sfux02-d1-approved.mts"; // SF-UX02 D1 is later than SF-FT02 W3: undone before it
 import { revertW27 } from "./w27-approved.mts"; // W27 P2-a is later than SF-FT02 W3: undone first, in read()
 
 const root = new URL("../", import.meta.url);
@@ -84,14 +85,14 @@ test("L-C named edits fail closed: a copy, a missing edit, a doubled edit or an 
 });
 
 test("CE-1: reverting the three named edits restores the foundation contract at HEAD exactly (LF and CRLF)", () => {
-  const now = revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(read(W10UX_FOUNDATION))))));
+  const now = revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(revertSfux02D1Foundation(read(W10UX_FOUNDATION)))))));
   assert.equal(revertW10uxFoundation(now), atMain(W10UX_FOUNDATION).replace(/\r\n/g, "\n"));
   assert.equal(revertW10uxFoundation(now.replace(/\n/g, "\r\n")), atMain(W10UX_FOUNDATION).replace(/\r\n/g, "\n").replace(/\n/g, "\r\n"));
   assert.equal((now.match(/w10uxAdminBoundaryApproved/g) || []).length, 3, "used only in the import and the two protected-path filters");
 });
 
 test("CE-1 named edits fail closed: missing, doubled or altered edits are refused", () => {
-  const now = revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(read(W10UX_FOUNDATION))))));
+  const now = revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(revertSfux02D1Foundation(read(W10UX_FOUNDATION)))))));
   assert.throws(() => revertW10uxFoundation(atMain(W10UX_FOUNDATION)), /not found exactly once/);
   assert.throws(() => revertW10uxFoundation(now + now), /not found exactly once/);
   assert.throws(() => revertW10uxFoundation(now.replace("/* CE-1 exact path */);", "/* CE-1 exact path */ || true);")), /not found exactly once/);

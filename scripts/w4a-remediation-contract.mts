@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { revertW4a, W4A_CHANGED } from "./w4a-approved.mts";
+import { revertW27 } from "./w27-approved.mts"; // W27 P2-f (HtmlLang) is later: undone first, in the one app/layout.js reader below only
 
 const root = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -27,7 +28,7 @@ check("only the three approved files carry W4-a edits", () => {
   assert(JSON.stringify(W4A_CHANGED) === JSON.stringify(Object.keys(BEFORE).sort()), W4A_CHANGED.join(", "));
 });
 check("reverting the named edits restores each file exactly (nothing else changed)", () => {
-  for (const [path, hash] of Object.entries(BEFORE)) assert(sha256(revertW4a(path, read(path))) === hash, path);
+  for (const [path, hash] of Object.entries(BEFORE)) assert(sha256(revertW4a(path, revertW27(path, read(path)))) === hash, path);
 });
 
 const header = read("components/premium/header.module.css").replace(/\r\n/g, "\n");

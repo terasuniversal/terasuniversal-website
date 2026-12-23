@@ -69,7 +69,14 @@
 .lang { display: inline-flex; border: 1px solid rgba(255, 255, 255, .4); border-radius: 99px; overflow: hidden; }
 .lang > * { display: inline-flex; align-items: center; justify-content: center; min-height: 30px; min-width: 40px; padding: 0 10px; font-weight: 600; font-size: 13px; text-decoration: none; }
 .lang [aria-current] { background: var(--w27-gold); color: var(--w27-navy); }
-.lang .langOff { color: #C9D1DA; cursor: not-allowed; }
+/* W27 P2-f: both languages are links. The current one keeps navy on gold in every state (.util a:hover is white); the pill
+   clips outlines, so the focus ring is drawn inside it. */
+.util .lang a, .mnavUtil .lang a { min-height: 30px; gap: 0; color: #fff; }
+.util .lang a[aria-current], .mnavUtil .lang a[aria-current] { color: var(--w27-navy); }
+.lang a:not([aria-current]):hover { background: rgba(255, 255, 255, .16); }
+.w27 .lang a:focus-visible { outline-offset: -4px; border-radius: 99px; }
+.w27 .lang a[aria-current]:focus-visible { outline-color: var(--w27-navy); }
+.mnavUtil .lang a { min-height: 44px; min-width: 56px; justify-content: center; }
 .bar { display: flex; align-items: center; gap: clamp(20px, 2vw, 32px); margin-top: -10px; }
 .logo { flex: none; display: block; border-radius: 4px; }
 .logo img { height: 96px; width: auto; transition: height .25s; }
@@ -112,6 +119,8 @@
 .heroMedia { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: var(--w27-navy-deep); }
 .heroMedia img, .heroMedia video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 66% 50%; }
 .heroMedia video { opacity: 0; transition: opacity .8s ease; }
+.heroMedia.heroVideo { background: none; pointer-events: none; }
+@media (max-width: 1024px) { .heroMedia.heroVideo { display: none; } }
 .hero.isPlaying .heroMedia video { opacity: 1; }
 /* Placeholder: a quiet scaffold grid, clearly labelled. Shown wherever no authorised hero media is configured. */
 .heroPlaceholder { position: absolute; inset: 0; background:
@@ -124,6 +133,13 @@
   linear-gradient(180deg, rgba(11, 26, 43, .8) 0%, rgba(11, 26, 43, 0) 24%),
   linear-gradient(0deg, rgba(11, 26, 43, .96) 0%, rgba(16, 36, 58, .55) 26%, rgba(16, 36, 58, 0) 52%),
   linear-gradient(90deg, rgba(16, 36, 58, .96) 0%, rgba(16, 36, 58, .92) 40%, rgba(16, 36, 58, .82) 52%, rgba(16, 36, 58, .35) 68%, rgba(16, 36, 58, .04) 86%); }
+/* Real photographs and video are brighter than the placeholder: a deeper top shade keeps the header text above 4.5:1. */
+@media (min-width: 1025px), (min-width: 761px) and (orientation: landscape) {
+  .hasAllMedia .heroShade { background:
+    linear-gradient(180deg, rgba(11, 26, 43, .88) 0%, rgba(11, 26, 43, .62) 14%, rgba(11, 26, 43, 0) 30%),
+    linear-gradient(0deg, rgba(11, 26, 43, .96) 0%, rgba(16, 36, 58, .55) 26%, rgba(16, 36, 58, 0) 52%),
+    linear-gradient(90deg, rgba(16, 36, 58, .96) 0%, rgba(16, 36, 58, .92) 40%, rgba(16, 36, 58, .82) 52%, rgba(16, 36, 58, .35) 68%, rgba(16, 36, 58, .04) 86%); }
+}
 .heroBody { padding-top: 172px; }
 .heroLabel { display: flex; align-items: center; gap: 14px; font: 600 13.5px/1.3 var(--w27-body); letter-spacing: .16em; text-transform: uppercase; color: var(--w27-gold); margin: 0 0 20px; }
 .heroLabel::before { content: ""; width: 44px; height: 2px; background: var(--w27-gold); }
@@ -159,6 +175,7 @@
 .w27 .mist .kicker { color: var(--w27-charcoal); }
 .photo { position: relative; margin: 0; overflow: hidden; border-radius: var(--w27-r-md); background: #D9DEE3; }
 .photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo picture, .finalMedia picture, .vidOpen picture { display: contents; }
 .ph { margin: 0; border-radius: var(--w27-r-md); border: 1.5px dashed #8A97A5; display: grid; place-content: center; text-align: center; gap: 6px; padding: 24px; color: var(--w27-charcoal); font-size: 14px; line-height: 1.45;
   background: repeating-linear-gradient(135deg, #EEF1F4 0 12px, #E6EAEE 12px 13px); }
 .ph strong { font-family: var(--w27-head); font-size: 15px; color: var(--w27-navy); }
@@ -183,6 +200,7 @@
 .duo { position: relative; margin: 0; padding: 0 0 72px; }
 .duoBig { aspect-ratio: 1000 / 887; width: 86%; margin-left: auto; }
 .duoSmall { position: absolute; left: 0; bottom: 0; width: 38%; aspect-ratio: 3 / 4; border: 8px solid #fff; border-radius: 10px; box-shadow: 0 24px 48px rgba(16, 36, 58, .22); padding: 12px; font-size: 12.5px; }
+.duoSmall.photo { position: absolute; padding: 0; }
 .duo figcaption { position: absolute; right: 0; bottom: 18px; width: 52%; font-size: 14px; color: var(--w27-slate); border-top: 2px solid var(--w27-gold); padding-top: 10px; }
 
 /* Customer journeys: corporate (navy) and individual (white) are visibly different routes. */
@@ -306,6 +324,10 @@
   linear-gradient(90deg, rgba(174, 184, 196, .07) 1px, transparent 1px) 0 0 / 96px 96px,
   linear-gradient(0deg, rgba(174, 184, 196, .07) 1px, transparent 1px) 0 0 / 96px 96px,
   linear-gradient(90deg, var(--w27-navy) 0%, var(--w27-navy) 45%, #17324F 100%); }
+/* Optional yard photograph behind the closing call to action: a fixed navy overlay keeps the text contrast. */
+.finalMedia { position: absolute; inset: 0; z-index: -1; }
+.finalMedia img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.finalMedia::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 29, 54, .94) 0%, rgba(8, 29, 54, .88) 50%, rgba(8, 29, 54, .72) 100%); }
 .w27 .final h2 { color: #fff; font-size: clamp(34px, 4.4vw, 64px); max-width: 18ch; margin-bottom: 22px; }
 .w27 .final p { color: #D3DAE2; font-size: 19px; max-width: 52ch; margin-bottom: 36px; }
 .w27 .final .contact { margin: 30px 0 0; font-size: 15px; color: var(--w27-silver); }
@@ -327,6 +349,8 @@
 .w27 .ftr .ftrLegal { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: var(--w27-silver); text-decoration: underline; text-underline-offset: 3px; }
 .w27 .ftr .ftrLegal:hover { color: #fff; }
 .ftrBase { align-items: center; }
+/* W27 P2-f: which pages exist in Bahasa Melayu (Malay footer only). */
+.w27 .ftr .ftrLang { margin: 40px 0 -32px; max-width: none; font-size: 13.5px; }
 
 /* Mobile/tablet quick-action bar (the Website 2027 sticky CTA): appears once the hero buttons scroll out of view. */
 .mbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 10px var(--w27-gutter) calc(10px + env(safe-area-inset-bottom)); background: rgba(11, 26, 43, .97); border-top: 1px solid rgba(255, 176, 0, .4); transform: translateY(110%); transition: transform .25s ease; }
@@ -454,9 +478,17 @@
 .w27 .calFee b { font-family: var(--w27-body); font-size: 15px; font-weight: 700; color: var(--w27-navy); }
 .calUnit { display: block; font-size: 13px; color: var(--w27-slate); }
 /* Participant video testimonial (R4): shown only once an authorised clip is configured (components/w27/media.js). */
-.vid { margin: 0; }
-.vidPlayer { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--w27-r-md); background: var(--w27-navy); }
-.vid figcaption { margin-top: 10px; font-size: 14px; color: var(--w27-slate); }
+.vid { margin: 0; display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: end; }
+.vidFrame { position: relative; aspect-ratio: 9 / 16; overflow: hidden; border-radius: var(--w27-r-md); background: var(--w27-navy); }
+.vidPlayer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.vidOpen { position: absolute; inset: 0; display: block; color: #fff; text-decoration: none; }
+.vidOpen img { width: 100%; height: 100%; object-fit: cover; }
+.vidOpen:focus-visible, .vidPlayer:focus-visible { outline: 3px solid var(--w27-gold); outline-offset: -5px; border-radius: var(--w27-r-md); }
+.vidOpenBar { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 14px; padding: 64px 18px 18px; font: 600 15px/1.35 var(--w27-body); background: linear-gradient(0deg, rgba(11, 26, 43, .96) 45%, rgba(11, 26, 43, 0)); }
+.vidOpenBar .play { flex: none; width: 56px; height: 56px; background: rgba(11, 26, 43, .7); }
+.vidOpenBar .play::after { margin-left: 4px; border-left-width: 16px; border-block-width: 10px; }
+.vid figcaption { font-size: 15px; }
+@media (max-width: 760px) { .vid { grid-template-columns: minmax(0, 340px); justify-content: center; } }
 .vidTranscript { margin-top: 8px; font-size: 15px; }
 .vidTranscript summary { cursor: pointer; font-weight: 600; color: var(--w27-navy); min-height: 44px; display: flex; align-items: center; }
 @media (max-width: 760px) {

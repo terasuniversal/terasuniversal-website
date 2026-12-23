@@ -13,6 +13,8 @@ import { invA1Approved } from "./inv-a1-approved.mts"; // INV-A1: the one invoic
 import { sfft02AdminApproved } from "./sfft02-approved.mts"; // SF-FT02: exact per-bundle admin paths (W1 B1), content-gated
 import { sfft02W2AdminApproved } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 (R1-4): exact W2 paths on the W1 release, content-gated
 import { sfft02W3AdminApproved } from "./sfft02-w3-approved.mts"; // SF-FT02 W3: exact W3 paths on the W2 release, content-gated
+import { sfux02D1AddedApproved, sfux02D1AdminApproved } from "./sfux02-d1-approved.mts"; // SF-UX02 D1 (N-5): exact D1 paths on the accepted base e45dd30a, content-gated
+import { revertW27 } from "./w27-approved.mts"; // Adendum 1 B: W27 is undone first in the Round 1 app/layout.js reader
 
 // Contract for the scoped public design foundation (Phase S1): components/premium/premium.module.css and fonts.js.
 // Proves the kit cannot reach the admin/CRM shell, certificate pages or the attendance print layout, and that the
@@ -109,8 +111,8 @@ check("admin, certificate, verification and registration code never import the k
 
 // ---- W27 P2-a: the Website 2027 kit (components/w27) is scoped like the public kit --------------------------
 const importsW27 = (source: string) => /(?:from\s+|import\s+)["'][^"']*\/w27\/[^"']+["']/.test(source);
-check("W27: components/w27 is imported only by the homepage and the flag-gated /w27-preview page", () =>
-  assert.deepEqual(sourceFiles.filter((path) => !path.startsWith("components/w27/") && importsW27(read(path))).sort(), ["app/page.js", "app/w27-preview/page.js"]));
+check("W27: components/w27 is imported only by the homepage, its Bahasa Melayu pages (/ms, W27 P2-f) and the flag-gated /w27-preview page", () =>
+  assert.deepEqual(sourceFiles.filter((path) => !path.startsWith("components/w27/") && importsW27(read(path))).sort(), ["app/enquiry/page.js", "app/ms/calendar/page.js", "app/ms/enquiry/page.js", "app/ms/page.js", "app/ms/training/page.js", "app/page.js", "app/w27-preview/page.js"]));
 check("W27: admin, certificate verification, registration and components/public never import components/w27", () => {
   for (const path of sourceFiles.filter((file) => /^(app\/admin|components\/admin|app\/verify|app\/registration|components\/public|app\/api)/.test(file))) {
     assert.ok(!importsW27(read(path)) && !/w27\.module\.css/.test(read(path)), path);
@@ -201,12 +203,13 @@ check("protected paths have no changes against the contract base except the S5B-
   const outsideSf = outsideA1.filter((path) => !sfft02AdminApproved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 exact paths */
   const outsideW2 = outsideSf.filter((path) => !sfft02W2AdminApproved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 W2 exact paths */
   const outsideW3 = outsideW2.filter((path) => !sfft02W3AdminApproved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* SF-FT02 W3 exact paths */
-  assert.deepEqual(outsideW3, [], outsideW3.join(", "));
+  const outsideD1 = outsideW3.filter((path) => !sfux02D1AdminApproved(new URL("../", import.meta.url), path, CONTRACT_BASE)); /* SF-UX02 D1 exact paths */
+  assert.deepEqual(outsideD1, [], outsideD1.join(", "));
 });
 check("Round 1: app/layout.js changes only the two JSON-LD email values", () => {
   // Public-First F-5 (canonical origin centralised) is reverted first; only the Round 1 lines may then differ from HEAD.
   const head = git(["show", `${CONTRACT_BASE}:app/layout.js`]).replace(/\r\n/g, "\n").split("\n");
-  const now = revertPublicFirst("app/layout.js", read("app/layout.js").replace(/\r\n/g, "\n")).split("\n");
+  const now = revertPublicFirst("app/layout.js", revertW27("app/layout.js", read("app/layout.js")).replace(/\r\n/g, "\n")).split("\n");
   const lines = [...now.filter((l) => !head.includes(l)).map((l) => `+${l}`), ...head.filter((l) => !now.includes(l)).map((l) => `-${l}`)];
   assert.ok(lines.every((line) => /^[+-]\s*email: "(training|admin)@terasuniversal\.com\.my",$/.test(line)), lines.join("\n"));
 });
@@ -217,7 +220,8 @@ check("Round 1: API route changes never touch recipients, email sending, persist
   }
 });
 check("protected paths have no new files (committed or untracked) since the contract base", () => {
-  const added = changedSinceBase(PROTECTED).filter((line) => line.startsWith("?? ")).map((line) => line.slice(3)).filter((path) => !PF_ADDED.includes(path) && !W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && !w10uxAdminBoundaryApproved(new URL("../", import.meta.url), path, CONTRACT_BASE) /* CE-1 exact path */);
+  const added = changedSinceBase(PROTECTED).filter((line) => line.startsWith("?? ")).map((line) => line.slice(3)).filter((path) => !PF_ADDED.includes(path) && !W9G3_PROTECTED_ADDED.includes(path) /* W9-G3.3 exact paths */ && !w10uxAdminBoundaryApproved(new URL("../", import.meta.url), path, CONTRACT_BASE) /* CE-1 exact path */
+    && !sfux02D1AddedApproved(new URL("../", import.meta.url), path, CONTRACT_BASE) /* SF-UX02 D1 exact added paths */);
   assert.deepEqual(added, [], added.join(", "));
 });
 check("header css: no token redefinitions, @font-face, @import or url()", () => {

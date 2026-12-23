@@ -11,6 +11,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { revertW27, validateW27Entries, w27Baseline, w27ContentApproved, w27Entries, W27_ADDED, W27_CHANGED, W27_EDIT_COUNT, W27_ENTRIES, W27_PAGE_BEFORE, W27_PIN, type W27Entry } from "./w27-approved.mts";
+import { w27CommittedProblems, w27InvariantProblems, w27RangeProblems, w27RangeTable, w27WorktreeNameStatus, w27WorktreeProblems, W27_RANGE_EXTRA, W27_SELF } from "./w27-approved.mts"; // GO-W27-D1-HEAD-CHECK-LOCAL v4 item 3
+import { sfux02D1CommittedProblems, SFUX02_D1_PIN } from "./sfux02-d1-approved.mts"; // v4 3d: the D1 range ends at 10ba180c
 import { revertW8h } from "./w8h-approved.mts";
 
 const root = new URL("../", import.meta.url);
@@ -20,9 +22,10 @@ const read = (p: string) => readFileSync(join(rootPath, p), "utf8").replace(/\r\
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]);
 const PAGE = "app/page.js";
 const STICKY = "components/StickyCta.js";
-const SCRIPTS = ["scripts/check-phase3-homepage-course-route.mts", "scripts/ft1r1-foundation.test.mts", "scripts/home-content-contract.mts", "scripts/inv-a1-foundation.test.mts",
-  "scripts/premium-footer-contract.mts", "scripts/premium-header-pilot-contract.mts", "scripts/public-design-foundation-contract.mts", "scripts/sfft02-approved.test.mts",
-  "scripts/sfft02-w2-approved.test.mts", "scripts/sfft02-w3-approved.test.mts", "scripts/w8h-homepage-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"];
+const LAYOUT = "app/layout.js"; // GO-W27-HTMLLANG-PREP-LOCAL: the root <html> is HtmlLang (lang="ms" under /ms only)
+const SCRIPTS = ["scripts/check-phase3-homepage-course-route.mts", "scripts/font-assets-contract.mts" /* HtmlLang */, "scripts/ft1r1-foundation.test.mts", "scripts/home-content-contract.mts", "scripts/inv-a1-foundation.test.mts",
+  "scripts/premium-footer-contract.mts", "scripts/premium-header-pilot-contract.mts", "scripts/public-design-foundation-contract.mts", "scripts/public-first-launch-contract.mts" /* HtmlLang */, "scripts/sfft02-approved.test.mts",
+  "scripts/sfft02-w2-approved.test.mts", "scripts/sfft02-w3-approved.test.mts", "scripts/sfux02-d1-approved.test.mts" /* GO-W27-D1-CONTRACT-COMPATIBILITY-LOCAL */, "scripts/w4a-remediation-contract.mts" /* HtmlLang */, "scripts/w8h-homepage-contract.mts", "scripts/w9g3-ebook-contract.mts", "scripts/w9lp-lc.test.mts"];
 
 test("W27: the pinned baseline is one full commit and fails closed otherwise", () => {
   assert.equal(w27Baseline(root), W27_PIN);
@@ -31,11 +34,11 @@ test("W27: the pinned baseline is one full commit and fails closed otherwise", (
   }
 });
 
-test("W27: exactly the 15 exact paths (homepage, StickyCta, 13 contract scripts); base blob = the file at the pin", () => {
+test("W27: exactly the 20 exact paths (homepage, root layout, StickyCta, 17 contract scripts); base blob = the file at the pin", () => {
   const m = w27Entries();
   assert.ok(m, "entry table well formed");
-  assert.deepEqual([...m!.keys()].sort(), [PAGE, STICKY, ...SCRIPTS].sort());
-  assert.deepEqual(W27_CHANGED, [PAGE, STICKY, ...SCRIPTS].sort());
+  assert.deepEqual([...m!.keys()].sort(), [PAGE, LAYOUT, STICKY, ...SCRIPTS].sort());
+  assert.deepEqual(W27_CHANGED, [PAGE, LAYOUT, STICKY, ...SCRIPTS].sort());
   assert.ok(!W27_CHANGED.includes("scripts/w8h-approved.mts"), "A2 w8h-approved.mts is not changed");
   assert.equal(W27_EDIT_COUNT >= 1 + SCRIPTS.length, true, `named edits: ${W27_EDIT_COUNT}`);
   for (const e of W27_ENTRIES) assert.equal(sh(["rev-parse", `${W27_PIN}:${e.path}`]).trim(), e.base_blob, e.path);
@@ -115,4 +118,59 @@ test("W27: the legacy homepage is preserved in the repository (rollback stays on
   for (const p of ["components/home/HomeHero.js", "components/home/CoreProgrammes.js", "components/home/UpcomingDates.js", "components/home/Recognition.js", "components/home/HomeFaq.js", "components/home/HomeContact.js", "components/home/LegacyAnchors.js", "content/en/home.js", "components/home/hero.module.css", "components/home/home.module.css"]) {
     assert.equal(sh(["rev-parse", `${W27_PIN}:${p}`]).trim(), sh(["hash-object", "--no-filters", p]).trim(), `${p} unchanged against released main`);
   }
+});
+
+// ---- GO-W27-D1-HEAD-CHECK-LOCAL v4 item 3 (Owner, canonical 5276ac6a): W27 guards 10ba180c..HEAD by content -------------
+const D1_PIN = SFUX02_D1_PIN; // e45dd30a: the D1 base; the D1 test proves e45dd30a..10ba180c, W27 proves 10ba180c..HEAD
+const committed = () => sh(["rev-parse", "HEAD"]).trim() !== W27_PIN;
+const names = (lines: readonly string[]) => lines.map((l) => l.split("\t")[1]);
+
+test("W27 range (v4 3a): the working tree against 10ba180c is exactly the W27 manifest, every path content-checked", () => {
+  assert.deepEqual(w27WorktreeProblems(root), []);
+});
+
+test("W27 range (v4 3a): committed 10ba180c..HEAD is exactly the W27 manifest, content-checked (before a commit: nothing committed)", () => {
+  if (committed()) assert.deepEqual(w27CommittedProblems(root), []);
+  else assert.equal(sh(["diff", "--no-renames", "--name-status", W27_PIN, "HEAD"]), "", "HEAD is 10ba180c: the committed W27 range is empty");
+});
+
+test("W27 range (v4 3b/3c): package.json and every earlier scripts/*-approved.mts equal 10ba180c, at HEAD and in the working tree", () => {
+  assert.deepEqual(w27InvariantProblems(root, null), []);
+  assert.deepEqual(w27InvariantProblems(root, "HEAD"), []);
+});
+
+test("W27 range (v4 3d): e45dd30a..HEAD and e45dd30a..working tree are exactly the D1 paths and the W27 paths; the D1 manifest holds at 10ba180c", () => {
+  assert.deepEqual(sfux02D1CommittedProblems(root, W27_PIN), [], "D1 range e45dd30a..10ba180c");
+  const d1 = new Set(names(sh(["diff", "--no-renames", "--name-status", D1_PIN, W27_PIN]).split("\n").filter(Boolean)));
+  const both = (w27: string[]) => [...new Set([...d1, ...w27])].sort();
+  const headRange = names(sh(["diff", "--no-renames", "--name-status", D1_PIN, "HEAD"]).split("\n").filter(Boolean)).sort();
+  assert.deepEqual(headRange, both(names(sh(["diff", "--no-renames", "--name-status", W27_PIN, "HEAD"]).split("\n").filter(Boolean))), "committed");
+  assert.deepEqual([...new Set(names(w27WorktreeNameStatus(root, D1_PIN)))].sort(), both(names(w27WorktreeNameStatus(root, W27_PIN))), "working tree");
+});
+
+test("W27 range negative: one changed byte, a missing, extra (D1 content, earlier layer, new admin file) or renamed path, a wrong status, a malformed table or a wrong pin each fail", () => {
+  const table = w27RangeTable()!;
+  assert.ok(table && table.size === W27_ENTRIES.length + W27_RANGE_EXTRA.length, "table well formed");
+  const lines = [...[...table].map(([p, e]) => `${e.status}\t${p}`), `A\t${W27_SELF}`];
+  const blobOf = (p: string) => table.get(p)?.blob ?? null;
+  assert.deepEqual(w27RangeProblems(lines, blobOf), []);
+  for (const p of [PAGE, "scripts/sfux02-d1-approved.test.mts", "components/HtmlLang.js", "vercel.json"]) {
+    assert.ok(table.has(p), `${p} listed`);
+    assert.deepEqual(w27RangeProblems(lines, (q) => (q === p ? "0".repeat(40) : blobOf(q))), [`different content: ${p}`], `${p} one byte`);
+    assert.deepEqual(w27RangeProblems(lines.filter((l) => !l.endsWith(`\t${p}`)), blobOf), [`missing path: ${p}`], `${p} missing`);
+    assert.equal(w27RangeProblems(lines.map((l) => (l.endsWith(`\t${p}`) ? l.replace(/^[AM]/, (s) => (s === "A" ? "M" : "A")) : l)), blobOf).length, 1, `${p} wrong status`);
+  }
+  for (const extra of ["M\tlib/sales/sponsorships.ts" /* v4 (i) D1 content path */, "M\tscripts/sfft02-w3-approved.mts" /* v4 (ii) earlier layer */, "A\tapp/admin/(protected)/w27-extra/page.tsx" /* v4 (iii) */, "M\tpackage.json", "D\tapp/page.js"]) {
+    assert.ok(w27RangeProblems([...lines, extra], blobOf).length >= 1, extra);
+  }
+  assert.deepEqual(w27RangeProblems([...lines, "R100\tapp/page.js\tapp/page2.js"], blobOf), ["unexpected line: R100\tapp/page.js\tapp/page2.js"], "rename line");
+  assert.equal(w27RangeProblems(lines.map((l) => (l.endsWith(`\t${W27_SELF}`) ? `M\t${W27_SELF}` : l)), blobOf).length, 1, "self status");
+  assert.deepEqual(w27RangeProblems(lines, blobOf, [...W27_RANGE_EXTRA, W27_RANGE_EXTRA[0]]), ["W27 range table malformed"], "duplicate row");
+  assert.deepEqual(w27RangeProblems(lines, blobOf, [...W27_RANGE_EXTRA, { status: "A", path: W27_SELF, blob: "0".repeat(40) }]), ["W27 range table malformed"], "self row");
+  assert.deepEqual(w27RangeProblems(lines, blobOf, [...W27_RANGE_EXTRA, { status: "A", path: "app/*.js", blob: "0".repeat(40) }]), ["W27 range table malformed"], "wildcard row");
+  for (const pin of ["0".repeat(40), "HEAD", W27_PIN.slice(0, 8)]) {
+    assert.deepEqual(w27CommittedProblems(root, "HEAD", pin), [`pin not found: ${pin}`], `committed pin ${pin}`);
+    assert.deepEqual(w27WorktreeProblems(root, pin), [`pin not found: ${pin}`], `worktree pin ${pin}`);
+  }
+  assert.ok(w27WorktreeProblems(root, D1_PIN).length > 0, "wrong base (e45dd30a)");
 });

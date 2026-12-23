@@ -124,6 +124,10 @@ export const MODULE_CATALOG: ModuleDefinition[] = [
   // HRDF operational actions remain Admin-only and non-admin assignments are
   // persisted at view level by the staff-management action.
   ["hrdf_claims", "HRDF Claims", "Sales", "admin"],
+  // SF-UX02 D1 M-D1a: staff_module_catalog row (sponsorships, sales, editor). Catalog only: no user is granted it by
+  // the migration. Writes go through the D1 definer RPCs (app.can_module('sponsorships','edit')); cancelling a
+  // commitment and operational exemptions additionally need the Admin role (D-PD-8).
+  ["sponsorships", "Sponsorships", "Sales", "editor"],
   ["sales_followups", "Follow-ups", "Sales", "editor"],
   ["sales_tasks", "Tasks", "Sales", "editor"],
   ["sales_reports", "Sales Reports", "Sales", "editor"],
@@ -176,6 +180,7 @@ export const SALES_MODULE_KEYS = [
   "sales_opportunities",
   "sales_quotations",
   "invoices",
+  "sponsorships",
   "sales_followups",
   "sales_tasks",
   "sales_reports",
@@ -197,6 +202,9 @@ export const SALES_MODULE_KEYS = [
  * Neither includes "companies": companies_staff_read already lets any editor read
  * company records for linking/quotations, while the Companies module itself
  * exposes participant lists (Training Operations data).
+ * SF-UX02 D1 (D1 v1.1 §4): both presets include Sponsorships at Edit, for NEW assignments only. Applying a preset
+ * only fills the form draft, so existing staff_module_access rows are never backfilled; Super Admin assigns it
+ * explicitly. Cancelling a commitment and operational exemptions stay Admin-role actions.
  */
 export const SALES_STAFF_PRESET = {
   id: "sales_staff",
@@ -209,6 +217,7 @@ export const SALES_STAFF_PRESET = {
     { moduleKey: "sales_leads", accessLevel: "edit" },
     { moduleKey: "sales_opportunities", accessLevel: "edit" },
     { moduleKey: "sales_quotations", accessLevel: "edit" },
+    { moduleKey: "sponsorships", accessLevel: "edit" },
     { moduleKey: "sales_followups", accessLevel: "edit" },
     { moduleKey: "sales_tasks", accessLevel: "edit" },
     { moduleKey: "sales_reports", accessLevel: "view" },
@@ -224,6 +233,7 @@ export const FINANCE_STAFF_PRESET = {
   modules: [
     { moduleKey: "invoices", accessLevel: "edit" },
     { moduleKey: "sales_quotations", accessLevel: "view" },
+    { moduleKey: "sponsorships", accessLevel: "edit" },
     { moduleKey: "hrdf_claims", accessLevel: "view" },
     { moduleKey: "sales_reports", accessLevel: "view" },
   ],

@@ -3,6 +3,7 @@ import "./fonts/fallbacks.css";
 import Analytics from "../components/Analytics";
 import StickyCta from "../components/StickyCta";
 import SkipLink from "../components/SkipLink";
+import HtmlLang from "../components/HtmlLang";
 import localFont from "next/font/local";
 import { CANONICAL_ORIGIN } from "../lib/canonical-origin";
 
@@ -91,7 +92,7 @@ const websiteSchema = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={montserrat.variable + " " + poppins.variable}>
+    <HtmlLang className={montserrat.variable + " " + poppins.variable}>
         <head>
   <link rel="prefetch" href="/about" />
         <link rel="prefetch" href="/services" />
@@ -105,6 +106,6 @@ export default function RootLayout({ children }) {
         <Analytics />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([organizationSchema, localBusinessSchema, websiteSchema]) }} />
       </body>
-    </html>
+    </HtmlLang>
   );
 }

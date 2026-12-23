@@ -145,5 +145,6 @@ begin
     not has_function_privilege('anon', 'public.verify_certificate(text)', 'EXECUTE') and has_function_privilege('service_role', 'public.verify_certificate(text)', 'EXECUTE'));
   r2 := rbac_test.probe('SA', $q$insert into public.schedule_participants (schedule_id, participant_id) values ((select id from rbac_test.ids where k = 'sched'), (select id from rbac_test.ids where k = 'p2'))$q$);
   perform rbac_test.ck('super_admin_enrolment_with_seat_sync', r2 = 'ok:1', r2);
-  perform rbac_test.ck('catalog_unchanged', (select count(*) from public.staff_module_catalog) = 40);
+  -- 41 since SF-UX02 D1 M-D1a (the "sponsorships" catalog row; no grants are created).
+  perform rbac_test.ck('catalog_unchanged', (select count(*) from public.staff_module_catalog) = 41);
 end $$;

@@ -1,0 +1,109 @@
+import { normalizeMalaysianPhone } from "../../../lib/my-phone.js";
+import { publicContact } from "../../../data/publicContact.js";
+
+const SOURCES = ["calendar", "course-enquire", "direct"];
+const PARTICIPANTS = ["2-10", "11-25", "26-50", "51+"];
+const LOCATIONS = ["teras", "site"];
+const INDIVIDUAL_FIELDS = ["name", "phone", "email", "course", "session", "question"];
+const CORPORATE_FIELDS = [
+  "name", "role", "company", "phone", "email", "courseOrArea", "participants",
+  "location", "timeframe", "session", "requirements",
+];
+
+export const limits = {
+  name: 100, role: 100, company: 100, phone: 32, email: 254,
+  area: 120, timeframe: 120, question: 500, requirements: 500,
+};
+
+const officialPhone = normalizeMalaysianPhone(publicContact.phone);
+export const whatsappVerified = officialPhone.ok && officialPhone.e164 === "+60195193834";
+
+function oneLine(value) {
+  // A value may not introduce a new label or override surrounding display direction.
+  return value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, " ").trim();
+}
+
+function isoDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function sessionDates(sessions, course) {
+  if (!course) return [];
+  const counts = new Map();
+  for (const row of sessions) {
+    if (row?.course !== course || !isoDate(row.start_date)) continue;
+    counts.set(row.start_date, (counts.get(row.start_date) ?? 0) + 1);
+  }
+  return [...counts.keys()].filter((day) => counts.get(day) === 1).sort();
+}
+
+export function sessionLabel(value, lang) {
+  return new Intl.DateTimeFormat(lang === "ms" ? "ms-MY" : "en-MY", {
+    dateStyle: "long",
+    timeZone: "Asia/Kuala_Lumpur",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+
+export function enquiryPrefill(query, courses, sessions) {
+  const course = courses.find(({ slug }) => slug === query?.course)?.slug ?? "";
+  return {
+    course,
+    session: sessionDates(sessions, course).includes(query?.session) ? query.session : "",
+    source: SOURCES.includes(query?.source) ? query.source : "",
+  };
+}
+
+export function prepareEnquiry({ draft, type, courses, sessions = [], copy, privacyAvailable }) {
+  const corporate = type === "corporate";
+  const course = courses.find(({ slug }) => slug === draft.course);
+  const errors = {};
+  const values = {};
+  const fields = corporate
+    ? ["name", "company", "phone", "email", "role", "area", "timeframe", "requirements"]
+    : ["name", "phone", "email", "question"];
+  const required = corporate
+    ? ["name", "company", "phone", "email", "area", "timeframe"]
+    : ["name", "phone"];
+
+  for (const field of fields) {
+    if (field === "area" && course) continue;
+    const raw = draft[field] ?? "";
+    values[field] = oneLine(raw);
+    if (raw.length > limits[field]) errors[field] = "maxLength";
+    else if (required.includes(field) && !values[field]) errors[field] = "required";
+  }
+
+  const phone = normalizeMalaysianPhone(values.phone);
+  if (values.phone && !phone.ok) errors.phone ??= "phone";
+  if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email ??= "email";
+  if (!course && (!corporate || draft.course)) errors.course = "course";
+  if (draft.session && (!course || !sessionDates(sessions, course.slug).includes(draft.session))) {
+    errors.session = "session";
+  }
+  if (corporate) {
+    if (!PARTICIPANTS.includes(draft.participants)) errors.participants = "option";
+    if (!LOCATIONS.includes(draft.location)) errors.location = "option";
+  }
+  if (Object.keys(errors).length || privacyAvailable !== true || !whatsappVerified) {
+    return { errors, href: null };
+  }
+
+  const messageValues = {
+    ...values,
+    phone: phone.e164,
+    course: course?.title,
+    courseOrArea: course?.title ?? values.area,
+    session: draft.session ? sessionLabel(draft.session, copy.lang) : "",
+    participants: copy.participants[draft.participants],
+    location: copy.locations[draft.location],
+  };
+  const labels = corporate ? CORPORATE_FIELDS : INDIVIDUAL_FIELDS;
+  const lines = labels
+    .filter((field) => messageValues[field] && oneLine(messageValues[field]))
+    .map((field) => `${copy.labels[field]}: ${oneLine(messageValues[field])}`);
+  const url = new URL(`https://wa.me/${officialPhone.e164.slice(1)}`);
+  url.searchParams.set("text", [copy.titles[type], ...lines].join("\n"));
+  return { errors, href: url.href };
+}

@@ -1,0 +1,206 @@
+.main {
+  background: var(--w27-mist);
+}
+
+.hero {
+  background: var(--w27-navy);
+  padding: 210px 0 clamp(44px, 6vw, 78px); /* the W27 header lies over the top, as on /ms/training */
+}
+
+.hero h1 {
+  color: var(--w27-white);
+  font-size: clamp(34px, 5vw, 64px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+
+.hero p {
+  margin: 14px 0 0;
+  color: #E3E8EE;
+  font-size: clamp(16px, 2.2vw, 19px);
+}
+
+.trainingLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 18px;
+}
+
+.trainingLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.content {
+  padding: clamp(28px, 5vw, 58px) 0 clamp(48px, 8vw, 100px);
+}
+
+.panel {
+  max-width: 860px;
+  padding: clamp(20px, 4vw, 44px);
+  background: var(--w27-white);
+  border: 1px solid var(--w27-line-light);
+  border-radius: var(--w27-r-md);
+  box-shadow: 0 12px 30px rgba(16, 36, 58, .06);
+}
+
+.panel :is(a, button, input, select, textarea):focus-visible {
+  outline-color: var(--w27-navy);
+}
+
+.mode {
+  padding: 0;
+  margin: 0 0 26px;
+  border: 0;
+  min-width: 0;
+}
+
+.mode legend,
+.field label {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--w27-navy);
+}
+
+.modeOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.modeChoice {
+  position: relative;
+  cursor: pointer;
+}
+
+.modeChoice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.modeChoice span {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 18px;
+  border: 1px solid var(--w27-navy);
+  border-radius: var(--w27-r-sm);
+  color: var(--w27-navy);
+  font-weight: 600;
+}
+
+.modeChoice input:checked + span {
+  color: var(--w27-white);
+  background: var(--w27-navy);
+  box-shadow: inset 0 -3px var(--w27-gold);
+}
+
+.modeChoice input:focus-visible + span {
+  outline: 3px solid var(--w27-navy);
+  outline-offset: 3px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.field {
+  min-width: 0;
+}
+
+.field label {
+  display: block;
+  font-size: 16px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.optional,
+.hint {
+  color: #475569;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #8292A3;
+  border-radius: var(--w27-r-sm);
+  color: var(--w27-navy);
+  background: var(--w27-white);
+  scroll-margin-top: calc(var(--w27-bar-h) + 48px); /* a focused field stays clear of the fixed header */
+}
+
+.field textarea {
+  display: block;
+  resize: vertical;
+}
+
+.field .hint {
+  margin: 0 0 8px;
+}
+
+.field [aria-invalid="true"] {
+  border-color: #A42731;
+}
+
+.field .error {
+  margin: 6px 0 0;
+  color: #A42731;
+  font-size: 14px;
+}
+
+.privacy {
+  margin: 24px 0 20px;
+  padding: 14px 18px;
+  border-left: 3px solid var(--w27-gold);
+  background: var(--w27-mist);
+  font-size: 15px;
+}
+
+.privacy p {
+  margin: 0 0 4px;
+  max-width: 68ch;
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 10px 24px;
+  border: 1px solid transparent;
+  border-radius: var(--w27-r-sm);
+  background: var(--w27-gold);
+  color: var(--w27-navy);
+  font: 700 16px/1.2 var(--w27-body);
+  cursor: pointer;
+}
+
+.submit:hover:not(:disabled) {
+  background: #FFC233;
+}
+
+.submit:disabled {
+  border-color: var(--w27-line-light);
+  background: var(--w27-mist);
+  color: #475569;
+  cursor: default;
+}
+
+@media (max-width: 760px) { .hero { padding-top: 150px; } }
+@media (max-width: 640px) {
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .submit { width: 100%; }
+}

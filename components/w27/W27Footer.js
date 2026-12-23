@@ -1,5 +1,5 @@
 import s from "./w27.module.css";
-import { LOGO } from "./media";
+import { LOGO } from "./logo";
 import { ADDRESS, EMAIL, PHONE, TEL } from "./content";
 import { footerContent } from "../../content/en/footer";
 import { privacyPublished } from "../../lib/privacy-publication";

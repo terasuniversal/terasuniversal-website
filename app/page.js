@@ -8,7 +8,8 @@ import W27Testimonial from "../components/w27/W27Testimonial";
 import W27LegacyAnchors from "../components/w27/W27LegacyAnchors";
 import LegacyAnchors from "../components/home/LegacyAnchors";
 import { jkkpCredentialText } from "../components/w27/credentials";
-import { programmeImages } from "../components/w27/media";
+import { Img, PhotoSlot, Placeholder, ResponsiveImg } from "../components/w27/W27Photo";
+import { homeImages, programmeImages } from "../components/w27/media";
 import { articleSlugs, corporateSteps, individualSteps, industries, programmes, tracks, why, PHONE, TEL, WHATSAPP } from "../components/w27/content";
 import { insights } from "../data/insights";
 import { courseCatalog } from "../data/courseCatalog";
@@ -29,14 +30,6 @@ import { enquiryHref } from "../components/public/PrimaryCtaGroup";
 // while the public catalogue can intentionally use a different route slug.
 // Since S4B the rule lives in lib/course-session-map.ts, shared with the calendar and course pages.
 const publicScheduleCourse = (session) => catalogueCourseForSession(session, courseCatalog);
-
-function Placeholder({ title, text, className = "" }) {
-  return <div className={`${s.ph} ${className}`}><strong>{title}</strong>{text}</div>;
-}
-
-function Img({ image, className = "" }) {
-  return <div className={`${s.photo} ${className}`}><img src={image.src} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" /></div>;
-}
 
 export default async function HomePage() {
   const upcomingSchedules = await getUpcomingSchedules();
@@ -104,8 +97,8 @@ export default async function HomePage() {
               <a className={s.link} href="/about">About TERAS</a>
             </div>
             <figure className={s.duo}>
-              <Placeholder className={s.duoBig} title="Photo to come" text="Authentic TERAS yard photograph, pending Owner release" />
-              <Placeholder className={s.duoSmall} title="Photo to come" text="TERAS trainer, with written consent" />
+              <PhotoSlot image={homeImages.aboutYard} className={s.duoBig} title="Photo to come" text="Authentic TERAS yard photograph, pending Owner release" />
+              <PhotoSlot image={homeImages.aboutTrainer} className={s.duoSmall} title="Photo to come" text="TERAS trainer, with written consent" />
               <figcaption>The TERAS practical training yard, Jitra, Kedah.</figcaption>
             </figure>
           </div>
@@ -116,7 +109,7 @@ export default async function HomePage() {
             <div className={s.secHead}><div><p className={s.kicker}>Two ways to train</p><h2 id="w27-jr-h">For your workforce, or for your own next step.</h2><p>Companies and individuals follow different routes. Choose yours.</p></div></div>
             <div className={s.journeys}>
               <article className={`${s.jr} ${s.jrCorp}`} id="journey-corporate" aria-labelledby="w27-jc-h">
-                <Placeholder title="Photo to come" text="Authentic TERAS group training photograph, pending Owner release" />
+                <PhotoSlot image={homeImages.corporate} title="Photo to come" text="Authentic TERAS group training photograph, pending Owner release" />
                 <div className={s.jrBody}>
                   <p className={s.jrTag}>For companies</p>
                   <h3 id="w27-jc-h">Corporate training solutions</h3>
@@ -126,7 +119,7 @@ export default async function HomePage() {
                 </div>
               </article>
               <article className={s.jr} id="journey-individual" aria-labelledby="w27-ji-h">
-                <Placeholder title="Photo to come" text="Authentic TERAS trainee photograph, pending Owner release" />
+                <PhotoSlot image={homeImages.individual} title="Photo to come" text="Authentic TERAS trainee photograph, pending Owner release" />
                 <div className={s.jrBody}>
                   <p className={s.jrTag}>For individuals</p>
                   <h3 id="w27-ji-h">Public classes</h3>
@@ -194,10 +187,10 @@ export default async function HomePage() {
           <div className={s.wrap}>
             <div className={s.secHead}><div><p className={s.kicker}>Training facilities</p><h2 id="w27-facil-h">A full-size practical yard in Jitra, Kedah.</h2></div><a className={s.link} href="/about#about-facilities-title">Visit the facilities page</a></div>
             <div className={s.facilGrid}>
-              <Placeholder className={s.f1} title="Photo to come" text="Aerial view of the TERAS training yard, pending Owner release" />
-              <Placeholder title="Photo to come" text="Working at height structure" />
-              <Placeholder title="Photo to come" text="Inspection practice" />
-              <Placeholder className={s.f4} title="Photo to come" text="TERAS classroom, without identifiable participants or with written consent" />
+              <PhotoSlot image={homeImages.facilityAerial} className={s.f1} title="Photo to come" text="Aerial view of the TERAS training yard, pending Owner release" />
+              <PhotoSlot image={homeImages.facilityWah} title="Photo to come" text="Working at height structure" />
+              <PhotoSlot image={homeImages.facilityInspection} title="Photo to come" text="Inspection practice" />
+              <PhotoSlot image={homeImages.facilityClassroom} className={s.f4} title="Photo to come" text="TERAS classroom, without identifiable participants or with written consent" />
             </div>
           </div>
         </section>
@@ -250,10 +243,11 @@ export default async function HomePage() {
         </section>
 
         <section className={s.final} id="contact" aria-labelledby="w27-final-h">
+          {homeImages.finalCta && <div className={s.finalMedia} aria-hidden="true"><ResponsiveImg image={homeImages.finalCta} /></div>}
           <div className={s.wrap}>
             <h2 id="w27-final-h">Ready to plan the next class, or the next workforce programme?</h2>
             <p>Tell us who needs training, where and when. We will come back with the right programme and a proposal.</p>
-            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal">Request a corporate proposal</a><a className={`${s.btn} ${s.btnLine}`} href="/calendar">Register interest in a course</a></div>
+            <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal">Request a corporate proposal</a><a className={`${s.btn} ${s.btnLine}`} href="/enquiry?source=direct">Register interest in a course</a></div>
             <p className={s.contact}>Or call <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">WhatsApp us<span className={s.srOnly}> (opens in a new tab)</span></a> during office hours</p>
           </div>
         </section>

@@ -10,7 +10,9 @@ import Icon from "./Icons";
 // page (and its poster, the LCP image) has loaded. The visitor's pause choice is remembered.
 const KEY = "teras-hero-motion";
 
-export default function W27HeroVideo({ av1, h264 }) {
+const EN = { play: "Play background video", pause: "Pause background video" };
+
+export default function W27HeroVideo({ av1, h264, t = EN }) {
   const video = useRef(null);
   const button = useRef(null);
   const loaded = useRef(false);
@@ -64,9 +66,10 @@ export default function W27HeroVideo({ av1, h264 }) {
 
   return (
     <>
-      <video ref={video} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture />
+      {/* Own layer above the poster and below the shade; the button stays outside it, or the hero text would cover it. */}
+      <div className={`${s.heroMedia} ${s.heroVideo}`}><video ref={video} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture /></div>
       <button ref={button} className={s.motion} type="button" aria-pressed={paused} onClick={toggle}>
-        <Icon name={paused ? "play" : "pause"} /><span>{paused ? "Play background video" : "Pause background video"}</span>
+        <Icon name={paused ? "play" : "pause"} /><span>{paused ? t.play : t.pause}</span>
       </button>
     </>
   );

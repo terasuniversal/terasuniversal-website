@@ -518,6 +518,80 @@ export interface DocumentSettingsVersion {
 }
 
 /**
+ * SF-UX02 D1 (M-D1b / M-D1d), hand-written from the local Docker fixture's information_schema after M-D1a..d
+ * (no remote type generation). Reads only: there are no INSERT/UPDATE/DELETE policies, every write goes through
+ * a D1 definer RPC. reference_norm / sponsor_name_norm are generated columns and are never returned by the list RPC.
+ */
+export type SponsorshipCommitmentType = "LO" | "PO" | "HRD_GRANT";
+export type SponsorshipPoKind = "purchase_order" | "local_order";
+export type SponsorshipSponsorKind = "customer" | "employer" | "third_party" | "government" | "hrd_corp";
+export type SponsorshipCommitmentStatus = "active" | "closed" | "cancelled";
+
+export interface SponsorshipCommitment {
+  id: string;
+  commitment_type: SponsorshipCommitmentType;
+  po_kind: SponsorshipPoKind | null;
+  sponsor_kind: SponsorshipSponsorKind;
+  sponsor_company_id: string | null;
+  sponsor_name: string;
+  sponsor_registration_no: string | null;
+  reference_no: string;
+  reference_norm: string | null;
+  sponsor_name_norm: string | null;
+  issued_date: string | null;
+  valid_until: string | null;
+  amount_limit: number | null;
+  currency: string;
+  status: SponsorshipCommitmentStatus;
+  notes: string | null;
+  cancellation_reason: string | null;
+  cancelled_by: string | null;
+  cancelled_at: string | null;
+  is_test: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_by: string | null;
+  updated_at: string;
+}
+
+export interface SponsorshipCommitmentQuotation {
+  commitment_id: string;
+  quotation_id: string;
+  expected_amount: number | null;
+  linked_by: string | null;
+  linked_at: string;
+}
+
+export interface InvoiceOperationalExemption {
+  id: string;
+  invoice_id: string;
+  exemption_kind: "attend_before_payment";
+  reason: string;
+  reference_no: string;
+  commitment_id: string | null;
+  granted_by: string | null;
+  granted_at: string;
+  revoked_by: string | null;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+}
+
+/** list_sponsorship_commitments item: the row without the two generated columns, plus the expected amount of the filtered quotation's link. */
+export type SponsorshipCommitmentListItem = Omit<SponsorshipCommitment, "reference_norm" | "sponsor_name_norm"> & {
+  link_expected_amount: number | null;
+};
+
+/** get_sponsorship_commitment_usage item (A-4). payments_total is null and payments_status 'no_payer_data' until Release 2. */
+export interface SponsorshipCommitmentUsage {
+  commitment_id: string;
+  amount_limit: number | null;
+  expected_total: number | null;
+  linked_quotations: number;
+  payments_total: number | null;
+  payments_status: "no_payer_data";
+}
+
+/**
  * Minimal Database shape so `createServerClient<Database>()` is typed. Tables
  * not listed here fall back to `any` via the index signature, so nothing
  * breaks before you run `supabase gen types`.
@@ -605,6 +679,10 @@ export interface Database {
       public_registration_payments: { Row: PublicRegistrationPayment; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
       // No direct writes: append-only, inserted only by save_document_settings_version.
       document_settings_versions: { Row: DocumentSettingsVersion; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
+      // SF-UX02 D1: SELECT-only tables; writes only through the D1 definer RPCs below.
+      sponsorship_commitments: { Row: SponsorshipCommitment; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
+      sponsorship_commitment_quotations: { Row: SponsorshipCommitmentQuotation; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
+      invoice_operational_exemptions: { Row: InvoiceOperationalExemption; Insert: Record<string, never>; Update: Record<string, never>; Relationships: [] };
       // New operational tables are added through migrations. This fallback
       // keeps the client usable before CI regenerates the complete types.
       [key: string]: { Row: any; Insert: any; Update: any; Relationships: [] };
@@ -698,6 +776,49 @@ export interface Database {
       is_quotable_opportunity: {
         Args: { p_opportunity_id: string };
         Returns: boolean;
+      };
+      // SF-UX02 D1 M-D1b (20261215130000). Gate first (42501 forbidden), then P0001 invalid_input:<field>, then a
+      // P0001 state code (commitment_not_active, commitment_frozen, duplicate_commitment, invoice_already_issued, ...).
+      create_sponsorship_commitment: {
+        Args: { p: Json };
+        Returns: { id: string; status: "active" };
+      };
+      update_sponsorship_commitment: {
+        Args: { p_id: string; p: Json };
+        Returns: { id: string; status: "active"; frozen: boolean };
+      };
+      link_commitment_to_quotation: {
+        Args: { p_commitment_id: string; p_quotation_id: string; p_expected_amount?: number | null };
+        Returns: { status: "linked"; commitment_id: string; quotation_id: string };
+      };
+      unlink_commitment_from_quotation: {
+        Args: { p_commitment_id: string; p_quotation_id: string; p_reason?: string | null };
+        Returns: { status: "unlinked"; commitment_id: string; quotation_id: string };
+      };
+      close_sponsorship_commitment: {
+        Args: { p_id: string; p_reason?: string | null };
+        Returns: { id: string; status: "closed" };
+      };
+      cancel_sponsorship_commitment: {
+        Args: { p_id: string; p_reason: string };
+        Returns: { id: string; status: "cancelled" };
+      };
+      list_sponsorship_commitments: {
+        Args: { p_filter?: Json };
+        Returns: { total: number; items: SponsorshipCommitmentListItem[] };
+      };
+      get_sponsorship_commitment_usage: {
+        Args: { p_commitment_ids: string[]; p_include_test?: boolean };
+        Returns: SponsorshipCommitmentUsage[];
+      };
+      // SF-UX02 D1 M-D1d (20261215150000). Admin role and Sponsorships edit.
+      grant_operational_exemption: {
+        Args: { p_invoice_id: string; p_reason: string; p_reference_no: string; p_commitment_id?: string | null };
+        Returns: { id: string; invoice_id: string; status: "active" };
+      };
+      revoke_operational_exemption: {
+        Args: { p_exemption_id: string; p_reason: string };
+        Returns: { id: string; status: "revoked" };
       };
       [key: string]: any;
     };

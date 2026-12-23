@@ -6,10 +6,11 @@ import { accreditations } from "../../data/companyProfile";
 // existing Recognition block, components/home/recognitionStatus.js). Not a session date: session labels, dates and fees
 // always come from the shared session policy (lib/session-display.ts).
 const jkkp = accreditations.find((a) => a.org.startsWith("JKKP"))?.recognition;
-const longDate = (iso) => new Intl.DateTimeFormat("en-MY", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+const longDate = (iso, locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
-export function jkkpCredentialText(now = Date.now()) {
-  return jkkp && isCurrent(jkkp, now)
-    ? `Tube scaffolding: erectors, inspectors and supervisors. Recognition valid until ${longDate(jkkp.validUntil)}.`
-    : "Tube scaffolding: erectors, inspectors and supervisors.";
+// W27 P2-f: the same rule and date for both languages; /ms passes content/ms/w27.js credentials.jkkpText.
+const EN = { locale: "en-MY", scope: "Tube scaffolding: erectors, inspectors and supervisors.", validUntil: "Recognition valid until" };
+
+export function jkkpCredentialText(now = Date.now(), t = EN) {
+  return jkkp && isCurrent(jkkp, now) ? `${t.scope} ${t.validUntil} ${longDate(jkkp.validUntil, t.locale)}.` : t.scope;
 }
