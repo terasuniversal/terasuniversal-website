@@ -586,3 +586,15 @@
 @media print, (forced-colors: active) {
   .w27 *, .w27 *::before, .w27 *::after { animation: none !important; transition: none !important; }
 }
+
+/* GO A A-1 (WCAG 2.4.11): a focused control stops clear of the fixed bottom action bar */
+@media (max-width: 1024px) {
+  .w27 :is(a, button, input, select, textarea) { scroll-margin-bottom: calc(var(--w27-mbar-h) + 28px + env(safe-area-inset-bottom)); }
+}
+/* GO A A-2: schedule rows stack fully on the narrowest phones, so a long action cannot squeeze the text */
+@media (max-width: 359px) {
+  .calRow, .calRowFee { grid-template-columns: minmax(0, 1fr); }
+  .calRow > :last-child, .calRowFee > :last-child { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+/* GO A A-3: the testimonial placeholder grows with its text instead of clipping it */
+@media (max-width: 560px) { .vidSlot { aspect-ratio: auto; padding-block: 36px; } }

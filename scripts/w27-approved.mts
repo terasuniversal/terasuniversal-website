@@ -256,7 +256,7 @@ export const W27_RANGE_EXTRA: readonly W27RangeEntry[] = Object.freeze([
   { status: "A", path: "components/w27/media.js", blob: "4a190630882096aac5b17f18d8a919a5c4c8f39e" },
   { status: "A", path: "components/w27/sessionsMs.js", blob: "7f9856232e1989d12f458ac4a26c3545a469815a" },
   { status: "A", path: "components/w27/trainingMs.module.css", blob: "503f2578e10807bc144c4204e86778a518d2da78" },
-  { status: "A", path: "components/w27/w27.module.css", blob: "d81a59584dd0cc9876f7b6051ee66a1da49db077" },
+  { status: "A", path: "components/w27/w27.module.css", blob: "de3bd59ad0c76cfbe26732ca93e6648cf01c3aeb" },
   { status: "A", path: "content/en/enquiry.js", blob: "dcdb2df3820c3cbfcd773159e4e86e68bd03ab84" },
   { status: "A", path: "content/ms/calendar-w27.js", blob: "b73ea5e6c0eac651482b2b8593a4397ff4533222" },
   { status: "A", path: "content/ms/enquiry.js", blob: "747c59da658dd4761b2fcf2d005817235124f121" },
