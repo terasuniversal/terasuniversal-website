@@ -153,7 +153,6 @@ export default function CalendarMs({ model: suppliedModel, sessions = [], holida
 
         {privacyPublished && !loadError && (
           <div className={styles.contact}>
-            <a href="/privacy/ms">Notis Privasi</a>
             {whatsappHref && (
               <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`${w27.btn} ${w27.btnGold}`}>{copy.whatsapp}</a>
             )}
