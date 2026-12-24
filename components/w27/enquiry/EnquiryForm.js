@@ -134,13 +134,16 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
   const privacyHref = copy.lang === "ms" ? "/privacy/ms" : "/privacy";
 
   return (
-    <div className={styles.panel}>
+    // Every control stays disabled until this component is running. A choice made earlier would show on screen but be unknown to
+    // the form, its recipient and the language links.
+    <fieldset role="presentation" className={styles.panel} disabled={!ready}>
       <fieldset className={styles.mode}>
         <legend>{copy.enquiryType}</legend>
         <div className={styles.modeOptions}>
           {["individual", "corporate"].map((kind) => (
             <label key={kind} className={styles.modeChoice}>
-              <input type="radio" name={`${id}-type`} value={kind} checked={type === kind}
+              {/* form=: with the form's autocomplete off, the browser does not restore an old choice behind the form's back. */}
+              <input type="radio" form={`${id}-form`} name={`${id}-type`} value={kind} checked={type === kind}
                 onChange={() => changeType(kind)} />
               <span>{copy[kind]}</span>
             </label>
@@ -148,7 +151,7 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
         </div>
       </fieldset>
 
-      <form ref={formRef} noValidate autoComplete="off" onSubmit={(event) => { event.preventDefault(); open(primary); }}>
+      <form id={`${id}-form`} ref={formRef} noValidate autoComplete="off" onSubmit={(event) => { event.preventDefault(); open(primary); }}>
         <div className={styles.fields}>
           <Field {...field("name", { required: true })} />
           {corporate && <>
@@ -222,6 +225,6 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
           </div>
         )}
       </form>
-    </div>
+    </fieldset>
   );
 }

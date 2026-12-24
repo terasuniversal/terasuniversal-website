@@ -39,7 +39,9 @@
 }
 
 .panel {
+  min-width: 0;
   max-width: 860px;
+  margin: 0;
   padding: clamp(20px, 4vw, 44px);
   background: var(--w27-white);
   border: 1px solid var(--w27-line-light);

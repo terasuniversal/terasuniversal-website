@@ -7,6 +7,7 @@
  *  - C-4A (24 Dec 2026): a language change keeps the chosen type, course and date, never personal details; no email link without a Privacy Notice.
  *  - Pages: released TERAS photographs instead of AI illustrations; no internal wording shown to visitors.
  *  - Accessibility, language, certificate error text, session label and the four approved sitemap entries.
+ *  - C-4B (24 Dec 2026): the page's own address follows the form, so Back and reload keep the same choices; no control works before the form is running.
  * Synthetic visitor data only; nothing is sent: no network, database or page rendering.
  * Run: node --experimental-transform-types scripts/w27-c1-contract.mts
  */
@@ -151,6 +152,36 @@ check("language: the EN/BM links carry the current type, course, date and source
   assert.match(view, /enHref=\{`\/enquiry\$\{search\}`\} msHref=\{`\/ms\/enquiry\$\{search\}`\}/);
   assert.match(view, /onSelection=\{setSelection\}/);
   assert.match(form, /onSelection\?\.\(\{ type, course: draft\.course, session: draft\.session \}\);\n  \}, \[onSelection, type, draft\.course, draft\.session\]\);/);
+});
+check("selection: Back and reload reopen the same choices; the address is replaced, never added to, and holds only the four checked values", () => {
+  const sessions = [{ course: "basic", start_date: "2027-06-07" }];
+  for (const type of ["individual", "corporate"]) for (const course of ["", "basic"]) for (const session of course ? ["", "2027-06-07"] : [""]) for (const source of ["", "calendar", "course-enquire", "direct"]) {
+    const chosen = { type, course, session, source }, search = enquirySearch(chosen, courses, sessions);
+    assert.deepEqual(enquiryPrefill(Object.fromEntries(new URLSearchParams(search)), courses, sessions), chosen, search);
+    assert.ok([...new URLSearchParams(search).keys()].every((key) => ["type", "course", "session", "source"].includes(key)), search);
+  }
+  const view = code("components/w27/enquiry/EnquiryView.js");
+  assert.match(view, /const search = enquirySearch\(\{ \.\.\.selection, source \}, form\.courses, form\.sessions\);/);
+  assert.match(view, /if \(shown\.current === search\) return;\n    shown\.current = search;\n    window\.history\.replaceState\(null, "", window\.location\.pathname \+ search\);[^\n]*\n  \}, \[search\]\);/);
+  assert.equal(view.split("window.history.").length - 1, 1);
+  assert.doesNotMatch(view, /pushState|location\.(?:href|search|hash|assign|replace)/);
+});
+check("selection: no control works before the form is running, and the browser restores no old choice into it", () => {
+  const form = code("components/w27/enquiry/EnquiryForm.js");
+  assert.match(form, /const \[ready, setReady\] = useState\(false\);/);
+  assert.match(form, /return \(\n\s*<fieldset role="presentation" className=\{styles\.panel\} disabled=\{!ready\}>[\s\S]*<\/form>\n    <\/fieldset>\n  \);\n\}\n$/, "one disabled fieldset holds the type buttons and the whole form");
+  assert.match(form, /<input type="radio" form=\{`\$\{id\}-form`\}/);
+  assert.match(form, /<form id=\{`\$\{id\}-form`\} ref=\{formRef\} noValidate autoComplete="off"/);
+});
+check("selection: one state decides the shown type, required email, channels, recipient and draft", () => {
+  const form = code("components/w27/enquiry/EnquiryForm.js");
+  assert.equal(form.split("useState(initialType)").length - 1, 1);
+  for (const use of ['const corporate = type === "corporate";', "const channels = enquiryChannels(type);", "checked={type === kind}", 'field("email", { type: "email", required: corporate })', "prepareEnquiry({ draft, type,", "emailRecipients[type]"]) assert.ok(form.includes(use), use);
+  for (const type of ["individual", "corporate"] as const) {
+    const { email, href } = prepareEnquiry({ draft: company, type, courses, copy: en, privacyAvailable: true } as never);
+    assert.equal(email!.to, emailRecipients[type]);
+    assert.ok(email!.text.startsWith(en.titles[type]) && new URL(href!).searchParams.get("text") === email!.text, type);
+  }
 });
 check("privacy: without a Privacy Notice both buttons are disabled and the address is plain text, not an email link", () => {
   const form = read("components/w27/enquiry/EnquiryForm.js");
