@@ -4,6 +4,7 @@
  *    (email mandatory). Email is a prefilled draft in the visitor's own app, offered only for a confirmed recipient. The
  *    form never calls an API, stores nothing and creates no CRM lead.
  *  - C-1A (24 Dec 2026): both recipients confirmed; W27 corporate and Contact links open this form, not the old CRM-lead forms.
+ *  - C-4A (24 Dec 2026): a language change keeps the chosen type, course and date, never personal details; no email link without a Privacy Notice.
  *  - Pages: released TERAS photographs instead of AI illustrations; no internal wording shown to visitors.
  *  - Accessibility, language, certificate error text, session label and the four approved sitemap entries.
  * Synthetic visitor data only; nothing is sent: no network, database or page rendering.
@@ -13,7 +14,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { emailRecipients, enquiryChannels, enquiryPrefill, prepareEnquiry, toEnquiryForm } from "../components/w27/enquiry/enquiry.js";
+import { emailRecipients, enquiryChannels, enquiryPrefill, enquirySearch, prepareEnquiry, toEnquiryForm } from "../components/w27/enquiry/enquiry.js";
 import { enquiry as en } from "../content/en/enquiry.js";
 import { enquiry as ms } from "../content/ms/enquiry.js";
 import { formatSessionVenue } from "../lib/session-display.ts";
@@ -77,6 +78,20 @@ check("draft: visitor text cannot add a header, a line or a link parameter; a lo
   assert.equal(long.href, null);
   assert.ok(long.text.includes("é".repeat(500)));
 });
+check("draft: a typed training area cannot add a header, line or parameter; the length limit is exact and the copy text is complete", () => {
+  const typed = { ...company, course: "", area: "Rigging\r\nbcc: x@example.invalid\u2028&cc=y@example.invalid?to=z#a" };
+  const { email } = prepare("corporate", typed);
+  const url = new URL(email!.href!);
+  assert.deepEqual([url.pathname, url.hash, [...url.searchParams.keys()]], [TEST.corporate, "", ["subject", "body"]]);
+  assert.equal(url.searchParams.get("subject"), `${en.titles.corporate}: Rigging bcc: x@example.invalid &cc=y@example.invalid?to=z#a`);
+  assert.equal(email!.text.split("\n").filter((l) => /^bcc/i.test(l)).length, 0);
+  const at = (n: number) => prepare("corporate", { ...typed, area: "Rigging", requirements: "%".repeat(n) }).email!;
+  let n = 1;
+  while (at(n + 1).href) n += 1;
+  assert.ok(at(n).href!.length <= 1900 && at(n).href!.length > 1897, String(at(n).href!.length));
+  assert.equal(at(n + 1).href, null);
+  assert.ok(at(n + 1).text.endsWith("%".repeat(n + 1)));
+});
 check("privacy: no Privacy Notice, no message on either channel", () => {
   for (const privacyAvailable of [false, undefined, "true"]) for (const type of ["individual", "corporate"]) {
     const r = prepare(type, company, { privacyAvailable });
@@ -85,7 +100,7 @@ check("privacy: no Privacy Notice, no message on either channel", () => {
   assert.match(read("components/w27/enquiry/EnquiryPage.js"), /privacyAvailable=\{privacyPublished\}/);
 });
 check("no CRM ingestion: the enquiry form makes no request, stores nothing and never names an API route", () => {
-  for (const p of ["components/w27/enquiry/enquiry.js", "components/w27/enquiry/EnquiryForm.js", "components/w27/enquiry/EnquiryPage.js", "app/enquiry/page.js", "app/ms/enquiry/page.js"]) {
+  for (const p of ["components/w27/enquiry/enquiry.js", "components/w27/enquiry/EnquiryForm.js", "components/w27/enquiry/EnquiryPage.js", "components/w27/enquiry/EnquiryView.js", "app/enquiry/page.js", "app/ms/enquiry/page.js"]) {
     assert.doesNotMatch(code(p), /\bfetch\(|XMLHttpRequest|sendBeacon|\/api\/|request-proposal|supabase|"use server"|action=\{|localStorage|sessionStorage|document\.cookie/, p);
   }
 });
@@ -94,7 +109,7 @@ check("no CRM ingestion: the enquiry form makes no request, stores nothing and n
 // both create a CRM lead, so no W27 page may link to them (C-1A).
 const W27_PAGES = ["app/page.js", "app/ms/page.js", "app/ms/training/page.js", "app/ms/calendar/page.js", "app/enquiry/page.js", "app/ms/enquiry/page.js",
   "components/w27/content.js", "components/w27/W27Header.js", "components/w27/W27StickyCta.js", "components/w27/W27Footer.js", "components/w27/W27FooterMs.js",
-  "components/w27/W27Hero.js", "components/w27/calendar-ms/CalendarMs.js", "components/w27/enquiry/EnquiryPage.js", "components/w27/enquiry/EnquiryForm.js",
+  "components/w27/W27Hero.js", "components/w27/calendar-ms/CalendarMs.js", "components/w27/enquiry/EnquiryPage.js", "components/w27/enquiry/EnquiryView.js", "components/w27/enquiry/EnquiryForm.js",
   "content/ms/w27.js", "content/ms/training.js", "content/ms/calendar-w27.js", "content/en/enquiry.js", "content/ms/enquiry.js"];
 check("links: no W27 page leads to a form that creates a CRM lead; those forms and their APIs are unchanged since the pin", () => {
   for (const p of W27_PAGES) assert.doesNotMatch(code(p), /\/request-proposal|["'`]\/contact\b/, p);
@@ -121,6 +136,28 @@ check("links: ?type accepts exactly \"corporate\"; anything else opens the indiv
   assert.equal(enquiryPrefill({ type: "corporate" }, courses, []).type, "corporate");
   for (const type of [undefined, "", "Corporate", "individual", "admin", ["corporate", "x"]]) assert.equal(enquiryPrefill({ type } as never, courses, []).type, "individual", String(type));
   assert.match(read("components/w27/enquiry/EnquiryPage.js"), /initialType=\{type\}/);
+});
+check("language: the EN/BM links carry the current type, course, date and source, and nothing a visitor typed", () => {
+  const sessions = [{ course: "basic", start_date: "2027-06-07" }];
+  const chosen = { type: "corporate", course: "basic", session: "2027-06-07", source: "calendar" };
+  const search = enquirySearch(chosen, courses, sessions);
+  assert.equal(search, "?type=corporate&course=basic&session=2027-06-07&source=calendar");
+  assert.deepEqual(enquiryPrefill(Object.fromEntries(new URLSearchParams(search)), courses, sessions), chosen, "the other language reads back the same choices");
+  assert.equal(enquirySearch({ type: "individual", course: "", session: "", source: "" }, courses, sessions), "");
+  assert.equal(enquirySearch({ type: "individual", course: "basic", session: "2027-06-08" }, courses, sessions), "?course=basic", "an unlisted date is dropped");
+  assert.equal(enquirySearch({ ...company, type: "corporate", role: "PIC", area: "bebas", question: "bebas", requirements: "bebas" } as never, courses, sessions), "?type=corporate&course=basic");
+  assert.equal(enquirySearch({ type: "corporate", course: company.phone, session: company.email, source: company.name }, courses, sessions), "?type=corporate", "free text in an accepted key is dropped");
+  const view = read("components/w27/enquiry/EnquiryView.js"), form = read("components/w27/enquiry/EnquiryForm.js");
+  assert.match(view, /enHref=\{`\/enquiry\$\{search\}`\} msHref=\{`\/ms\/enquiry\$\{search\}`\}/);
+  assert.match(view, /onSelection=\{setSelection\}/);
+  assert.match(form, /onSelection\?\.\(\{ type, course: draft\.course, session: draft\.session \}\);\n  \}, \[onSelection, type, draft\.course, draft\.session\]\);/);
+});
+check("privacy: without a Privacy Notice both buttons are disabled and the address is plain text, not an email link", () => {
+  const form = read("components/w27/enquiry/EnquiryForm.js");
+  assert.match(form, /const canOpen = \(channel\) => ready && privacyAvailable === true &&/);
+  assert.equal(form.split("disabled={!canOpen(").length - 1, 2);
+  assert.equal(form.split("mailto:").length - 1, 1);
+  assert.match(form, /privacyAvailable === true\n\s+\? <a href=\{`mailto:\$\{emailRecipients\[type\]\}`\}>\{emailRecipients\[type\]\}<\/a>\n\s+: emailRecipients\[type\]\}/);
 });
 // CTA-B HOLD: the Malay calendar has no official schedule yet. The menu and footer may lead to it (N-3, GO C-1); the buttons that
 // promise a course and date keep opening the English calendar, marked hreflang="en", until CTA-B is approved.

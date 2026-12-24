@@ -80,6 +80,20 @@ export function enquiryPrefill(query, courses, sessions) {
 }
 
 /**
+ * The query that reopens the form with the same choices in the other language. Built only from the four checked values that
+ * enquiryPrefill() accepts, so a name, phone, email, company or free text can never reach the address bar.
+ */
+export function enquirySearch(selection, courses, sessions) {
+  const { type, course, session, source } = enquiryPrefill(selection, courses, sessions);
+  const search = new URLSearchParams();
+  if (type === "corporate") search.set("type", type);
+  if (course) search.set("course", course);
+  if (session) search.set("session", session);
+  if (source) search.set("source", source);
+  return search.size ? `?${search}` : "";
+}
+
+/**
  * Validates a draft and prepares the message for both channels. Nothing is sent, stored or requested here: `href` opens
  * WhatsApp and `email` is a draft for the visitor's own email app. Both stay null while there are errors or no Privacy Notice.
  */

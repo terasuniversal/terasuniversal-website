@@ -35,7 +35,7 @@ function Field({ id, label, value, required, optional, limit, error, hint, type,
   );
 }
 
-export default function EnquiryForm({ copy, courses, sessions = [], initialType = "individual", initialValues = {}, privacyAvailable }) {
+export default function EnquiryForm({ copy, courses, sessions = [], initialType = "individual", initialValues = {}, privacyAvailable, onSelection }) {
   const id = useId();
   const formRef = useRef(null);
   const [ready, setReady] = useState(false);
@@ -53,6 +53,10 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
   useEffect(() => {
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    onSelection?.({ type, course: draft.course, session: draft.session });
+  }, [onSelection, type, draft.course, draft.session]);
 
   function changeType(kind) {
     setType(kind);
@@ -204,7 +208,9 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
           )}
         </div>
         {channels.includes("email") && (
-          <p className={styles.address}>{copy.emailAddress} <a href={`mailto:${emailRecipients[type]}`}>{emailRecipients[type]}</a></p>
+          <p className={styles.address}>{copy.emailAddress} {privacyAvailable === true
+            ? <a href={`mailto:${emailRecipients[type]}`}>{emailRecipients[type]}</a>
+            : emailRecipients[type]}</p>
         )}
         {email && (
           <div className={styles.draft}>
