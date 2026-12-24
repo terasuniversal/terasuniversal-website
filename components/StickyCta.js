@@ -82,7 +82,8 @@ export default function StickyCta() {
   // steps aside on "/" too. It is unchanged on every other route.
   // W27 P2-f: the Bahasa Melayu pages (/ms and below) carry the same W27 sticky CTA in Malay.
   // C-1A: the English enquiry page is the form itself; the bar would lead away from it to the old proposal form.
-  if (pathname === "/verify" || pathname?.startsWith("/verify/") || pathname === "/w27-preview" || pathname === "/ms" || pathname?.startsWith("/ms/") || pathname === "/enquiry" || pathname === "/") {
+  // C4DA-01: Vercel renders the homepage under its internal path "/index", so that is the homepage "/" too.
+  if (pathname === "/verify" || pathname?.startsWith("/verify/") || pathname === "/w27-preview" || pathname === "/ms" || pathname?.startsWith("/ms/") || pathname === "/enquiry" || pathname === "/index" || pathname === "/") {
     return null;
   }
 

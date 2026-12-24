@@ -9,12 +9,14 @@
  *  - Accessibility, language, certificate error text, session label and the four approved sitemap entries.
  *  - C-4B (24 Dec 2026): the page's own address follows the form, so Back and reload keep the same choices; no control works before the form is running.
  *  - C-4C (24 Dec 2026): the form, both language links and the address change in the same event as the choice, not in a later effect; a dated draft names that exact date.
- * Synthetic visitor data only; nothing is sent: no network, database or page rendering.
+ *  - C4DA-01 (24 Dec 2026): the old sticky bar is also absent when Vercel renders the homepage under its internal path "/index".
+ * Synthetic visitor data only; nothing is sent: no network, database or page rendering (C4DA-01 renders the one bar component on its own).
  * Run: node --experimental-transform-types scripts/w27-c1-contract.mts
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { emailRecipients, enquiryChannels, enquiryPrefill, enquirySearch, prepareEnquiry, toEnquiryForm } from "../components/w27/enquiry/enquiry.js";
 import { enquiry as en } from "../content/en/enquiry.js";
@@ -133,6 +135,20 @@ check("links: session rows open the enquiry form with the course and date; the o
   assert.match(read("app/ms/page.js"), /: toEnquiryForm\(enquiryHref\(\{ [^}]*source: "calendar" \}\), "\/ms"\),/);
   for (const path of ['"/"', '"/ms"', '"/enquiry"']) assert.ok(read("components/StickyCta.js").includes(`pathname === ${path}`), path);
   assert.match(read("components/StickyCta.js"), /pathname\?\.startsWith\("\/ms\/"\)/);
+});
+check("C4DA-01: the real old sticky bar renders nothing on the homepage as \"/\" and as \"/index\" (Vercel), and is unchanged on every other page", () => {
+  const require = createRequire(import.meta.url);
+  const ts = require("typescript");
+  const { createElement } = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { PathnameContext } = require("next/dist/shared/lib/hooks-client-context.shared-runtime");
+  const js = ts.transpileModule(read("components/StickyCta.js"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const bar = { exports: {} as { default: () => unknown } };
+  new Function("require", "module", "exports", js)(require, bar, bar.exports);
+  const html = (path: string) => renderToStaticMarkup(createElement(PathnameContext.Provider, { value: path }, createElement(bar.exports.default)));
+  for (const path of ["/", "/index", "/ms", "/ms/training", "/ms/enquiry", "/ms/calendar", "/enquiry", "/verify", "/verify/UJIAN", "/w27-preview"]) assert.equal(html(path), "", path);
+  const old = '<aside class="sticky-cta is-hidden" aria-label="Quick contact options" inert=""><a class="sticky-cta-proposal" href="/request-proposal">Request Proposal</a></aside>';
+  for (const path of ["/about", "/services", "/training", "/training/working-at-height", "/calendar", "/contact", "/request-proposal", "/privacy", "/privacy/ms", "/indexes", "/index/about", "/training/index"]) assert.equal(html(path), old, path);
 });
 check("links: ?type accepts exactly \"corporate\"; anything else opens the individual form", () => {
   assert.equal(enquiryPrefill({ type: "corporate" }, courses, []).type, "corporate");

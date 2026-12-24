@@ -80,6 +80,7 @@ test("W27: negative mutations of the content fail closed", () => {
     [PAGE, W27_PAGE_BEFORE],
     [PAGE, ""],
     [STICKY, sticky.replace('|| pathname === "/") {', ") {")],
+    [STICKY, sticky.replace('|| pathname === "/index" ', "")], // C4DA-01
     [STICKY, sticky.replace('pathname === "/w27-preview"', 'pathname?.startsWith("/w27")')],
     [STICKY, sticky.replace("W27 P2-b (Owner decision B-5 (4))", "W27 P2-b")],
     [STICKY, at(W27_PIN, STICKY)],
