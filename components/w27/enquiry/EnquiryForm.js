@@ -54,15 +54,12 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
     setReady(true);
   }, []);
 
-  useEffect(() => {
-    onSelection?.({ type, course: draft.course, session: draft.session });
-  }, [onSelection, type, draft.course, draft.session]);
-
   function changeType(kind) {
     setType(kind);
     setDraft(({ name, phone, email, course, session }) => ({ name, phone, email, course, session }));
     setErrors({});
     setEmail(null);
+    onSelection?.({ type: kind, course: draft.course, session: draft.session });
   }
 
   function change(field, value) {
@@ -80,6 +77,8 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
       }
       return next;
     });
+    if (field === "course") onSelection?.({ type, course: value, session: "" });
+    if (field === "session") onSelection?.({ type, course: draft.course, session: value });
   }
 
   function field(key, overrides = {}) {

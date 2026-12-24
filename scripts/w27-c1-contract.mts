@@ -8,6 +8,7 @@
  *  - Pages: released TERAS photographs instead of AI illustrations; no internal wording shown to visitors.
  *  - Accessibility, language, certificate error text, session label and the four approved sitemap entries.
  *  - C-4B (24 Dec 2026): the page's own address follows the form, so Back and reload keep the same choices; no control works before the form is running.
+ *  - C-4C (24 Dec 2026): the form, both language links and the address change in the same event as the choice, not in a later effect; a dated draft names that exact date.
  * Synthetic visitor data only; nothing is sent: no network, database or page rendering.
  * Run: node --experimental-transform-types scripts/w27-c1-contract.mts
  */
@@ -150,8 +151,9 @@ check("language: the EN/BM links carry the current type, course, date and source
   assert.equal(enquirySearch({ type: "corporate", course: company.phone, session: company.email, source: company.name }, courses, sessions), "?type=corporate", "free text in an accepted key is dropped");
   const view = read("components/w27/enquiry/EnquiryView.js"), form = read("components/w27/enquiry/EnquiryForm.js");
   assert.match(view, /enHref=\{`\/enquiry\$\{search\}`\} msHref=\{`\/ms\/enquiry\$\{search\}`\}/);
-  assert.match(view, /onSelection=\{setSelection\}/);
-  assert.match(form, /onSelection\?\.\(\{ type, course: draft\.course, session: draft\.session \}\);\n  \}, \[onSelection, type, draft\.course, draft\.session\]\);/);
+  assert.match(view, /onSelection=\{select\}/);
+  for (const call of ["onSelection?.({ type: kind, course: draft.course, session: draft.session });", 'if (field === "course") onSelection?.({ type, course: value, session: "" });', 'if (field === "session") onSelection?.({ type, course: draft.course, session: value });']) assert.equal(form.split(call).length - 1, 1, call);
+  assert.equal(form.split("onSelection").length - 1, 4, "one prop and three reports: type, course and date");
 });
 check("selection: Back and reload reopen the same choices; the address is replaced, never added to, and holds only the four checked values", () => {
   const sessions = [{ course: "basic", start_date: "2027-06-07" }];
@@ -161,8 +163,9 @@ check("selection: Back and reload reopen the same choices; the address is replac
     assert.ok([...new URLSearchParams(search).keys()].every((key) => ["type", "course", "session", "source"].includes(key)), search);
   }
   const view = code("components/w27/enquiry/EnquiryView.js");
-  assert.match(view, /const search = enquirySearch\(\{ \.\.\.selection, source \}, form\.courses, form\.sessions\);/);
-  assert.match(view, /if \(shown\.current === search\) return;\n    shown\.current = search;\n    window\.history\.replaceState\(null, "", window\.location\.pathname \+ search\);[^\n]*\n  \}, \[search\]\);/);
+  assert.match(view, /const searchFor = \(chosen\) => enquirySearch\(\{ \.\.\.chosen, source \}, form\.courses, form\.sessions\);\n  const search = searchFor\(selection\);/);
+  assert.match(view, /function select\(chosen\) \{\n    setSelection\(chosen\);\n    window\.history\.replaceState\(null, "", window\.location\.pathname \+ searchFor\(chosen\)\);[^\n]*\n  \}/, "links and address change together, in the event itself");
+  assert.doesNotMatch(view, /useEffect|useLayoutEffect|useTransition|startTransition|setTimeout|useRef/, "nothing defers the update");
   assert.equal(view.split("window.history.").length - 1, 1);
   assert.doesNotMatch(view, /pushState|location\.(?:href|search|hash|assign|replace)/);
 });
@@ -181,6 +184,17 @@ check("selection: one state decides the shown type, required email, channels, re
     const { email, href } = prepareEnquiry({ draft: company, type, courses, copy: en, privacyAvailable: true } as never);
     assert.equal(email!.to, emailRecipients[type]);
     assert.ok(email!.text.startsWith(en.titles[type]) && new URL(href!).searchParams.get("text") === email!.text, type);
+  }
+});
+check("draft: a chosen date is written exactly, in both languages and both channels, and is refused for another course", () => {
+  const sessions = [{ course: "basic", start_date: "2027-07-05" }, { course: "other", start_date: "2027-06-14" }];
+  for (const [copy, line] of [[en, "Session: 5 July 2027"], [ms, "Sesi: 5 Julai 2027"]] as const) for (const type of ["individual", "corporate"]) {
+    const run = (session: string) => prepare(type, { ...company, timeframe: "Jun 2027", session }, { copy, sessions });
+    const dated = run("2027-07-05");
+    const bodies = [new URL(dated.email!.href!).searchParams.get("body")!.split("\r\n"), new URL(dated.href!).searchParams.get("text")!.split("\n")];
+    for (const lines of bodies) assert.deepEqual(lines.filter((text) => text.startsWith(`${copy.labels.session}:`)), [line], type);
+    assert.ok(!run("").email!.text.includes(`${copy.labels.session}:`), "no date chosen, no date line");
+    for (const wrong of ["2027-06-14", "2027-07-06"]) assert.deepEqual(run(wrong), { errors: { session: "session" }, href: null, email: null }, wrong);
   }
 });
 check("privacy: without a Privacy Notice both buttons are disabled and the address is plain text, not an email link", () => {

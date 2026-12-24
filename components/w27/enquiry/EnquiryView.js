@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import W27Header from "../W27Header";
 import s from "../w27.module.css";
 import EnquiryForm from "./EnquiryForm";
@@ -8,17 +8,17 @@ import { enquirySearch } from "./enquiry";
 import styles from "./enquiry.module.css";
 
 // The header's EN/BM links and this page's own address follow the form: the type, course and date chosen here are still chosen
-// after a language change, Back or a reload. Personal details are never part of either.
+// after a language change, Back or a reload. Personal details are never part of either. The form reports a choice from its own
+// change event, so the form, the links and the address all change in that one event: no click can fall in between.
 export default function EnquiryView({ headerText, source, children, ...form }) {
   const [selection, setSelection] = useState({ type: form.initialType, ...form.initialValues });
-  const search = enquirySearch({ ...selection, source }, form.courses, form.sessions);
-  const shown = useRef(search);
+  const searchFor = (chosen) => enquirySearch({ ...chosen, source }, form.courses, form.sessions);
+  const search = searchFor(selection);
 
-  useEffect(() => {
-    if (shown.current === search) return;
-    shown.current = search;
-    window.history.replaceState(null, "", window.location.pathname + search); // same history entry: Back still leaves the page
-  }, [search]);
+  function select(chosen) {
+    setSelection(chosen);
+    window.history.replaceState(null, "", window.location.pathname + searchFor(chosen)); // same history entry: Back still leaves the page
+  }
 
   return (
     <>
@@ -26,7 +26,7 @@ export default function EnquiryView({ headerText, source, children, ...form }) {
       <main className={styles.main}>
         {children}
         <div className={`${s.wrap} ${styles.content}`}>
-          <EnquiryForm {...form} onSelection={setSelection} />
+          <EnquiryForm {...form} onSelection={select} />
         </div>
       </main>
     </>
