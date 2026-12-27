@@ -4,6 +4,7 @@ import W27Header from "../components/w27/W27Header";
 import W27Hero from "../components/w27/W27Hero";
 import W27Footer from "../components/w27/W27Footer";
 import W27StickyCta from "../components/w27/W27StickyCta";
+import W27Stream from "../components/w27/W27Stream";
 import W27Testimonial from "../components/w27/W27Testimonial";
 import W27LegacyAnchors from "../components/w27/W27LegacyAnchors";
 import LegacyAnchors from "../components/home/LegacyAnchors";
@@ -13,7 +14,7 @@ import { homeImages, programmeImages } from "../components/w27/media";
 import { articleSlugs, corporateSteps, individualSteps, industries, programmes, tracks, why, PHONE, TEL, WHATSAPP } from "../components/w27/content";
 import { insights } from "../data/insights";
 import { courseCatalog } from "../data/courseCatalog";
-import { getUpcomingSchedules } from "../lib/public-content";
+import { getUpcomingSchedules } from "../components/w27/calendar/schedules";
 import { describeSession } from "../lib/session-display";
 import { catalogueCourseForSession, catalogueDurationText } from "../lib/course-session-map";
 import { enquiryHref } from "../components/public/PrimaryCtaGroup";
@@ -32,6 +33,9 @@ import WhatsAppLink from "../components/public/WhatsAppLink";
 // while the public catalogue can intentionally use a different route slug.
 // Since S4B the rule lives in lib/course-session-map.ts, shared with the calendar and course pages.
 const publicScheduleCourse = (session) => catalogueCourseForSession(session, courseCatalog);
+
+// The session list refreshes every minute, whether it comes from the approved schedule file or, while that is empty, from the CRM (GO D-2).
+export const revalidate = 60;
 
 export default async function HomePage() {
   const upcomingSchedules = await getUpcomingSchedules();
@@ -72,7 +76,7 @@ export default async function HomePage() {
 
   // The W27 header sits before <main> so it is the page's banner landmark; the footer sits after </main>.
   return (
-    <div className={`${s.w27} ${w27Body.variable}`}>
+    <div className={`${s.w27} ${w27Body.variable}`}><W27Stream>
       <W27Header />
       <main>
         <LegacyAnchors />
@@ -256,6 +260,6 @@ export default async function HomePage() {
       </main>
       <W27Footer />
       <W27StickyCta />
-    </div>
+    </W27Stream></div>
   );
 }

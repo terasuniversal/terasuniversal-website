@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { hostname } from "node:os";
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
+import { mock } from "node:test";
 import { courseContent } from "../content/en/course.js";
 import { scaffoldingContent } from "../content/en/scaffolding.js";
 import { trainingContent } from "../content/en/training.js";
@@ -385,8 +386,119 @@ await checkAsync("calendar: with the sample on, both pages wait for the request,
       assert.deepEqual([waited, out.includes(load("content/calendar-year.js").calendarYear?.[path === "/calendar" ? "en" : "ms"]?.sample ?? "role=\"note\"")], [asked ? 1 : 0, asked], `${path} ${value || "off"}`);
     }
   } finally { if (before === undefined) delete process.env[name]; else process.env[name] = before; }
-  assert.match(code("components/w27/calendar/source.js"), /if \(sampleHere\(process\.env\)\) await connection\(\);\n  return getYearCalendar\(\);/, "the switch is read again after the request arrives");
+  assert.match(code("components/w27/calendar/source.js"), /if \(sampleHere\(process\.env\) \|\| approved\.sessions\.length > 0\) await connection\(\);\n  return getYearCalendar\(\);/, "the switch is read again after the request arrives");
   for (const p of ["app/enquiry/page.js", "app/ms/enquiry/page.js"]) assert.match(code(p), /await searchParams/, `${p}: made for each request, so its dates follow the switch too`);
+});
+// ---- GO D-2: the approved schedule of the site ------------------------------------------------------------------------
+const approval = load("components/w27/calendar/approved.js"), FILE = "data/training-calendar-2027.json", RECORD = "components/w27/calendar/owner-approval.js";
+const invented = (over: object = {}) => { // invented rows only: no draft session of TERAS may be in the repository
+  const file = { year: 2027, sessions: [["BSE", "2027-02-01", "2027-02-10"], ["BSI", "2027-03-02", "2027-03-03"], ["BSS", "2027-04-06", "2027-04-07"], ["ISE", "2027-05-03", "2027-05-12"], ["BSE", "2027-06-07", "2027-06-16"]].map(([programme, start_date, end_date], i) => ({ id: `TEST-${i + 1}`, programme, start_date, end_date, publicDisplay: true, hold: false })), holidays: [{ date: "2027-08-31", name: "Test holiday", publicDisplay: true, confirmed: true }], ...over };
+  return { ...file, approval: { reference: "P1-999", date: "2026-12-27", sessions: file.sessions.length, sha256: approval.scheduleFingerprint(file) } };
+};
+const mute = <T,>(run: () => T): T => { const was = console.error; console.error = () => {}; try { return run(); } finally { console.error = was; } };
+const SOURCES_OF_RECORD = () => files("app", "components", "content", "data", "lib").filter((p) => /\.(js|tsx?)$/.test(p) && p !== RECORD && /OWNER_APPROVAL|owner-approval/.test(read(p)));
+check("approved schedule: the file in the repository is empty, claims nothing, and no draft session or draft reference is in any public source", () => {
+  assert.deepEqual(JSON.parse(read(FILE)), { year: 2027, approval: null, sessions: [], holidays: [] });
+  assert.deepEqual(files("app", "components", "content", "data", "lib", "public").filter((p) => /\.(js|tsx?|mts|json|csv|md|txt)$/.test(p) && /X27-\d/.test(read(p))), []);
+  assert.equal(load("components/w27/calendar/source.js").approvedUpcoming(), null, "the pages keep their present list");
+  // GO D-2A (D2A-01): no approval is recorded either. A schedule can be shown only after the Owner's decision (register entry, date, number
+  // of sessions, fingerprint) is written in RECORD and, as a named change, here.
+  assert.equal(load(RECORD).OWNER_APPROVAL, null, "no schedule is approved");
+  assert.deepEqual(SOURCES_OF_RECORD(), ["components/w27/calendar/approved.js"], "one reader of the recorded approval");
+});
+check("approved schedule: it is shown only when it is exactly what was approved; one wrong row refuses the whole file", () => {
+  const shown = (file: any, record: any = file?.approval ?? invented().approval) => mute(() => approval.approvedSchedule(file, record).sessions.length), again = (file: any, edit: (f: any) => void) => { const f = structuredClone(file); edit(f); f.approval.sessions = f.sessions.length; f.approval.sha256 = approval.scheduleFingerprint(f); return f; };
+  const good = invented(); assert.equal(approval.scheduleProblem(good, good.approval), ""); assert.equal(shown(good), 5);
+  // changed after the approval
+  for (const edit of [(f: any) => f.sessions.pop(), (f: any) => { f.sessions[0].start_date = "2027-02-02"; }, (f: any) => { f.sessions[1].programme = "ISI"; }, (f: any) => f.sessions.push({ ...f.sessions[0], id: "TEST-9" }), (f: any) => { f.holidays = []; }, (f: any) => f.sessions.reverse(), (f: any) => { f.approval = null; }, (f: any) => { delete f.approval; }, (f: any) => { f.approval.reference = "yes"; }, (f: any) => { f.approval.reference = ""; }, (f: any) => { f.approval.date = "2026-02-30"; }, (f: any) => { f.approval.sessions = 4; }, (f: any) => { f.approval.sha256 = "0".repeat(64); }, (f: any) => { f.sessions = null; }, (f: any) => { f.year = "2027"; }]) { const f = structuredClone(good); edit(f); assert.equal(shown(f, good.approval), 0, String(edit)); assert.equal(shown(f), 0, String(edit)); }
+  // approved with a right fingerprint, but a row that must never be shown
+  for (const edit of [(f: any) => { f.sessions[2].hold = true; }, (f: any) => { delete f.sessions[2].hold; }, (f: any) => { f.sessions[2].publicDisplay = false; }, (f: any) => { f.sessions[2].end_date = "2027-04-08"; }, (f: any) => { f.sessions[2].id = "TEST-1"; }, (f: any) => { f.sessions[2].programme = "XXX"; }, (f: any) => { f.holidays[0].confirmed = false; }]) assert.equal(shown(again(good, edit)), 0, String(edit));
+  assert.equal(shown(again(good, () => {})), 5);
+  for (const bad of [undefined, null, {}, [], { year: 2027, approval: null, sessions: good.sessions, holidays: [] }]) assert.equal(shown(bad), 0);
+});
+// GO D-2A (D2A-01): a file that agrees with itself is not an approval. It is compared with the Owner's decision, recorded in another file.
+check("approved schedule: a consistent file is refused unless the Owner's recorded decision names exactly that content", () => {
+  const good = invented(), refused = (record: any, file: any = good) => mute(() => approval.approvedSchedule(file, record));
+  assert.deepEqual([refused(good.approval).sessions.length, refused(good.approval).refused], [5, false]);
+  assert.deepEqual(mute(() => approval.approvedSchedule(good)), { sessions: [], holidays: [], refused: true }, "the record of this repository: nothing is approved");
+  for (const record of [null, {}, ...[{ reference: "P1-998" }, { date: "2026-12-28" }, { sessions: 4 }, { sha256: "0".repeat(64) }].map((over) => ({ ...good.approval, ...over }))]) assert.deepEqual(refused(record), { sessions: [], holidays: [], refused: true }, JSON.stringify(record));
+  const other = invented({ holidays: [] }); assert.equal(refused(good.approval, other).refused, true, "another consistent file under the same register entry");
+  const empty = { year: 2027, approval: null, sessions: [], holidays: [] };
+  assert.equal(refused(good.approval, empty).refused, true, "an approved schedule that has gone missing");
+  assert.equal(refused(null, empty).refused, false, "nothing approved, nothing claimed: the normal empty state");
+});
+// Every public page that shows training dates, with one schedule file and one recorded decision, and a counter on both CRM readers. `day` fixes the date, so these checks never expire.
+const PAGES = [["/", "app/page.js"], ["/ms", "app/ms/page.js"], ["/training/basic-scaffolder-level-1", "app/training/[slug]/page.js"], ["/calendar", "app/calendar/page.js"], ["/ms/calendar", "app/ms/calendar/page.js"], ["/enquiry", "app/enquiry/page.js"], ["/ms/enquiry", "app/ms/enquiry/page.js"]] as const;
+async function pagesWith(file: any, record: any, day: string) {
+  const seen = { crm: 0, waited: {} as Record<string, number>, html: {} as Record<string, string>, by: {} as Record<string, number> };
+  const crm = async () => { seen.crm += 1; return []; };
+  mock.timers.enable({ apis: ["Date"], now: new Date(`${day}T04:00:00Z`) });
+  const was = console.error; console.error = () => {};
+  try {
+    let now = "";
+    const loadIn = loader({ [FILE]: file, [RECORD]: { OWNER_APPROVAL: record }, "next/headers": { headers: async () => new Map(), cookies: async () => ({ get() {}, getAll: () => [] }) }, "next/server": { connection: async () => { seen.waited[now] += 1; } },
+      "lib/public-content.ts": { ...load("lib/public-content.ts"), getUpcomingSchedules: crm, getPublishedSchedulesWithState: async () => ({ schedules: await crm(), error: false }) } });
+    for (const [path, source] of PAGES) {
+      now = path; seen.waited[path] = 0; const before = seen.crm;
+      const query = /enquiry$/.test(path) ? { course: "basic-scaffolder-level-1" } : {};
+      seen.html[path] = html(await loadIn(source).default({ params: Promise.resolve(path.startsWith("/training/") ? { slug: "basic-scaffolder-level-1" } : {}), searchParams: Promise.resolve(query) }), path);
+      seen.by[path] = seen.crm - before;
+    }
+  } finally { console.error = was; mock.timers.reset(); }
+  return seen;
+}
+await checkAsync("approved schedule: the calendar, homepages, course pages and forms show the same approved sessions, for enquiry only, and never ask the CRM", async () => {
+  const file = invented(), early = await pagesWith(file, file.approval, "2027-01-15"), later = await pagesWith(file, file.approval, "2027-03-02");
+  // GO D-2B (D2B-01): the page checks of the version reviewed in A20, word for word, on a fixed date. A date in a form is not a link to a session.
+  for (const [path, dates] of [["/", ["2027-02-01", "2027-03-02", "2027-05-03"]], ["/ms", ["2027-02-01", "2027-03-02", "2027-05-03"]]] as const) { const out = early.html[path]; for (const d of dates) assert.ok(out.includes(`session=${d}`), `${path} ${d}`); assert.ok(!out.includes("2027-06-07"), "three sessions at most"); assert.doesNotMatch(out, /\/registration\//, path); }
+  const course = early.html["/training/basic-scaffolder-level-1"];
+  for (const d of ["2027-02-01", "2027-06-07"]) assert.ok(course.includes(`session=${d}`), d); assert.ok(!course.includes("2027-05-03"), "another course"); assert.doesNotMatch(course, /\/registration\//);
+  // Then exactly: every link to a session (its course, date and source) and every date offered in a form, in the order of the page, on both days.
+  const L1 = "basic-scaffolder-level-1", rows = [[L1, "2027-02-01"], ["scaffolding-inspector-basic", "2027-03-02"], ["intermediate-scaffolder-level-2", "2027-05-03"], [L1, "2027-06-07"]];
+  const links = (out: string) => [...out.matchAll(/href="([^"]*session=[^"]*)"/g)].map((m) => m[1].replaceAll("&amp;", "&")), options = (out: string) => [...out.matchAll(/<option [^>]*value="(\d{4}-[^"]*)"/g)].map((m) => m[1]);
+  const link = (pre: string, source: string, some: string[][]) => some.map(([slug, date]) => `${pre}/enquiry?course=${slug}&session=${date}&source=${source}`), dates = (some: string[][]) => some.map(([, date]) => date);
+  for (const [seen, open] of [[early, rows], [later, rows.slice(2)]] as const) {
+    const own = open.filter(([slug]) => slug === L1);
+    for (const [pre, home, calendar, form] of [["", "/", "/calendar", "/enquiry"], ["/ms", "/ms", "/ms/calendar", "/ms/enquiry"]]) {
+      assert.deepEqual([links(seen.html[home]), options(seen.html[home])], [link(pre, "calendar", open.slice(0, 3)), []], `${home}: the three nearest, nearest first; a session that has started, and a Supervisor level without a course page, are left out`);
+      assert.deepEqual([links(seen.html[calendar]), options(seen.html[calendar])], [[...link(pre, "calendar", open), ...link(pre, "calendar", open)], []], `${calendar}: every session still open, in order, in the year view and in the list`);
+      assert.deepEqual([links(seen.html[form]), options(seen.html[form])], [[], dates(own)], `${form}: the sessions of the chosen course that have not started`);
+    }
+    assert.deepEqual([links(seen.html["/training/" + L1]), options(seen.html["/training/" + L1])], [link("", "course-schedule", own), []], "the course page: its own sessions that have not started");
+  }
+  for (const p of ["/calendar", "/ms/calendar"]) for (const seen of [early, later]) {
+    assert.equal(seen.waited[p], 1, `${p}: made for each request`);
+    assert.ok(seen.html[p].includes("Basic (L1)") && seen.html[p].includes("Test holiday"), p); assert.ok(!seen.html[p].includes(load("content/calendar-year.js").calendarYear[p === "/calendar" ? "en" : "ms"].sample), p);
+  }
+  for (const seen of [early, later]) for (const [p] of PAGES) { assert.doesNotMatch(seen.html[p], /SAMPLE-|P1-999|\/registration\//, p); if (!/calendar$/.test(p)) assert.equal(seen.waited[p], 0, `${p}: no wait for the schedule`); }
+  for (const p of ["app/page.js", "app/ms/page.js", "app/training/[slug]/page.js"]) assert.match(code(p), /^export const revalidate = 60;/m, p);
+  assert.deepEqual([early.by, later.by], [1, 2].map(() => Object.fromEntries(PAGES.map(([p]) => [p, 0]))), "the CRM is not asked by any page");
+  const lists = loader({ [FILE]: file, [RECORD]: { OWNER_APPROVAL: file.approval } }), source = lists("components/w27/calendar/source.js"), schedules = lists("components/w27/calendar/schedules.js"), ids = (some: any[]) => some.map((r) => r.id);
+  const upcoming = source.approvedUpcoming(undefined, "2027-03-02");
+  assert.deepEqual(upcoming.map((r: any) => r.id), ["TEST-4", "TEST-5"], "a session that has started, and a Supervisor level without a course page, are not on the homepage or course pages");
+  assert.ok(upcoming.every((r: any) => r.registration_available === false && r.fee === null && r.venue === null && r.available_seats === 0));
+  assert.deepEqual(ids(source.getYearCalendar().sessions), ["TEST-1", "TEST-2", "TEST-3", "TEST-4", "TEST-5"], "the calendar: every approved session, in order");
+  for (const [day, home, all] of [["2027-01-15", ["TEST-1", "TEST-2", "TEST-4"], ["TEST-1", "TEST-2", "TEST-4", "TEST-5"]], ["2027-03-02", ["TEST-4", "TEST-5"], ["TEST-4", "TEST-5"]]] as const) {
+    mock.timers.enable({ apis: ["Date"], now: new Date(`${day}T04:00:00Z`) });
+    try { const course = await schedules.getPublishedSchedulesWithState(); assert.deepEqual([ids(await schedules.getUpcomingSchedules()), ids(course.schedules), course.error], [home, all, false], `${day}: the lists of the homepages and of the course pages`); } finally { mock.timers.reset(); }
+  }
+});
+// GO D-2A (D2A-02): "refused" is not "none yet".
+await checkAsync("refused schedule: a corrupted, changed, unapproved or missing schedule shows no date on any page and never falls back to the CRM", async () => {
+  const good = invented(), edit = (run: (f: any) => void) => { const f = structuredClone(good); run(f); return f; };
+  const cases: [string, any, any][] = [["changed after approval", edit((f) => { f.sessions[0].start_date = "2027-02-02"; }), good.approval], ["no recorded decision", good, null], ["a decision about other content", good, { ...good.approval, sha256: "0".repeat(64) }],
+    ["one row removed", edit((f) => f.sessions.pop()), good.approval], ["incomplete file", {}, good.approval], ["incomplete file, nothing approved", { year: 2027, approval: null, sessions: null, holidays: [] }, null], ["sessions without an approval, nothing approved", { ...good, approval: null }, null], ["emptied after approval", { year: 2027, approval: null, sessions: [], holidays: [] }, good.approval]];
+  const unavailable = { "/calendar": load("content/en/calendar.js"), "/training/basic-scaffolder-level-1": load("content/en/course.js"), "/ms/calendar": null };
+  for (const [name, file, record] of cases) {
+    const seen = await pagesWith(file, record, "2027-01-15");
+    assert.deepEqual(seen.by, Object.fromEntries(PAGES.map(([p]) => [p, 0])), `${name}: the CRM is not asked`);
+    for (const [p] of PAGES) assert.doesNotMatch(seen.html[p], /2027-0[2-6]-\d\d|Test holiday|P1-999/, `${name} ${p}: no date`);
+    for (const p of Object.keys(unavailable)) assert.match(seen.html[p], p === "/ms/calendar" ? /role="alert"/ : /Training dates are temporarily unavailable\./, `${name} ${p}: says that the dates are unavailable`);
+  }
+  // The counter itself: with nothing approved, the four pages that read the CRM today still do, once each, and say nothing is wrong.
+  const none = await pagesWith({ year: 2027, approval: null, sessions: [], holidays: [] }, null, "2027-01-15");
+  assert.deepEqual(none.by, { "/": 1, "/ms": 1, "/training/basic-scaffolder-level-1": 1, "/calendar": 1, "/ms/calendar": 0, "/enquiry": 0, "/ms/enquiry": 0 }, "nothing approved yet: the present readers stay");
+  for (const p of Object.keys(unavailable)) assert.doesNotMatch(none.html[p], /role="alert"|temporarily unavailable/, p);
 });
 check("calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; without one, the telephone number", () => {
   for (const published of [true, false]) for (const lang of ["en", "ms"]) {
@@ -428,6 +540,7 @@ const KIT = /^components\/premium(\/|$)/, W27 = /^components\/w27(\/|$)/;
 check("isolation, current files: who uses the W27 components and the Premium kit, exactly", () => {
   const users = (kind: RegExp, own: string) => SOURCES.filter((p) => !p.startsWith(own) && importsOf(p).some((spec) => kind.test(spec))).sort();
   assert.deepEqual(users(W27, "components/w27/"), ["app/calendar/page.js", "app/enquiry/page.js", "app/ms/calendar/page.js", "app/ms/enquiry/page.js", "app/ms/page.js", "app/ms/training/page.js", "app/page.js",
+    "app/training/[slug]/page.js", // GO D-2: the approved sessions of the course, from components/w27/calendar/source.js
     "app/verify/VerificationResult.tsx", "app/verify/page.tsx", "app/w27-preview/page.js", "components/premium/PremiumFooter.js", "components/premium/PremiumHeader.js"]);
   const kit = users(KIT, "components/premium/");
   assert.deepEqual(kit.filter((p) => /^(app\/(admin|api|verify|registration|payments|feedback|enquiry|ms)|components\/(admin|public|w27))\//.test(p)), []);
@@ -438,6 +551,24 @@ check("isolation, current files: who uses the W27 components and the Premium kit
   for (const p of SOURCES.filter((x) => x.startsWith("components/w27/") && x.endsWith(".css") && !x.includes("/frame/"))) assert.doesNotMatch(read(p).replace(/\/\*[\s\S]*?\*\//g, ""), /@import|@font-face|:global/, p);
   assert.deepEqual(SOURCES.filter((p) => p.startsWith("components/w27/") && importsOf(p).some((x) => KIT.test(x))), ["components/w27/frame/FrameFooter.js", "components/w27/frame/FrameHeader.js"].filter((p) => importsOf(p).some((x) => KIT.test(x))), "W27 components do not use the Premium kit");
   assert.doesNotMatch(read("app/globals.css"), /w27/);
+});
+check("K-27: the two older pages carry no form; nothing a visitor can open sends an enquiry to the CRM; both ways to the new form are plain links", () => {
+  const live = files("app").filter((p) => /\/(page|layout|not-found|loading|error)\.(js|tsx)$/.test(p) || p === "app/not-found.js").filter((p) => !/^app\/(admin|api)\//.test(p)), seen = new Set<string>();
+  const visit = (p: string) => { if (seen.has(p)) return; seen.add(p); for (const spec of importsOf(p)) { const hit = [spec, `${spec}.js`, `${spec}.tsx`, `${spec}.ts`, `${spec}/index.js`].find((x) => /\.(js|tsx?)$/.test(x) && existsSync(at(x))); if (hit) visit(hit); } };
+  live.forEach(visit); assert.ok(seen.size > 100 && seen.has("components/public/EnquiryChoice.js") && seen.has("components/w27/enquiry/EnquiryForm.js"), String(seen.size));
+  assert.deepEqual([...seen].filter((p) => /["'`]\/api\/(contact|request-proposal)\b/.test(code(p))), []);
+  for (const p of ["components/ContactEnquiryForm.js", "components/ProposalWizard.js"]) assert.ok(existsSync(at(p)) && !seen.has(p), `${p}: kept, not used`);
+  for (const [path, first] of [["/contact", "/enquiry?source=direct"], ["/request-proposal", "/enquiry?type=corporate&source=direct"]]) {
+    const out = html(load(`app${path}/page.js`).default(), path), panel = render(load("components/public/EnquiryChoice.js").default, path, { corporateFirst: path !== "/contact" });
+    assert.doesNotMatch(out, /<(form|input|textarea|select)\b/, path); assert.equal(hrefs(panel)[0], first, path); assert.equal(hrefs(panel).length, 2);
+  }
+  assert.doesNotMatch(read("components/public/EnquiryChoice.js"), /"use client"|onClick|fetch\(/);
+});
+check("K-23: the compact header keeps the EN/BM links; #418: the homepages pass their content through W27Stream", () => {
+  const css = read("components/w27/w27.module.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\.hdr\.isStuck \.util > :not\(\.lang\) \{ display: none; \}/); assert.doesNotMatch(css, /\.isStuck \.util \{[^}]*display: none|\.lang[^{},)]*\{[^}]*display: none/);
+  for (const p of ["app/page.js", "app/ms/page.js"]) assert.match(code(p), /<div className=\{`\$\{s\.w27\} \$\{w27Body\.variable\}`\}(?: lang="ms")?><W27Stream>[\s\S]*<\/W27Stream><\/div>/, p);
+  assert.equal(render(load("components/w27/W27Stream.js").default, "/", { children: "TEXT" }).includes("TEXT"), true);
 });
 check("course photographs, current files: the seven approved courses and no other; descriptions make no safety or certification claim", () => {
   const { COURSE_PHOTOS, coursePhoto } = load("lib/course-photos.js"), slugs = load("data/courseCatalog.js").courseCatalog.map((c: { slug: string }) => c.slug);
@@ -575,13 +706,14 @@ check("enquiry context: each page sends the form exactly the type, course, indus
   const expected: Record<string, string[]> = { "/": ["source=direct", direct], "/ms": ["source=direct", direct], "/ms/training": ["source=direct", direct, ...slugs.map((c) => `course=${c}&source=course-enquire`)],
     "/training": [direct, "type=corporate&source=training-hero", "type=corporate&source=training-catalogue", "type=corporate&source=training-corporate"], "/corporate-training": ["type=corporate&source=corporate-training"], "/industries": ["type=corporate&source=industries-hub"],
     "/about": ["", direct], "/resources": ["", direct], "/ms/calendar": [""], "/tiada": [""], // "" is a plain link to the form
-    ...Object.fromEntries(["/calendar", "/contact", "/faq", "/insights", "/insights/training-needs-analysis", "/search", "/services", "/services/scaffolding", "/stories", "/training/scaffolding-competency"].map((p) => [p, [direct]])), ...Object.fromEntries(slugs.map((c) => [`/training/${c}`, [`course=${c}&source=course-enquire`, `type=corporate&course=${c}&source=course-enquire`]])),
+    "/contact": ["source=direct", direct], "/request-proposal": ["source=direct", direct], // GO D-2 (K-27): the panel that took the place of the two older forms
+    ...Object.fromEntries(["/calendar", "/faq", "/insights", "/insights/training-needs-analysis", "/search", "/services", "/services/scaffolding", "/stories", "/training/scaffolding-competency"].map((p) => [p, [direct]])), ...Object.fromEntries(slugs.map((c) => [`/training/${c}`, [`course=${c}&source=course-enquire`, `type=corporate&course=${c}&source=course-enquire`]])),
     ...Object.fromEntries(INDUSTRIES.map((i) => [`/industries/${i}`, [`type=corporate&industry=${i}&source=industry-page`]])) };
   const queries = (p: Page) => [...new Set(hrefs(p.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).map((h) => h.replace(/^(\/ms)?\/enquiry\??/, "")))];
   each(withNotice, (p) => assert.deepEqual(queries(p).sort(), [...(expected[p.path] ?? [])].sort(), p.path));
   // Several buttons on a page can lead to the same address. How many is written here too, so that losing one of them is seen.
   const repeated: Record<string, Record<string, number>> = { "/about": { "": 2 }, "/ms/training": { [direct]: 2, "source=direct": 2 }, "/corporate-training": { "type=corporate&source=corporate-training": 2 }, "/industries": { "type=corporate&source=industries-hub": 2 },
-    ...Object.fromEntries(["/", "/ms", "/calendar", "/contact", "/resources", "/search", "/stories", "/insights/training-needs-analysis"].map((p) => [p, { [direct]: 2 }])), "/services": { [direct]: 6 }, "/services/scaffolding": { [direct]: 3 },
+    ...Object.fromEntries(["/", "/ms", "/calendar", "/resources", "/search", "/stories", "/insights/training-needs-analysis"].map((p) => [p, { [direct]: 2 }])), "/contact": { [direct]: 3 }, "/request-proposal": { [direct]: 1 }, "/services": { [direct]: 6 }, "/services/scaffolding": { [direct]: 3 },
     ...Object.fromEntries(INDUSTRIES.map((i) => [`/industries/${i}`, { [`type=corporate&industry=${i}&source=industry-page`]: 2 }])) };
   each(withNotice, (p) => { const all = hrefs(p.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).map((h) => h.replace(/^(\/ms)?\/enquiry\??/, ""));
     for (const query of new Set(all)) assert.equal(all.filter((x) => x === query).length, repeated[p.path]?.[query] ?? 1, `${p.path}: number of links to "${query}"`); });

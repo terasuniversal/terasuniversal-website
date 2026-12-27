@@ -260,7 +260,7 @@ export function revertW27(path: string, text: string): string {
 // W27_ENTRIES give the blobs of the named-edit files; W27_RANGE_EXTRA gives every other W27 path; this file is status A only.
 export const W27_SELF = "scripts/w27-approved.mts";
 /** The exact D-1 layer file (scripts/w27-d1-approved.mts), which cannot name its own content. */
-export const W27_D1_LAYER_BLOB = "4b1f44624bf1a141ee38deb4e06b48e89863d655";
+export const W27_D1_LAYER_BLOB = "d857821dc77e5d7715c99ff295ac29520718968a";
 export type W27RangeEntry = { readonly status: "A" | "M"; readonly path: string; readonly blob: string };
 // W27_RANGE_EXTRA:BEGIN (generated from the approved candidate tree; do not edit by hand)
 export const W27_RANGE_EXTRA: readonly W27RangeEntry[] = Object.freeze([

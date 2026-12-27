@@ -1,5 +1,5 @@
 import PremiumHeader from "../../components/premium/PremiumHeader";
-import ContactEnquiryForm from "../../components/ContactEnquiryForm";
+import EnquiryChoice from "../../components/public/EnquiryChoice";
 import PremiumFooter from "../../components/premium/PremiumFooter";
 import { publicBody } from "../../components/premium/fonts";
 import bridge from "../../components/premium/legacy-bridge.module.css";
@@ -42,7 +42,7 @@ export default function ContactPage() {
       </section>
 
       <section className="contact-form-section" id="contact-form" aria-labelledby="contact-form-title">
-        <div className="container contact-form-layout"><div className="contact-form-intro"><span className="eyebrow">Start a Conversation</span><h2 id="contact-form-title">Tell us what your organisation needs.</h2><p>Share a few details and our team can begin the conversation around the right training or consultancy arrangement.</p></div><ContactEnquiryForm /></div>
+        <div className="container contact-form-layout"><div className="contact-form-intro"><span className="eyebrow">Start a Conversation</span><h2 id="contact-form-title">Tell us what you need.</h2><p>Share a few details and our team can begin the conversation around the right training or consultancy arrangement.</p></div><EnquiryChoice className="contact-page-form" /></div>
       </section>
 
       <section className="contact-map-section" aria-labelledby="map-title"><div className="container"><div className="section-heading contact-map-heading"><span className="eyebrow">Find Us</span><h2 id="map-title">Connect with TERAS UNIVERSAL.</h2></div><div className="contact-map-card">

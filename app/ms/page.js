@@ -4,6 +4,7 @@ import W27Header from "../../components/w27/W27Header";
 import W27Hero from "../../components/w27/W27Hero";
 import W27FooterMs from "../../components/w27/W27FooterMs";
 import W27StickyCta from "../../components/w27/W27StickyCta";
+import W27Stream from "../../components/w27/W27Stream";
 import W27Testimonial from "../../components/w27/W27Testimonial";
 import { jkkpCredentialText } from "../../components/w27/credentials";
 import { Img, PhotoSlot, Panel, ResponsiveImg } from "../../components/w27/W27Photo";
@@ -13,7 +14,7 @@ import { articleSlugs, PHONE, TEL, WHATSAPP } from "../../components/w27/content
 import * as ms from "../../content/ms/w27";
 import { insights } from "../../data/insights";
 import { courseCatalog } from "../../data/courseCatalog";
-import { getUpcomingSchedules } from "../../lib/public-content";
+import { getUpcomingSchedules } from "../../components/w27/calendar/schedules";
 import { describeSession } from "../../lib/session-display";
 import { catalogueCourseForSession, catalogueDurationText } from "../../lib/course-session-map";
 import { enquiryHref } from "../../components/public/PrimaryCtaGroup";
@@ -49,6 +50,8 @@ const clip = testimonialMedia && { ...testimonialMedia, ...ms.testimonial.media 
 const Slot = ({ name, className }) => <PhotoSlot image={photos[name]} className={className} label={ms.panels[name]} />;
 const NewTab = () => <span className={s.srOnly}>{ms.newTab}</span>;
 
+export const revalidate = 60; // the session list, as on the English homepage
+
 export default async function MalayHomePage() {
   const rows = (await getUpcomingSchedules()).map((session) => {
     const course = catalogueCourseForSession(session, courseCatalog);
@@ -75,7 +78,7 @@ export default async function MalayHomePage() {
   const { about, calendar, credentials: creds, facilities, final, journeys: { corporate, individual, ...journeys }, programmesText, resources, stories, tracksText, why } = ms;
 
   return (
-    <div className={`${s.w27} ${w27Body.variable}`} lang="ms">
+    <div className={`${s.w27} ${w27Body.variable}`} lang="ms"><W27Stream>
       <W27Header t={ms.header} />
       <main>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema).replace(/</g, "\\u003c") }} />
@@ -253,6 +256,6 @@ export default async function MalayHomePage() {
       </main>
       <W27FooterMs />
       <W27StickyCta t={ms.sticky} hrefLang="en" />
-    </div>
+    </W27Stream></div>
   );
 }

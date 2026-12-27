@@ -93,8 +93,13 @@
 
 .hdr.isStuck { position: fixed; top: 0; background: rgba(11, 26, 43, .96); box-shadow: 0 10px 30px rgba(11, 26, 43, .35); border-bottom: 1px solid rgba(255, 176, 0, .35); animation: w27drop .28s ease-out; }
 @supports (backdrop-filter: blur(1px)) { .hdr.isStuck { background: rgba(11, 26, 43, .88); backdrop-filter: blur(12px); } }
-.hdr.isStuck .util { display: none; }
+.hdr.isStuck .util > :not(.lang) { display: none; }
 .hdr.isStuck .bar { margin-top: 0; min-height: var(--w27-bar-h); }
+/* GO D-2 (K-23): the EN/BM links stay in reach while the header is compact. They are the same two links, moved to the end of the bar,
+   so keyboard focus on them is not lost when the page scrolls. */
+.hdr.isStuck { display: flex; align-items: center; padding-inline: max(var(--w27-gutter), (100% - var(--w27-wrap)) / 2); }
+.hdr.isStuck .bar { flex: 1 1 auto; width: auto; min-width: 0; margin-inline: 0; }
+.hdr.isStuck .util { order: 1; flex: none; width: auto; margin: 0; padding: 0 0 0 clamp(10px, 1.6vw, 24px); }
 .hdr.isStuck .logo img { height: 54px; }
 @keyframes w27drop { from { transform: translateY(-100%); } to { transform: none; } }
 
@@ -156,7 +161,7 @@
 .route b { grid-column: 1; font: 700 18px/1.25 var(--w27-head); }
 .route span { grid-column: 1; font-size: 14.5px; color: #D3DAE2; line-height: 1.45; }
 .route::after { content: "→"; grid-column: 2; grid-row: 1 / span 3; font-size: 22px; color: var(--w27-gold); }
-.motion { position: absolute; right: var(--w27-gutter); top: 168px; z-index: 3; display: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; font: 600 13px/1 var(--w27-body); color: #fff; background: rgba(11, 26, 43, .6); border: 1px solid rgba(255, 255, 255, .4); border-radius: 99px; cursor: pointer; }
+.motion { position: absolute; right: var(--w27-gutter); top: 168px; z-index: 3; display: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; font: 600 13px/1 var(--w27-body); color: #fff; background: rgba(11, 26, 43, .74); border: 1px solid rgba(255, 255, 255, .4); border-radius: 99px; cursor: pointer; } /* D-2 (D1C-07): white text is at least 7:1 over any frame, even a white one */
 .motion:hover { background: var(--w27-navy); }
 .hero.hasVideo .motion { display: inline-flex; }
 .motion .ico { width: 14px; height: 14px; }
@@ -678,3 +683,13 @@
 .w27.yearPage { padding-bottom: 0; }
 @media print { .yearPage > :is(header, footer) { display: none; } }
 .w27.frameBottom { padding-bottom: 0; background: var(--w27-navy); }
+/* GO D-2: on the narrowest phones the compact header fits the logo, WhatsApp, Menu and EN/BM side by side. */
+@media (max-width: 374px) {
+  .hdr.isStuck { padding-inline: 14px; }
+  .hdr.isStuck .bar { gap: 9px; }
+  .hdr.isStuck .menuBtn { gap: 6px; padding: 0 10px; }
+  .hdr.isStuck .util { padding-left: 9px; }
+}
+/* GO D-2: with the extra link to the sessions the top row is too long beside the logo on a tablet. The phone number then stays in Menu and
+   in the footer. */
+@media (min-width: 761px) and (max-width: 900px) { .util a:nth-child(2):not([href^="tel:"]) ~ a[href^="tel:"] { display: none; } }

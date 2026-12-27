@@ -4,7 +4,7 @@ import W27Header from "../../../components/w27/W27Header";
 import W27FooterMs from "../../../components/w27/W27FooterMs";
 import CalendarMs from "../../../components/w27/calendar-ms/CalendarMs";
 import { getW27Calendar } from "../../../components/w27/calendar-ms/calendar-model";
-import { yearCalendarForPage } from "../../../components/w27/calendar/source";
+import { scheduleRefused, yearCalendarForPage } from "../../../components/w27/calendar/source";
 import YearPage from "../../../components/w27/calendar/YearPage";
 import { header } from "../../../content/ms/w27";
 import { socialMetadata } from "../../../lib/social-metadata";
@@ -29,7 +29,7 @@ export default async function CalendarPageMs() {
   return (
     <div className={`${s.w27} ${w27Body.variable}`} lang="ms">
       <W27Header t={header} enHref="/calendar" msHref="/ms/calendar" />
-      <CalendarMs model={{ sessions, holidays }} today={today} />
+      <CalendarMs model={{ sessions, holidays }} today={today} loadError={scheduleRefused} />
       <W27FooterMs />
     </div>
   );
