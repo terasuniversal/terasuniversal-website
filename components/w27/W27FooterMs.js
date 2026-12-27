@@ -7,7 +7,7 @@ import { privacyPublished } from "../../lib/privacy-publication";
 // Bahasa Melayu footer (W27 P2-f): the same layout and the same gate as W27Footer.js. Separate from it because the English
 // footer's links and its one Privacy link are fixed by scripts/premium-footer-contract.mts. Here the Privacy link opens the
 // approved Malay notice (/privacy/ms), only while the notice is published; Terms is never linked.
-const hl = (href) => (href.startsWith("/ms") ? undefined : "en");
+const hl = (href) => (href.startsWith("/ms") || href.endsWith("lang=ms") ? undefined : "en");
 
 export default function W27FooterMs() {
   return (

@@ -24,6 +24,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs"; // GO-W27-D1-HEAD-CHECK-LOCAL v4: the working-tree range check
 import { fileURLToPath } from "node:url";
+import { revertW27D1, undoW27D1Range, w27D1OnMain, w27D1Approved, W27_D1_BASE, W27_D1_SELF } from "./w27-d1-approved.mts"; // W27 D-1 (OWNER GO D-1): later than every table below; always undone first
 
 // Released main (PR #289 merge, SF-UX02 D1 on top of PR #288), Production dpl_7cv3mywo733BnLKfiJ69BZjPBa4m; rebased 21 Dec 2026
 // (GO-W27-RESUME-LOCAL). The first W27 pin was e45dd30a (PR #288); D1 changed eight W27 files, whose ids and edits follow it.
@@ -219,7 +220,8 @@ export const W27_EDIT_COUNT = Object.values(W27_EDITS).reduce((n, list) => n + l
 export function w27ContentApproved(path: string, text: string): boolean {
   const e = w27Entries()?.get(path);
   if (!e) return false;
-  const t = lf(text);
+  if (!w27D1Approved(path, text)) return false; // a D-1 file must be exactly the approved D-1 content or the content before it
+  const t = lf(revertW27D1(path, text));
   return sha256(t) === e.approved_sha256 && gitBlob(t) === e.approved_blob;
 }
 
@@ -231,6 +233,7 @@ export function revertW27(path: string, text: string): string {
   const entries = w27Entries();
   if (!entries) throw new Error("W27: malformed entry table");
   const e = entries.get(path);
+  if (e || w27D1OnMain(path)) text = revertW27D1(path, text); // W27 D-1 is later: undone first (fails closed); a file main never had has nothing to restore
   if (!e) return text;
   const crlf = text.includes("\r\n");
   const eol = (s: string) => (crlf ? s.replace(/\r?\n/g, "\r\n") : s);
@@ -256,6 +259,8 @@ export function revertW27(path: string, text: string): string {
 // content: the exact path list with status, and the git blob of every path, for the committed range AND the working tree.
 // W27_ENTRIES give the blobs of the named-edit files; W27_RANGE_EXTRA gives every other W27 path; this file is status A only.
 export const W27_SELF = "scripts/w27-approved.mts";
+/** The exact D-1 layer file (scripts/w27-d1-approved.mts), which cannot name its own content. */
+export const W27_D1_LAYER_BLOB = "4b1f44624bf1a141ee38deb4e06b48e89863d655";
 export type W27RangeEntry = { readonly status: "A" | "M"; readonly path: string; readonly blob: string };
 // W27_RANGE_EXTRA:BEGIN (generated from the approved candidate tree; do not edit by hand)
 export const W27_RANGE_EXTRA: readonly W27RangeEntry[] = Object.freeze([
@@ -375,13 +380,17 @@ export function w27WorktreeNameStatus(root: URL, base: string): string[] {
 export function w27CommittedProblems(root: URL, rev = "HEAD", pin: string = W27_PIN): string[] {
   if (w27Baseline(root, pin) !== pin) return [`pin not found: ${pin}`];
   const lines = gitIn(root, ["diff", "--no-renames", "--name-status", pin, rev]).split("\n").filter(Boolean);
-  return w27RangeProblems(lines, (p) => blobAtRev(root, rev, p));
+  const blobOf = (p: string) => blobAtRev(root, rev, p);
+  if (gitIn(root, ["rev-parse", rev]).trim() === W27_D1_BASE) return w27RangeProblems(lines, blobOf); // the release before D-1
+  const d1 = undoW27D1Range(lines, blobOf, W27_D1_LAYER_BLOB);
+  return [...d1.problems, ...w27RangeProblems(d1.lines, d1.blobOf)];
 }
 
 /** w27RangeProblems() for the working tree (committed or not) against the pin; a bad pin is one problem. */
 export function w27WorktreeProblems(root: URL, pin: string = W27_PIN): string[] {
   if (w27Baseline(root, pin) !== pin) return [`pin not found: ${pin}`];
-  return w27RangeProblems(w27WorktreeNameStatus(root, pin), (p) => fileBlob(root, p));
+  const d1 = undoW27D1Range(w27WorktreeNameStatus(root, pin), (p) => fileBlob(root, p), W27_D1_LAYER_BLOB);
+  return [...d1.problems, ...w27RangeProblems(d1.lines, d1.blobOf)];
 }
 
 /** v4 3b/3c: package.json and every earlier scripts/*-approved.mts equal the pin, at rev (a commit) or in the working tree (null). */
@@ -397,7 +406,7 @@ export function w27InvariantProblems(root: URL, rev: string | null, pin: string 
     : gitIn(root, ["ls-tree", "--name-only", rev, "scripts/"]).split("\n").filter(Boolean);
   for (const p of listed.filter((q) => q.endsWith("-approved.mts"))) {
     const before = blobAtRev(root, pin, p);
-    if (before === null) { if (p !== W27_SELF && table.get(p)?.status !== "A") problems.push(`new approved layer not in the W27 manifest: ${p}`); continue; }
+    if (before === null) { if (p !== W27_SELF && !(p === W27_D1_SELF && blob(p) === W27_D1_LAYER_BLOB) && table.get(p)?.status !== "A") problems.push(`new approved layer not in the W27 manifest: ${p}`); continue; }
     if (blob(p) !== before && !table.has(p)) problems.push(`earlier approved layer changed: ${p}`);
   }
   return problems;

@@ -6,13 +6,14 @@ import { fileURLToPath } from "node:url";
 import { revertPublicFirst } from "./public-first-approved.mts";
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
 import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one file reader below; what D-1 shows is proven in w27-d1-contract.mts
 
 // S5C (owner-approved, local only): authentic TERAS drone photographs (October 2024, own training yard) replace the
 // abstract panels on /about and /contact and the scaffolding poster of unverified provenance on /services and
 // /services/scaffolding. The AI homepage hero R1-3 stayed through S5C; Release 2 S1 replaces it with V3-R-2 (see below).
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
-const read = (path: string) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
+const read = (path: string) => revertW27D1(path, readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n"));
 const bytes = (path: string) => readFileSync(new URL(path, root));
 const sha = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 let failures = 0;

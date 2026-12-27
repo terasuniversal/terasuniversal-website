@@ -1,10 +1,10 @@
-import Image from "next/image";
 import PremiumHeader from "../../components/premium/PremiumHeader";
 import ContactEnquiryForm from "../../components/ContactEnquiryForm";
 import PremiumFooter from "../../components/premium/PremiumFooter";
 import { publicBody } from "../../components/premium/fonts";
 import bridge from "../../components/premium/legacy-bridge.module.css";
 import { publicContact } from "../../data/publicContact";
+import WhatsAppLink from "../../components/public/WhatsAppLink";
 
 const faqs = [
   ["Can training be customised?", "Yes. Programme scope can be discussed around participant profiles, operational risks, organisational procedures and desired learning outcomes."],
@@ -29,8 +29,7 @@ export default function ContactPage() {
 
       <section className="contact-page-hero" aria-labelledby="contact-hero-title">
         <div className="container contact-page-hero-grid">
-          <div className="contact-page-hero-copy"><span className="eyebrow">Contact TERAS UNIVERSAL</span><h1 id="contact-hero-title">Let&apos;s Build Capability Together</h1><p>Speak with our training consultants to discuss industrial safety training, competency development, consultancy or customised workforce programmes.</p><div className="hero-actions"><a className="btn btn-primary" href="/request-proposal">Request Proposal</a><a className="btn btn-outline" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp Us</a></div></div>
-          <figure className="contact-page-hero-media"><Image src="/images/v2/panel-a.svg" alt="" unoptimized width={1200} height={800} priority sizes="(max-width: 920px) 100vw, 52vw" /></figure>
+          <div className="contact-page-hero-copy"><span className="eyebrow">Contact TERAS UNIVERSAL</span><h1 id="contact-hero-title">Let&apos;s Build Capability Together</h1><p>Speak with our training consultants to discuss industrial safety training, competency development, consultancy or customised workforce programmes.</p><div className="hero-actions"><a className="btn btn-primary" href="/enquiry?type=corporate&source=direct">Request Proposal</a><WhatsAppLink className="btn btn-outline" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp Us</WhatsAppLink></div></div>
         </div>
       </section>
 
@@ -60,7 +59,7 @@ export default function ContactPage() {
 
       <section className="contact-faq-section" aria-labelledby="contact-faq-title"><div className="container"><div className="section-heading"><span className="eyebrow">Frequently Asked Questions</span><h2 id="contact-faq-title">A few quick answers before we speak.</h2></div><div className="contact-faq-list">{faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></div></section>
 
-      <section className="contact-page-cta"><div className="container"><div><span className="eyebrow">Corporate &amp; Custom Solutions</span><h2>Ready to Strengthen Your Workforce?</h2></div><div className="hero-actions"><a className="btn btn-gold" href="/request-proposal">Request Proposal</a><a className="btn btn-light" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp</a></div></div></section>
+      <section className="contact-page-cta"><div className="container"><div><span className="eyebrow">Corporate &amp; Custom Solutions</span><h2>Ready to Strengthen Your Workforce?</h2></div><div className="hero-actions"><a className="btn btn-gold" href="/enquiry?type=corporate&source=direct">Request Proposal</a><WhatsAppLink className="btn btn-light" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp</WhatsAppLink></div></div></section>
     </main>
 
       <PremiumFooter />

@@ -46,7 +46,7 @@ check("scope: exactly the four approved files carry W6-SEO-a1 named edits", () =
   assert(JSON.stringify(W6SEO_CHANGED) === JSON.stringify(Object.keys(BEFORE).sort()), W6SEO_CHANGED.join(", "));
 });
 check("integrity: reverting the named edits restores each file exactly (nothing else changed)", () => {
-  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW6seo(p, read(p))) === hash, p);
+  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW6seo(p, revertW27(p, read(p)) /* W27 D-1 */)) === hash, p);
 });
 check("unchanged: article data and routes, sitemap, robots, gallery and course catalogue", () => {
   // W6-SEO-a2 (owner-approved) later edited data/insights.js; its named edits are undone before hashing.

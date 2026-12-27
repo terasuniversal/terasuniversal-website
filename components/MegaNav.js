@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import WhatsAppLink from "./public/WhatsAppLink";
 
 const groups = [
   { label: "Training", links: [["View All Training", "/training"], ["Training Calendar", "/calendar"], ["Scaffolding Competency", "/training/scaffolding-competency"], ["Working at Height", "/training/working-at-height"], ["Confined Space Safety", "/training/confined-space-safety"]] },
@@ -43,7 +44,7 @@ export default function MegaNav() {
       })}
       <a className="mega-nav-verify" href="/verify">Verify Certificate</a>
       <a className="nav-proposal" href="/request-proposal?source=mega-nav-cta">Request Corporate Training</a>
-      <a className="nav-cta" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp</a>
+      <WhatsAppLink className="nav-cta" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp</WhatsAppLink>
     </nav>
   );
 }

@@ -14,7 +14,9 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { courseContent } from "../content/en/course.js";
 import { faqItems } from "../data/faq.js";
-import { COURSE_PHOTOS, coursePhoto } from "../lib/course-photos.js";
+import { importW27D1Before, revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: the enquiry-route check below runs on the content before it; the new routes are proven in w27-d1-contract.mts
+
+const { COURSE_PHOTOS, coursePhoto } = await importW27D1Before("lib/course-photos.js"); // W27 D-1A shows the graded version of the same photographs (w27-d1-contract.mts)
 
 const root = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
@@ -85,15 +87,16 @@ check("faq: the component reads data/faq.js and writes no answer of its own", ()
 });
 
 // ---- enquiry routes -----------------------------------------------------------------------------------------------
+const courseBefore = (await importW27D1Before("content/en/course.js")).courseContent;
 check("routes: individuals go to /contact, companies to /request-proposal, registration only via the page's decision", () => {
-  assert.equal(courseContent.paths.individual.href, "/contact");
-  const source = read("components/course/CourseEnquiryPaths.js");
+  assert.equal(courseBefore.paths.individual.href, "/contact");
+  const source = revertW27D1("components/course/CourseEnquiryPaths.js", read("components/course/CourseEnquiryPaths.js"));
   assert.match(source, /href=\{text\.individual\.href\}/);
   assert.match(source, /href=\{enquiryHref\(\{ course: course\.slug, source: "course-enquire" \}\)\}/);
   assert.match(source, /href=\{registerHref\}/);
   assert.match(source, /const registration = hasRegistration \? text\.registration\.open : text\.registration\.closed;/);
   assert.doesNotMatch(source, /\/registration\//);
-  assert.match(courseContent.paths.individual.note, /email address is required/i);
+  assert.match(courseBefore.paths.individual.note, /email address is required/i);
 });
 check("routes: no form, fetch, API, RPC or database access in the new code", () => {
   for (const path of NEW_COMPONENTS) {
@@ -129,7 +132,7 @@ check("page: the five FT-1A-2 named edits are each present exactly once", () => 
   assert.match(read("scripts/public-first-approved.mts"), /const text = revertW2aAddress\(path, revertFt1a\(path, input\)\);/);
 });
 check("page: unmapped courses keep the existing abstract panel exactly as before", () => {
-  assert.match(read("app/training/[slug]/page.js"), /<Image src=\{course\.image\} alt="" unoptimized width=\{1200\} height=\{800\} priority sizes="\(max-width: 960px\) 100vw, 40vw" \/>/);
+  assert.match(revertW27D1("app/training/[slug]/page.js", read("app/training/[slug]/page.js")), /<Image src=\{course\.image\} alt="" unoptimized width=\{1200\} height=\{800\} priority sizes="\(max-width: 960px\) 100vw, 40vw" \/>/);
 });
 
 console.log(failures ? `\n${failures} semakan GAGAL` : "\nSemua semakan LULUS");

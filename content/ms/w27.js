@@ -35,6 +35,7 @@ export const header = {
   language: "Bahasa",
   newTab: " (dibuka dalam tab baharu)",
   verify: "Semak sijil",
+  verifyHref: "/verify?lang=ms", // GO D-1: the verification page opens in Malay from the Malay pages
   homeAlt: "TERAS UNIVERSAL, laman utama",
   mainNav: "Navigasi utama",
   menuNav: "Navigasi utama (menu)",
@@ -59,7 +60,7 @@ export const sticky = {
 export const hero = {
   label: "Keselamatan Industri & Kompetensi Teknikal",
   lines: [["Membina", false], ["kompetensi.", false], ["Mencipta", true], ["peluang.", true]],
-  copy: "Membangunkan individu yang kompeten dan memperkukuh tenaga kerja industri melalui latihan amali, kepakaran teknikal dan penyelesaian pembelajaran yang berfokuskan industri.",
+  copy: "Latihan amali perancah dan keselamatan industri di kawasan latihan kami sendiri di Jitra, Kedah, untuk individu dan syarikat.",
   routes: [
     { tag: "Untuk individu", title: "Berlatih untuk peranan seterusnya", text: "Cari kursus, semak syarat kemasukan, pilih tarikh.", href: "#journey-individual" },
     { tag: "Untuk syarikat", title: "Latih tenaga kerja anda", text: "Minta cadangan yang disesuaikan dengan pasukan, tapak dan jadual anda.", href: "#journey-corporate" },
@@ -68,11 +69,12 @@ export const hero = {
 };
 
 export const heroText = {
+  verifyHref: header.verifyHref,
   explore: "Lihat program latihan",
   corporate: "Penyelesaian latihan korporat",
   routes: "Pilih laluan anda",
   alt: "Pelatih TERAS bekerja di atas perancah tiub di kawasan latihan amali TERAS di Jitra, Kedah",
-  video: { play: "Mainkan video latar", pause: "Jeda video latar" },
+  video: { play: "Mainkan video latar", pause: "Jeda video latar", replay: "Main semula video latar" },
 };
 
 export const credentials = {
@@ -90,7 +92,7 @@ export const about = {
   lead: "TERAS UNIVERSAL melatih pemasang perancah, pemeriksa, penyelia dan pekerja yang kritikal dari segi keselamatan di kawasan latihan amalinya sendiri di Jitra, Kedah.",
   text: "Peserta membina, memeriksa dan bekerja di atas struktur perancah tiub bersaiz penuh di bawah penyeliaan tenaga pengajar, kemudian membawa kompetensi itu kembali ke tapak kerja mereka. Syarikat menggunakan khidmat TERAS untuk menyediakan tenaga kerja bagi memenuhi keperluan tapak; individu pula untuk memperoleh kompetensi yang membuka peluang pekerjaan seterusnya.",
   link: "Tentang TERAS",
-  caption: "Kawasan latihan amali TERAS, Jitra, Kedah.",
+  caption: "Latihan amali bersama TERAS: pemeriksaan perancah dan bekerja di tempat tinggi.",
 };
 
 export const journeys = {
@@ -140,7 +142,7 @@ export const programmes = [
   { official: "Scaffolding Inspector", cat: "Scaffolding Inspector · Laluan 2", name: "Pemeriksa Perancah", href: "/ms/training#pemeriksa", image: "inspector",
     rows: [["Basic", "2 hari"], ["Intermediate", "2 hari"], ["Advanced", "2 hari"]], note: "Program berasingan, bukan langkah selepas Advanced Erector.", link: "Lihat program Pemeriksa Perancah" },
   { official: "Scaffolding Supervisor", cat: "Scaffolding Supervisor · Laluan 3", name: "Penyelia Perancah", href: "/ms/training#penyelia", image: null, open: true,
-    rows: [["Basic", "Akan disahkan"], ["Intermediate", "Akan disahkan"], ["Advanced", "Akan disahkan"]], note: "Tempoh dan syarat kemasukan akan disahkan.", link: "Lihat program Penyelia Perancah" },
+    rows: [["Basic", "2 hari"], ["Intermediate", "2 hari"], ["Advanced", "2 hari"]], note: "Syarat kemasukan akan disahkan.", link: "Lihat program Penyelia Perancah" },
   { official: "Industrial Safety Training", cat: "Kategori berasingan", name: "Latihan Keselamatan Industri", href: "/ms/training#keselamatan", image: "wah",
     rows: [["Working at Height", "2 hari"], ["Confined Space Safety", "Mengikut skop"], ["Safety Passport", "Mengikut skop"], ["Lifting Awareness", "Mengikut skop"]], note: "Bukan sebahagian daripada laluan perancah.", link: "Lihat program Latihan Keselamatan Industri" },
 ];
@@ -161,7 +163,7 @@ export const tracksText = {
 export const tracks = [
   { tag: "Laluan 1", name: "Pemasang Perancah", sub: "Tiga tahap · 10 hari setiap satu", levels: [["Basic", "Level 1"], ["Intermediate", "Level 2"], ["Advanced", "Level 3"]], base: "Bermula di Basic (Level 1)" },
   { tag: "Laluan 2", name: "Pemeriksa Perancah", sub: "Tiga tahap · 2 hari setiap satu", levels: [["Basic", "Inspector"], ["Intermediate", "Inspector"], ["Advanced", "Inspector"]], base: "Bermula di Basic Inspector" },
-  { tag: "Laluan 3", name: "Penyelia Perancah", sub: "Tiga tahap · tempoh dan syarat kemasukan akan disahkan", levels: [["Basic", "Supervisor"], ["Intermediate", "Supervisor"], ["Advanced", "Supervisor"]], base: "Syarat kemasukan akan disahkan", open: true },
+  { tag: "Laluan 3", name: "Penyelia Perancah", sub: "Tiga tahap · 2 hari setiap satu, syarat kemasukan akan disahkan", levels: [["Basic", "Supervisor"], ["Intermediate", "Supervisor"], ["Advanced", "Supervisor"]], base: "Syarat kemasukan akan disahkan", open: true },
 ];
 
 export const why = {
@@ -264,6 +266,8 @@ export const images = {
   facilityInspection: "Seorang pelatih memeriksa plat tapak dan papan alas perancah",
   facilityClassroom: "Sesi bilik kuliah di TERAS, dilihat dari belakang bilik",
   finalCta: "",
+  T234: "Seorang jurulatih TERAS dan peserta menyemak senarai semak pemeriksaan di sebelah perancah latihan",
+  T495: "Pelatih memakai abah-abah badan penuh dan lanyard penyerap tenaga semasa latihan bekerja di tempat tinggi",
 };
 export const panels = {
   facilityAerial: "Kawasan latihan amali",
@@ -283,8 +287,9 @@ export const footer = {
     ["w27-f-co", "Syarikat", [
       ["Tentang TERAS", "/about"], ["Penyelesaian korporat", "/corporate-training"], ["Industri", "/industries"],
       ["Kemudahan", "/about#about-facilities-title"], ["Sumber", "/resources"],
+      ["Perkhidmatan", "/services"], ["Berita dan artikel", "/insights"], ["Kisah pelanggan", "/stories"], ["Galeri", "/gallery"],
     ]],
-    ["w27-f-help", "Bantuan", [["Semak sijil", "/verify"], ["Hubungi kami", "/ms/enquiry"], ["Soalan lazim", "/faq"]]],
+    ["w27-f-help", "Bantuan", [["Semak sijil", "/verify?lang=ms"], ["Hubungi kami", "/ms/enquiry"], ["Soalan lazim", "/faq"], ["Carian", "/search"]]],
   ],
   // Jujur tentang bahasa: halaman Melayu yang wujud hanyalah /ms, /ms/training dan Notis Privasi.
   languageNote: "Laman utama dan maklumat program tersedia dalam Bahasa Melayu. Sebahagian halaman lain buat masa ini tersedia dalam bahasa Inggeris.",

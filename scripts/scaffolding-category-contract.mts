@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { SCAFFOLDING_CATEGORY, coursesInCategory, scaffoldingPathways } from "../lib/training-categories.ts";
 import { scaffoldingContent } from "../content/en/scaffolding.js";
+import { importW27D1Before } from "./w27-d1-approved.mts"; // W27 D-1 is later: the one destination it changed is checked on the content before it; the new one in w27-d1-contract.mts
 
 // Phase S4C-1 (owner Option A): /training/scaffolding-competency is a category page for the courses the verified
 // catalogue classifies as "Scaffolding Competency". Proves the selection is exactly six catalogue entries (no invented,
@@ -68,12 +69,13 @@ check("links: each card links to its existing course route, named by the course 
   assert.ok(existsSync(new URL("app/training/[slug]/page.js", root)));
   assert.match(read("app/training/[slug]/page.js"), /generateStaticParams\(\) \{ return courseCatalog\.map/);
 });
+const scaffoldingBefore = (await importW27D1Before("content/en/scaffolding.js")).scaffoldingContent;
 check("pathways and CTAs: course list, catalogue, calendar and corporate enquiry keep existing destinations", () => {
   assert.equal(scaffoldingContent.hero.toCourses.href, "#scaffolding-courses");
   assert.match(page, /id="scaffolding-courses"/);
   assert.equal(scaffoldingContent.hero.toCatalogue.href, "/training");
   assert.equal(scaffoldingContent.guidance.calendar.href, "/calendar");
-  assert.equal(scaffoldingContent.corporate.primary.href, "/request-proposal");
+  assert.equal(scaffoldingBefore.corporate.primary.href, "/request-proposal");
   assert.equal(scaffoldingContent.corporate.corporate.href, "/corporate-training");
   assert.equal(scaffoldingContent.corporate.whatsapp.href, "https://wa.me/60195193834");
 });

@@ -20,6 +20,7 @@ import { enquiryHref } from "../../components/public/PrimaryCtaGroup";
 import { toEnquiryForm } from "../../components/w27/enquiry/enquiry";
 import { CANONICAL_ORIGIN } from "../../lib/canonical-origin";
 import { socialMetadata } from "../../lib/social-metadata";
+import WhatsAppLink from "../../components/public/WhatsAppLink";
 
 // Bahasa Melayu homepage, /ms (W27 P2-f, OWNER GO "GO-W27-P2F-BILINGUAL-LOCAL"; local until a separate GO-GIT). Same C2.1
 // sections, order, images, links and motion as the English homepage (app/page.js, which stays the default and is not changed);
@@ -41,7 +42,7 @@ const pageSchema = {
   isPartOf: { "@id": `${CANONICAL_ORIGIN}/#website` }, about: { "@id": `${CANONICAL_ORIGIN}/#organization` },
 };
 
-const withAlt = (images) => Object.fromEntries(Object.entries(images).map(([key, image]) => [key, image && { ...image, alt: ms.images[key] }]));
+const withAlt = (images) => Object.fromEntries(Object.entries(images).map(([key, image]) => [key, image && { ...image, alt: ms.images[image.msAlt ?? key] }]));
 const photos = withAlt(homeImages);
 const cards = withAlt(programmeImages);
 const clip = testimonialMedia && { ...testimonialMedia, ...ms.testimonial.media };
@@ -85,7 +86,7 @@ export default async function MalayHomePage() {
             <h2 id="w27-creds-h" className={s.credsTitle}>{creds.title}</h2>
             <div className={s.cred}><b>{creds.jkkp}</b><span>{jkkpCredentialText(Date.now(), creds.jkkpText)}</span></div>
             {[creds.hrd, creds.ssm].map(([title, text]) => <div key={title} className={s.cred}><b>{title}</b><span>{text}</span></div>)}
-            <a className={`${s.cred} ${s.credVerify}`} href="/verify" hrefLang="en"><b>{creds.verify[0]}</b><span>{creds.verify[1]}</span></a>
+            <a className={`${s.cred} ${s.credVerify}`} href="/verify?lang=ms"><b>{creds.verify[0]}</b><span>{creds.verify[1]}</span></a>
           </div>
         </section>
 
@@ -127,7 +128,7 @@ export default async function MalayHomePage() {
                   <h3 id="w27-ji-h">{individual.title}</h3>
                   <p>{individual.text}</p>
                   <ol className={s.steps}>{individual.steps.map(([b, t]) => <li key={b}><b>{b}</b><span>{t}</span></li>)}</ol>
-                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnNavy}`} href="/calendar" hrefLang="en">{individual.primary}</a><a className={`${s.btn} ${s.btnGhost}`} href={WHATSAPP} target="_blank" rel="noreferrer">{individual.secondary}<NewTab /></a></div>
+                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnNavy}`} href="/calendar" hrefLang="en">{individual.primary}</a><WhatsAppLink className={`${s.btn} ${s.btnGhost}`} href={WHATSAPP} target="_blank" rel="noreferrer">{individual.secondary}<NewTab /></WhatsAppLink></div>
                 </div>
               </article>
             </div>
@@ -246,7 +247,7 @@ export default async function MalayHomePage() {
             <h2 id="w27-final-h">{final.title}</h2>
             <p>{final.text}</p>
             <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/ms/enquiry?type=corporate&source=direct">{final.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="/ms/enquiry?source=direct">{final.secondary}</a></div>
-            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<NewTab /></a> {final.contact[2]}.</p>
+            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <WhatsAppLink instead={final.contact[1]} href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<NewTab /></WhatsAppLink> {final.contact[2]}.</p>
           </div>
         </section>
       </main>

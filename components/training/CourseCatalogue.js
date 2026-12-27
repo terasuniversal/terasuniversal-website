@@ -35,7 +35,7 @@ export default function CourseCatalogue({ courses }) {
           <li className={`${styles.card} ${styles.customCard}`}>
             <div className={styles.body}>
               <p className={styles.category}>{text.custom.category}</p>
-              <h3><a className={styles.cardLink} href={enquiryHref({ source: text.custom.source })}>{text.custom.title}</a></h3>
+              <h3><a className={styles.cardLink} href={enquiryHref({ type: "corporate", source: text.custom.source })}>{text.custom.title}</a></h3>
               <p className={styles.summary}>{text.custom.summary}</p>
               <span className={styles.more} aria-hidden="true">{text.custom.more}</span>
             </div>

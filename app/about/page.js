@@ -30,16 +30,15 @@ export default function AboutPage() {
             <span className="eyebrow">About TERAS Universal</span>
             <h1 id="about-hero-title">Building Competence.<br /><span>Creating Opportunities.</span></h1>
             <p>TERAS UNIVERSAL delivers competency-based industrial safety training, technical competency development, consultancy and workforce capability solutions designed to help organisations operate more safely, efficiently and confidently.</p>
-            <div className="hero-actions"><a className="btn btn-primary" href="/training">Explore Training</a><a className="btn btn-outline" href="/#contact">Contact Us</a></div>
+            <div className="hero-actions"><a className="btn btn-primary" href="/training">Explore Training</a><a className="btn btn-outline" href="/enquiry">Contact Us</a></div>
           </div>
-          <figure className="about-hero-media"><Image src="/images/v2/course-card-scaffolding-T095.webp" alt="Trainees erecting a tube-and-coupler scaffold tower during TERAS scaffolding training" width={888} height={592} priority sizes="(max-width: 920px) 100vw, 52vw" style={{ objectPosition: "55% 45%" }} /></figure>
+          <figure className="about-hero-media"><Image src="/images/w27/card-T095-960.webp" alt="Trainees erecting a tube-and-coupler scaffold tower during TERAS scaffolding training" width={888} height={592} priority sizes="(max-width: 920px) 100vw, 52vw" style={{ objectPosition: "55% 45%" }} /></figure>
         </div>
       </section>
 
       <section className="about-story-section" aria-labelledby="story-title">
         <div className="container about-story-grid">
           <div className="about-story-copy"><span className="eyebrow">Our Story</span><h2 id="story-title">Practical capability for the work that matters.</h2><p>TERAS UNIVERSAL was established to help organisations develop safer, more capable and more confident workforces through learning that connects directly to the workplace.</p><p>Our focus is practical industrial learning: clear knowledge, guided application, structured assessment and solutions that reflect the needs of people, projects and operations.</p><p>We aim to build long-term partnerships with organisations by listening carefully, delivering responsibly and continuously improving the way capability is developed.</p></div>
-          <figure className="about-story-media"><Image src="/images/v2/panel-c.svg" alt="" unoptimized width={1200} height={800} sizes="(max-width: 920px) 100vw, 50vw" /></figure>
         </div>
       </section>
 
@@ -158,7 +157,7 @@ export default function AboutPage() {
 
       <section className="about-commitment-section"><div className="container"><span className="eyebrow">Corporate Commitment</span><h2>Committed to Building Safer and More Competent Workforces</h2><p>We work with organisations that value practical capability, responsible delivery and long-term improvement. Every engagement is an opportunity to help people perform with greater understanding, discipline and confidence.</p></div></section>
 
-      <section className="about-final-cta"><div className="container"><div><span className="eyebrow">Let's Work Together</span><h2>Let&apos;s Build Capability Together</h2></div><div className="hero-actions"><a className="btn btn-gold" href="/request-proposal">Request Proposal</a><a className="btn btn-light" href="/contact">Contact Us</a></div></div></section>
+      <section className="about-final-cta"><div className="container"><div><span className="eyebrow">Let's Work Together</span><h2>Let&apos;s Build Capability Together</h2></div><div className="hero-actions"><a className="btn btn-gold" href="/enquiry?type=corporate&source=direct">Request Proposal</a><a className="btn btn-light" href="/enquiry">Contact Us</a></div></div></section>
     </main>
 
       <PremiumFooter />

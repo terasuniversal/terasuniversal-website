@@ -1,12 +1,16 @@
 import { normalizeMalaysianPhone } from "../../../lib/my-phone.js";
 import { publicContact } from "../../../data/publicContact.js";
+import { industries } from "../../../data/industries.js";
 
-const SOURCES = ["calendar", "course-enquire", "direct"];
+// Which page the visitor came from, and (GO D-1B) the industry page they were reading. Both are fixed words from these lists.
+const SOURCES = ["calendar", "course-enquire", "direct", "course-schedule", "training-catalogue", "training-hero", "training-corporate",
+  "corporate-training", "industries-hub", "industry-page"];
+const INDUSTRIES = industries.map(({ slug }) => slug);
 const PARTICIPANTS = ["2-10", "11-25", "26-50", "51+"];
 const LOCATIONS = ["teras", "site"];
 const INDIVIDUAL_FIELDS = ["name", "phone", "email", "course", "session", "question"];
 const CORPORATE_FIELDS = [
-  "name", "role", "company", "phone", "email", "courseOrArea", "participants",
+  "name", "role", "company", "phone", "email", "courseOrArea", "industry", "participants",
   "location", "timeframe", "session", "requirements",
 ];
 
@@ -71,24 +75,27 @@ export function toEnquiryForm(href, prefix = "") {
 
 export function enquiryPrefill(query, courses, sessions) {
   const course = courses.find(({ slug }) => slug === query?.course)?.slug ?? "";
+  const type = query?.type === "corporate" ? "corporate" : "individual"; // the corporate buttons open the company form
   return {
-    type: query?.type === "corporate" ? "corporate" : "individual", // the corporate buttons open the company form
+    type,
     course,
     session: sessionDates(sessions, course).includes(query?.session) ? query.session : "",
     source: SOURCES.includes(query?.source) ? query.source : "",
+    ...(type === "corporate" && INDUSTRIES.includes(query?.industry) && { industry: query.industry }),
   };
 }
 
 /**
- * The query that reopens the form with the same choices in the other language. Built only from the four checked values that
+ * The query that reopens the form with the same choices in the other language. Built only from the checked values that
  * enquiryPrefill() accepts, so a name, phone, email, company or free text can never reach the address bar.
  */
 export function enquirySearch(selection, courses, sessions) {
-  const { type, course, session, source } = enquiryPrefill(selection, courses, sessions);
+  const { type, course, session, source, industry } = enquiryPrefill(selection, courses, sessions);
   const search = new URLSearchParams();
   if (type === "corporate") search.set("type", type);
   if (course) search.set("course", course);
   if (session) search.set("session", session);
+  if (industry) search.set("industry", industry);
   if (source) search.set("source", source);
   return search.size ? `?${search}` : "";
 }
@@ -97,7 +104,7 @@ export function enquirySearch(selection, courses, sessions) {
  * Validates a draft and prepares the message for both channels. Nothing is sent, stored or requested here: `href` opens
  * WhatsApp and `email` is a draft for the visitor's own email app. Both stay null while there are errors or no Privacy Notice.
  */
-export function prepareEnquiry({ draft, type, courses, sessions = [], copy, privacyAvailable, recipients = emailRecipients }) {
+export function prepareEnquiry({ draft, type, courses, sessions = [], copy, privacyAvailable, recipients = emailRecipients, industry }) {
   const corporate = type === "corporate";
   const course = courses.find(({ slug }) => slug === draft.course);
   const errors = {};
@@ -135,6 +142,9 @@ export function prepareEnquiry({ draft, type, courses, sessions = [], copy, priv
     phone: phone.e164,
     course: course?.title,
     courseOrArea: course?.title ?? values.area,
+    // The industry page the visitor came from fills the training area. A chosen course replaces the area in the message, so the
+    // industry then gets its own line, unless the visitor had changed it.
+    industry: course && industry && draft.area === industry ? industry : "",
     session: draft.session ? sessionLabel(draft.session, copy.lang) : "",
     participants: copy.participants[draft.participants],
     location: copy.locations[draft.location],

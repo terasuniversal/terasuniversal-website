@@ -9,6 +9,7 @@ import { W4A_CHANGED } from "./w4a-approved.mts";
 import { revertW6seo } from "./w6seo-approved.mts";
 import { approvedRootLoading } from "./w10ux-approved.mts"; // W10-UX-01: root loading boundary moved to /calendar
 import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one file reader below; what D-1 shows is proven in w27-d1-contract.mts
 
 // Phase S4D-2A (owner-approved pilot): /about, /services and /corporate-training use the shared PremiumHeader instead
 // of their own legacy header. Phase S4D-2B (owner-approved rollout) adds the eight remaining eligible content routes.
@@ -20,7 +21,7 @@ import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone firs
 // are untouched and still carry their legacy header.
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
-const read = (path: string) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
+const read = (path: string) => revertW27D1(path, readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n"));
 const atHead = (path: string) => execFileSync("git", ["show", `${CONTRACT_BASE}:${path}`], { cwd: rootPath, encoding: "utf8" }).replace(/\r\n/g, "\n");
 let failures = 0;
 const check = (name: string, fn: () => void) => {
@@ -186,7 +187,7 @@ check("the shared header, menus and Footer are not modified by the pilot", () =>
   // (scripts/w4a-approved.mts), so the pinned pre-pilot hash below still proves nothing else in the file moved.
   const sha = (path: string) => PF_CHANGED.includes(path) || path === "components/Footer.js" || W4A_CHANGED.includes(path)
     ? execFileSync("git", ["hash-object", "--stdin", `--path=${path}`], { cwd: rootPath, encoding: "utf8", input: revertPublicFirst(path, revertW27(path, readFileSync(new URL(path, root), "utf8"))) }).trim()
-    : execFileSync("git", ["hash-object", path], { cwd: rootPath, encoding: "utf8" }).trim();
+    : execFileSync("git", ["hash-object", "--stdin", `--path=${path}`], { cwd: rootPath, encoding: "utf8", input: revertW27D1(path, readFileSync(new URL(path, root), "utf8")) }).trim(); // GO D-1B: its WhatsApp gate is undone first
   const expected: Record<string, string> = {
     "components/Footer.js": "7b63674a24674cfec55cba90e02645658e35ee5d",
     "components/premium/PremiumHeader.js": "193663ff6d4da660fb31ed863f7a3f715e1c855f",

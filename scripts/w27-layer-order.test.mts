@@ -9,9 +9,10 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { W27_CHANGED, W27_PIN, revertW27 } from "./w27-approved.mts";
 import { revertPublicFirst } from "./public-first-approved.mts";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: the W27 ordering below is proven on the files before it
 
 const rootPath = fileURLToPath(new URL("../", import.meta.url));
-const read = (p: string) => readFileSync(new URL(p, new URL("../", import.meta.url)), "utf8");
+const read = (p: string) => revertW27D1(p, readFileSync(new URL(p, new URL("../", import.meta.url)), "utf8"));
 const pinned = (p: string) => execFileSync("git", ["show", `${W27_PIN}:${p}`], { cwd: rootPath, encoding: "utf8" });
 const lf = (s: string) => s.replace(/\r\n/g, "\n");
 const crlf = (s: string) => lf(s).replace(/\n/g, "\r\n");

@@ -16,6 +16,7 @@ import { courses, groups, page } from "../content/ms/training.js";
 import { malayDuration, malaySessionLabels } from "../components/w27/sessionsMs.js";
 import { describeSession } from "../lib/session-display.ts";
 import { workingAtHeightProgrammes } from "../lib/working-at-height-programme.ts";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later; the current header and links are proven in w27-d1-contract.mts
 
 const root = new URL("../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n");
@@ -34,10 +35,11 @@ const { courseCatalog } = load("data/courseCatalog.js", { workingAtHeightProgram
 const enPage = read("app/page.js");
 const msPage = read("app/ms/page.js");
 const header = read("components/w27/W27Header.js");
+const before = (p: string) => revertW27D1(p, read(p)); // the file before W27 D-1, for the named checks below only
 
 check("English is the default: \"/\" passes no language props; the switch is two links, without script, cookie or redirect", () => {
   for (const tag of ["<W27Header />", "<W27Hero />", "<W27Testimonial />", "<W27Footer />", "<W27StickyCta />"]) assert.ok(enPage.includes(tag), tag);
-  assert.match(header, /export default function W27Header\(\{ t = EN, enHref = "\/", msHref = "\/ms" \}\)/);
+  assert.match(before("components/w27/W27Header.js"), /export default function W27Header\(\{ t = EN, enHref = "\/", msHref = "\/ms" \}\)/);
   assert.match(header, /<a href=\{enHref\} lang="en" hrefLang="en"/);
   assert.match(header, /<a href=\{msHref\} lang="ms" hrefLang="ms"/);
   assert.doesNotMatch(header, /not yet available|navigator\.language|document\.cookie/);
@@ -66,6 +68,7 @@ check("/ms has the sections of \"/\" in the same order", () => {
   assert.deepEqual(sections(msPage), sections(enPage));
 });
 check("/ms links to the same destinations as \"/\" (programme information goes to /ms/training)", () => {
+  const enPage = before("app/page.js"), msPage = before("app/ms/page.js");
   const hrefs = (source: string) => [...source.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
   // CTA-A: the enquiry buttons keep the page's own language; both exact links are required, and only these pairs are mapped.
   // C-1A adds the company button (the same form, opened for companies) and the Contact link.

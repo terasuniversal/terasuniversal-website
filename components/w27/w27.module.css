@@ -19,6 +19,7 @@
   --w27-sec-y: clamp(72px, 9vw, 136px);
   --w27-bar-h: 76px;
   --w27-mbar-h: 68px;
+  --w27-hdr-h: 138px; /* header height before it sticks: contact row and logo */
   position: relative;
   font-family: var(--w27-body); font-size: 17px; line-height: 1.65; color: var(--w27-charcoal); background: var(--w27-white);
 }
@@ -609,3 +610,71 @@
   .calRowFee .btn { padding-inline: 14px; }
   .calRowFee > * { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* GO D-1 ------------------------------------------------------------------------------
+   Hero Option B: the approved photograph T095 (16:9) beside the text, whenever the drone
+   video (Option A, released 25 Dec 2026) is not shown. The rules above are those of Option A. */
+@media (min-width: 1025px) {
+  .heroPhoto .heroMedia { left: auto; width: min(64%, 960px); -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 34%); mask-image: linear-gradient(90deg, transparent 0, #000 34%); }
+  .heroPhoto .heroMedia img { object-position: 74% 50%; }
+  .heroPhoto .heroShade { background:
+    linear-gradient(180deg, rgba(11, 26, 43, .9) 0%, rgba(11, 26, 43, .66) 14%, rgba(11, 26, 43, 0) 32%),
+    linear-gradient(0deg, rgba(11, 26, 43, .96) 0%, rgba(16, 36, 58, .6) 26%, rgba(16, 36, 58, 0) 50%); }
+}
+/* Option A: the video keeps its own light on the right; the shade stays strong behind the text only. */
+@media (min-width: 1025px) {
+  .hasAllMedia:not(.heroPhoto) .heroShade { background:
+    linear-gradient(180deg, rgba(11, 26, 43, .88) 0%, rgba(11, 26, 43, .6) 13%, rgba(11, 26, 43, 0) 28%),
+    linear-gradient(0deg, rgba(11, 26, 43, .96) 0%, rgba(16, 36, 58, .5) 24%, rgba(16, 36, 58, 0) 46%),
+    linear-gradient(90deg, rgba(16, 36, 58, .96) 0%, rgba(16, 36, 58, .92) 38%, rgba(16, 36, 58, .76) 50%, rgba(16, 36, 58, .26) 66%, rgba(16, 36, 58, 0) 82%); }
+}
+/* Tablet, landscape: the photograph sits beside the text, so the text never covers the crew. */
+@media (min-width: 761px) and (max-width: 1024px) and (orientation: landscape) {
+  .heroTablet .heroMedia { left: auto; width: 62%; -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 50%); mask-image: linear-gradient(90deg, transparent 4%, #000 50%); }
+  .heroTablet .heroMedia img { object-position: 62% 50%; }
+  .heroTablet .heroShade { background:
+    linear-gradient(180deg, rgba(11, 26, 43, .9) 0%, rgba(11, 26, 43, .66) 14%, rgba(11, 26, 43, 0) 32%),
+    linear-gradient(0deg, rgba(11, 26, 43, .96) 0%, rgba(16, 36, 58, .6) 26%, rgba(16, 36, 58, 0) 50%),
+    linear-gradient(90deg, rgba(16, 36, 58, .9) 0%, rgba(16, 36, 58, .72) 50%, rgba(16, 36, 58, 0) 70%); }
+}
+@media (min-width: 761px) and (max-width: 1024px) and (orientation: portrait) {
+  /* 4:3 photograph, shown whole unless the window is short */
+  .heroTablet .heroMedia, .heroTablet .heroShade { height: clamp(280px, min(75vw, 58svh), 780px); }
+  .heroTablet .heroMedia img { object-position: 74% 40%; }
+}
+/* Phones: the logo sits larger on solid navy and the photograph starts below it, so neither covers the other. */
+@media (max-width: 760px) {
+  .hdr:not(.isStuck) { background: var(--w27-navy); padding-bottom: 12px; }
+  .hdr:not(.isStuck) .bar { padding-top: 0; margin-top: -2px; }
+  .hdr:not(.isStuck) .logo img { height: 84px; }
+  .hero { padding-top: var(--w27-hdr-h); }
+  /* 4:5 photograph: the crew on the platform fills the upper part, the text starts on navy over the lower third */
+  .hero { --w27-hero-h: min(125vw, 62svh, 560px); }
+  .heroMedia, .heroShade { height: var(--w27-hero-h); }
+  .heroMedia img { object-position: 50% 14%; }
+  .heroShade { top: var(--w27-hdr-h); background: linear-gradient(0deg, var(--w27-navy) 0%, rgba(16, 36, 58, .94) 31%, rgba(16, 36, 58, 0) 52%); }
+  .heroBody { margin-top: calc(var(--w27-hero-h) * -.3); }
+  .heroLabel { gap: 10px; margin-bottom: 12px; font-size: 14px; letter-spacing: 0; text-transform: none; }
+  .heroLabel::before { width: 18px; }
+  .w27 .heroCopy { font-size: 17px; line-height: 1.5; }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  .hero { --w27-hero-h: 260px; }
+  .heroMedia img { object-position: 50% 32%; }
+  .heroShade { background: linear-gradient(0deg, var(--w27-navy) 0%, rgba(16, 36, 58, 0) 34%); }
+  .heroBody { margin-top: -8px; }
+}
+@media (min-width: 761px) { .duo figcaption { bottom: 4px; } }
+/* The small photograph sits low, so it never covers the people in the large one. */
+@media (max-width: 760px) {
+  .duo { padding-bottom: 47%; }
+  .duoSmall { width: 44%; }
+  .duo figcaption { width: 50%; }
+}
+@media (max-width: 360px) { .heroLabel { font-size: 12.5px; letter-spacing: -.01em; } .heroLabel::before { display: none; } }
+/* The frame of the pages that keep their own content (components/w27/frame): the header sits on solid navy above the page. */
+.w27.frameTop { min-height: var(--w27-frame-h); padding-bottom: 0; background: var(--w27-navy); --w27-frame-h: 152px; }
+@media (max-width: 760px) { .w27.frameTop { --w27-frame-h: var(--w27-hdr-h); } }
+.w27.yearPage { padding-bottom: 0; }
+@media print { .yearPage > :is(header, footer) { display: none; } }
+.w27.frameBottom { padding-bottom: 0; background: var(--w27-navy); }

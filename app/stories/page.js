@@ -8,7 +8,7 @@ import bridge from "../../components/premium/legacy-bridge.module.css";
 
 export const metadata = { title: "Testimonials & Success Stories", description: "Approved customer testimonials, project summaries and workforce outcomes from TERAS UNIVERSAL.", alternates: { canonical: "/stories" }, robots: { index: false, follow: true }, ...socialMetadata({ title: "Testimonials & Success Stories | TERAS UNIVERSAL", description: "Approved customer testimonials, project summaries and workforce outcomes from TERAS UNIVERSAL.", path: "/stories" }) };
 
-function EmptyState({ label, text }) { return <div className="stories-empty"><span className="eyebrow">{label}</span><h2>Customer stories will appear here.</h2><p>{text}</p><a className="btn btn-outline" href="/request-proposal">Discuss a programme</a></div>; }
+function EmptyState({ label, text }) { return <div className="stories-empty"><span className="eyebrow">{label}</span><h2>Customer stories will appear here.</h2><p>{text}</p><a className="btn btn-outline" href="/enquiry?type=corporate&source=direct">Discuss a programme</a></div>; }
 
 // Phase S4D-2B: the shared Premium header replaces the page's own legacy header and, as on the other Premium
 // pages, sits before <main> rather than inside it. Everything inside <main> is unchanged.

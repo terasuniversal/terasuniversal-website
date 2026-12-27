@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { enquiryHref } from "../public/PrimaryCtaGroup";
 import { courseContent } from "../../content/en/course";
 import styles from "./course.module.css";
+import WhatsAppLink from "../public/WhatsAppLink";
 
-// FT-1A-2 (owner-approved): three separate, truthful routes from a course page. Individuals use the existing /contact
-// form, companies the existing corporate /request-proposal form, and registration follows the page's own Public-First
+// FT-1A-2 (owner-approved): three separate, truthful routes from a course page. Individuals and companies use the
+// Website 2027 enquiry form (GO D-1), each opened on its own side with this course selected, and registration follows the page's own Public-First
 // decision (hasRegistration / registerHref come from app/training/[slug]/page.js, which already honours the F-1 gate).
 // No form, fetch, API or database call lives here. Layout and button classes come from the page, which owns the Premium
 // kit. The phone quick-enquiry bar hides itself while this section or the footer is on screen, so it never covers them.
@@ -57,13 +58,13 @@ export default function CourseEnquiryPaths({ course, hasRegistration, registerHr
               <h3>{text.individual.title}</h3>
               <p className={styles.pathText}>{text.individual.text}</p>
               <p className={styles.pathNote}>{text.individual.note}</p>
-              <a className={primaryButton} href={text.individual.href}>{text.individual.cta}</a>
+              <a className={primaryButton} href={enquiryHref({ course: course.slug, source: "course-enquire" })}>{text.individual.cta}</a>
             </li>
             <li className={styles.path}>
               <h3>{text.company.title}</h3>
               <p className={styles.pathText}>{text.company.text}</p>
               <p className={styles.pathNote}>{text.company.note}</p>
-              <a className={lineButton} href={enquiryHref({ course: course.slug, source: "course-enquire" })}>{text.company.cta}</a>
+              <a className={lineButton} href={enquiryHref({ type: "corporate", course: course.slug, source: "course-enquire" })}>{text.company.cta}</a>
             </li>
             <li className={`${styles.path} ${hasRegistration ? "" : styles.pathOff}`}>
               <h3>{text.registration.title}</h3>
@@ -75,7 +76,7 @@ export default function CourseEnquiryPaths({ course, hasRegistration, registerHr
         {/* Inside the section so the bar inherits the Premium kit tokens (the --px-* colours are set on the .px element). */}
         <nav ref={bar} className={`${styles.sticky} ${barHidden ? styles.stickyHidden : ""}`} aria-label={text.sticky.label}>
           <a className={primaryButton} href="#enquire">{text.sticky.enquire}</a>
-          <a className={lineButton} href={courseContent.actions.whatsappHref(course.title)} target="_blank" rel="noreferrer">{text.sticky.whatsapp}</a>
+          <WhatsAppLink className={lineButton} href={courseContent.actions.whatsappHref(course.title)} target="_blank" rel="noreferrer">{text.sticky.whatsapp}</WhatsAppLink>
         </nav>
       </section>
     </>

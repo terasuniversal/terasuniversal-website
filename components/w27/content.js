@@ -24,7 +24,7 @@ export const nav = [
 export const hero = {
   label: "Industrial Safety & Technical Competency",
   lines: [["Building", false], ["competence.", false], ["Creating", true], ["opportunities.", true]],
-  copy: "Developing competent individuals and strengthening industrial workforces through practical training, technical expertise and industry-focused learning solutions.",
+  copy: "Hands-on scaffolding and industrial safety training at our own yard in Jitra, Kedah, for individuals and companies.",
   routes: [
     { tag: "For individuals", title: "Train for your next role", text: "Find a course, check entry requirements, pick a date.", href: "#journey-individual" },
     { tag: "For companies", title: "Train your workforce", text: "Request a proposal scoped to your team, site and schedule.", href: "#journey-corporate" },
@@ -38,7 +38,7 @@ export const programmes = [
   { cat: "Scaffolding · Track 2", name: "Scaffolding Inspector", href: "/training/scaffolding-inspector-basic", image: "inspector",
     rows: [["Basic", "2 days"], ["Intermediate", "2 days"], ["Advanced", "2 days"]], note: "A separate programme, not a step after Advanced Erector." },
   { cat: "Scaffolding · Track 3", name: "Scaffolding Supervisor", href: "/training", image: null, open: true,
-    rows: [["Basic", "To be confirmed"], ["Intermediate", "To be confirmed"], ["Advanced", "To be confirmed"]], note: "Duration and entry requirements to be confirmed." },
+    rows: [["Basic", "2 days"], ["Intermediate", "2 days"], ["Advanced", "2 days"]], note: "Entry requirements to be confirmed." },
   { cat: "Separate category", name: "Industrial Safety Training", href: "/training/working-at-height", image: "wah",
     rows: [["Working at Height", "2 days"], ["Confined Space Safety", "By scope"], ["Safety Passport", "By scope"], ["Lifting Awareness", "By scope"]], note: "Not part of the scaffolding tracks." },
 ];
@@ -46,7 +46,7 @@ export const programmes = [
 export const tracks = [
   { tag: "Track 1", name: "Scaffold Erector", sub: "Three levels · 10 days each", levels: [["Basic", "Level 1"], ["Intermediate", "Level 2"], ["Advanced", "Level 3"]], base: "Starts at Basic (Level 1)" },
   { tag: "Track 2", name: "Scaffolding Inspector", sub: "Three levels · 2 days each", levels: [["Basic", "Inspector"], ["Intermediate", "Inspector"], ["Advanced", "Inspector"]], base: "Starts at Basic Inspector" },
-  { tag: "Track 3", name: "Scaffolding Supervisor", sub: "Three levels · duration and entry requirements to be confirmed", levels: [["Basic", "Supervisor"], ["Intermediate", "Supervisor"], ["Advanced", "Supervisor"]], base: "Entry requirements to be confirmed", open: true },
+  { tag: "Track 3", name: "Scaffolding Supervisor", sub: "Three levels · 2 days each, entry requirements to be confirmed", levels: [["Basic", "Supervisor"], ["Intermediate", "Supervisor"], ["Advanced", "Supervisor"]], base: "Entry requirements to be confirmed", open: true },
 ];
 
 export const industries = [

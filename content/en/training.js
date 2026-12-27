@@ -9,10 +9,10 @@ export const trainingContent = {
     title: "Practical Training for Safer and More Competent Workforces",
     lead: "Explore TERAS public course pages, then review available sessions or discuss an arrangement for your workforce.",
     primary: { label: "View Training", href: "#course-catalogue" },
-    secondary: { label: "Request Corporate Training", href: "/request-proposal?source=training-hero" },
+    secondary: { label: "Request Corporate Training", href: "/enquiry?type=corporate&source=training-hero" },
     featuresLabel: "Training strengths",
     features: ["Practical Delivery", "Industry Focused", "Competency Based", "Custom Programmes"],
-    image: { src: "/images/v2/course-card-wah-T495.webp", alt: "Trainee wearing a full-body harness and energy-absorbing lanyard during working-at-height training", caption: "Working at height training at TERAS" },
+    image: { src: "/images/w27/card-T495-960.webp", alt: "Trainee wearing a full-body harness and energy-absorbing lanyard during working-at-height training", caption: "Working at height training at TERAS" },
   },
   catalogue: {
     eyebrow: "Course Catalogue",
@@ -47,7 +47,7 @@ export const trainingContent = {
     eyebrow: "Corporate & Custom Solutions",
     title: "Need a Programme Built Around Your Workforce?",
     text: "Discuss a customised training solution aligned with your operational requirements, participant profile and delivery arrangement.",
-    primary: { label: "Request Corporate Training", href: "/request-proposal?source=training-corporate" },
+    primary: { label: "Request Corporate Training", href: "/enquiry?type=corporate&source=training-corporate" },
     whatsapp: { label: "WhatsApp TERAS", href: "https://wa.me/60195193834?text=Hi%20TERAS%2C%20saya%20ingin%20bertanya%20tentang%20latihan%20korporat." },
   },
 };

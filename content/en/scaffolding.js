@@ -42,7 +42,7 @@ export const scaffoldingContent = {
     eyebrow: "Corporate Training Solutions",
     title: "Planning Scaffolding Training for Your Workforce?",
     text: "Speak with TERAS UNIVERSAL about participant requirements, delivery arrangements and a customised corporate proposal.",
-    primary: { label: "Request Proposal", href: "/request-proposal" },
+    primary: { label: "Request Proposal", href: "/enquiry?type=corporate&source=direct" },
     whatsapp: { label: "WhatsApp Our Team", href: "https://wa.me/60195193834" },
     corporate: { label: "Corporate training options", href: "/corporate-training" },
   },

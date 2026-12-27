@@ -9,7 +9,9 @@ import EbookPromo from "../../../components/ebook/EbookPromo";
 import PremiumFooter from "../../../components/premium/PremiumFooter";
 import { scaffoldingContent } from "../../../content/en/scaffolding";
 import { courseCatalog } from "../../../data/courseCatalog";
+import { coursePhoto } from "../../../lib/course-photos";
 import { SCAFFOLDING_CATEGORY, coursesInCategory, scaffoldingPathways } from "../../../lib/training-categories";
+import WhatsAppLink from "../../../components/public/WhatsAppLink";
 
 // Scaffolding Training category page (Phase S4C-1, owner Option A). The route is unchanged; it now lists the courses the
 // catalogue classifies as "Scaffolding Competency" (scripts/scaffolding-category-contract.mts proves there are exactly
@@ -20,6 +22,7 @@ import { SCAFFOLDING_CATEGORY, coursesInCategory, scaffoldingPathways } from "..
 export default function ScaffoldingCategoryPage() {
   const text = scaffoldingContent;
   const courses = coursesInCategory(courseCatalog, SCAFFOLDING_CATEGORY);
+  const photo = coursePhoto(courses[0].slug); // GO D-1 (KV-2, KV-6): the released photograph of the first course listed below
   const pathways = scaffoldingPathways(courses);
   const groups = [["scaffolding", pathways.scaffolding], ["inspection", pathways.inspection]].filter(([, list]) => list.length > 0);
   return (
@@ -43,7 +46,7 @@ export default function ScaffoldingCategoryPage() {
               </div>
             </div>
             <figure className={styles.figure}>
-              <Image src="/images/v2/panel-b.svg" alt="" unoptimized width={1200} height={800} priority sizes="(max-width: 960px) 100vw, 40vw" />
+              <Image src={photo.src} alt={photo.alt} width={888} height={592} priority sizes="(max-width: 960px) 100vw, 40vw" style={{ objectPosition: photo.position }} />
             </figure>
           </div>
         </section>
@@ -85,7 +88,7 @@ export default function ScaffoldingCategoryPage() {
             </div>
             <div className={training.acts}>
               <a className={kit.btn} href={text.corporate.primary.href}>{text.corporate.primary.label}</a>
-              <a className={`${kit.btn} ${kit.btnLight}`} href={text.corporate.whatsapp.href} target="_blank" rel="noreferrer">{text.corporate.whatsapp.label}</a>
+              <WhatsAppLink className={`${kit.btn} ${kit.btnLight}`} href={text.corporate.whatsapp.href} target="_blank" rel="noreferrer">{text.corporate.whatsapp.label}</WhatsAppLink>
               <a className={kit.tl} href={text.corporate.corporate.href}>{text.corporate.corporate.label}</a>
             </div>
           </div>

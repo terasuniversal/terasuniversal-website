@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { trainingContent } from "../../content/en/training";
+import { coursePhoto } from "../../lib/course-photos";
 import { catalogueDurationText } from "../../lib/course-session-map";
 import styles from "./training.module.css";
 
@@ -10,9 +11,10 @@ import styles from "./training.module.css";
 export default function TrainingCourseCard({ course }) {
   const text = trainingContent.catalogue;
   const duration = catalogueDurationText(course);
+  const photo = coursePhoto(course.slug); // GO D-1 (KV-6): the released photograph of this course, or text only
   return (
     <li className={styles.card}>
-      {course.image && <div className={styles.media} aria-hidden="true"><Image src={course.image} alt="" unoptimized width={900} height={506} sizes="(max-width: 599px) 100vw, (max-width: 960px) 50vw, 33vw" /></div>}
+      {photo && <div className={styles.media}><Image src={photo.src} alt={photo.alt} width={888} height={592} sizes="(max-width: 599px) 100vw, (max-width: 960px) 50vw, 33vw" style={{ objectPosition: photo.position }} /></div>}
       <div className={styles.body}>
         <p className={styles.category}>{course.category}</p>
         <h3><a className={styles.cardLink} href={`/training/${course.slug}`}>{course.title}</a></h3>

@@ -56,7 +56,7 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
 
   function changeType(kind) {
     setType(kind);
-    setDraft(({ name, phone, email, course, session }) => ({ name, phone, email, course, session }));
+    setDraft(({ name, phone, email, course, session }) => ({ name, phone, email, course, session, area: initialValues.area }));
     setErrors({});
     setEmail(null);
     onSelection?.({ type: kind, course: draft.course, session: draft.session });
@@ -98,7 +98,7 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
   function open(channel) {
     if (!canOpen(channel)) return;
 
-    const result = prepareEnquiry({ draft, type, courses, sessions, copy, privacyAvailable });
+    const result = prepareEnquiry({ draft, type, courses, sessions, copy, privacyAvailable, industry: initialValues.area });
     setErrors(result.errors);
     setCopied(false);
     if (channel === "email" && result.email) {

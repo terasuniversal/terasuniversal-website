@@ -4,6 +4,8 @@ import W27Header from "../../../components/w27/W27Header";
 import W27FooterMs from "../../../components/w27/W27FooterMs";
 import CalendarMs from "../../../components/w27/calendar-ms/CalendarMs";
 import { getW27Calendar } from "../../../components/w27/calendar-ms/calendar-model";
+import { yearCalendarForPage } from "../../../components/w27/calendar/source";
+import YearPage from "../../../components/w27/calendar/YearPage";
 import { header } from "../../../content/ms/w27";
 import { socialMetadata } from "../../../lib/social-metadata";
 
@@ -20,7 +22,9 @@ export const metadata = {
   openGraph: { ...social.openGraph, locale: "ms_MY", alternateLocale: ["en_MY"] },
 };
 
-export default function CalendarPageMs() {
+export default async function CalendarPageMs() {
+  const year = await yearCalendarForPage(); // GO D-1: empty until an approved schedule exists
+  if (year.sessions.length > 0) return <YearPage lang="ms" calendar={year} />;
   const { sessions, holidays, today } = getW27Calendar();
   return (
     <div className={`${s.w27} ${w27Body.variable}`} lang="ms">

@@ -15,12 +15,13 @@ import { sfft02W2AdminApproved } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 
 import { sfft02W3AdminApproved } from "./sfft02-w3-approved.mts"; // SF-FT02 W3: exact W3 paths on the W2 release, content-gated
 import { sfux02D1AddedApproved, sfux02D1AdminApproved } from "./sfux02-d1-approved.mts"; // SF-UX02 D1 (N-5): exact D1 paths on the accepted base e45dd30a, content-gated
 import { revertW27 } from "./w27-approved.mts"; // Adendum 1 B: W27 is undone first in the Round 1 app/layout.js reader
+import { revertW27D1, W27_D1_ADDED } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one file reader below; what D-1 shows is proven in w27-d1-contract.mts
 
 // Contract for the scoped public design foundation (Phase S1): components/premium/premium.module.css and fonts.js.
 // Proves the kit cannot reach the admin/CRM shell, certificate pages or the attendance print layout, and that the
 // global brand tokens are untouched. Static analysis of repository files only.
 const rootPath = fileURLToPath(new URL("../", import.meta.url));
-const read = (path: string) => readFileSync(join(rootPath, path), "utf8");
+const read = (path: string) => revertW27D1(path, readFileSync(join(rootPath, path), "utf8"));
 let failures = 0;
 const check = (name: string, fn: () => void) => {
   try { fn(); console.log(`LULUS ${name}`); } catch (error) { failures += 1; console.log(`GAGAL ${name} -> ${(error as Error).message.split("\n")[0]}`); }
@@ -119,7 +120,7 @@ check("W27: admin, certificate verification, registration and components/public 
   }
 });
 check("W27: W27 CSS has no @import, no @font-face and no :global selector; components/w27 never imports the public kit", () => {
-  const w27Files = sourceFiles.filter((path) => path.startsWith("components/w27/"));
+  const w27Files = sourceFiles.filter((path) => path.startsWith("components/w27/") && !W27_D1_ADDED[path]); // the files D-1 adds have their own style check
   assert.ok(w27Files.includes("components/w27/w27.module.css"), "w27.module.css present");
   for (const path of w27Files.filter((file) => file.endsWith(".css"))) {
     const css = read(path).replace(/\/\*[\s\S]*?\*\//g, "");

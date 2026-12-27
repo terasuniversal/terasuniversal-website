@@ -8,6 +8,7 @@ import { revertW2Privacy } from "./w2-privacy-approved.mts";
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
 import { revertW4a } from "./w4a-approved.mts";
 import { approvedRootLoading } from "./w10ux-approved.mts"; // W10-UX-01: root loading boundary moved to /calendar
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1B is later: undone first, in the pinned hashes below only (the form's WhatsApp link obeys the Privacy Notice; proven in w27-d1-contract.mts)
 
 // S5B-1B Round 4 (owner-approved, local only): Premium V2 hero and button treatment for the legacy informational
 // heroes and the inline required-field marker on /contact, all through the scoped bridge module. No JSX, form,
@@ -17,7 +18,7 @@ const rootPath = fileURLToPath(root);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
 // Public-First fixes (newsletter gate, F-5 canonical origin) are reverted before hashing pinned files.
 // W2 Phase 1 (owner-approved): the gated Privacy Notice link edits are undone first (scripts/w2-privacy-approved.mts).
-const sha = (path: string) => createHash("sha256").update(revertPublicFirst(path, revertW2Privacy(path, read(path)))).digest("hex");
+const sha = (path: string) => createHash("sha256").update(revertPublicFirst(path, revertW2Privacy(path, revertW27D1(path, read(path))))).digest("hex");
 let failures = 0;
 const check = (name: string, fn: () => void) => {
   try { fn(); console.log(`LULUS ${name}`); } catch (error) { failures += 1; console.log(`GAGAL ${name} -> ${(error as Error).message.split("\n")[0]}`); }

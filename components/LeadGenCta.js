@@ -1,3 +1,5 @@
+import WhatsAppLink from "./public/WhatsAppLink";
+
 /**
  * Reusable lead-generation call-to-action banner (Module 26).
  *
@@ -16,8 +18,8 @@ export default function LeadGenCta({ title = "Ready to discuss your training req
         <p>{text}</p>
       </div>
       <div className="hero-actions">
-        <a className="btn btn-primary" href="/request-proposal">Request Proposal</a>
-        <a className="btn btn-outline" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp Us</a>
+        <a className="btn btn-primary" href="/enquiry?type=corporate&source=direct">Request Proposal</a>
+        <WhatsAppLink className="btn btn-outline" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp Us</WhatsAppLink>
       </div>
     </div>
   );

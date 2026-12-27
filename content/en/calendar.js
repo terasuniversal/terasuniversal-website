@@ -37,14 +37,14 @@ export const calendarContent = {
     feeLabel: "Fee",
   },
   states: {
-    unavailable: { title: "Training dates are temporarily unavailable.", text: "Please try again shortly or contact TERAS for assistance with upcoming programmes.", cta: { label: "Contact TERAS", href: "/request-proposal" } },
-    none: { title: "No training dates published yet.", text: "Public programme dates are confirmed as courses are arranged. Check back soon, or tell us your preferred timing and we will propose a plan.", cta: { label: "Request a Proposal", href: "/request-proposal" } },
-    noMatch: { title: "No sessions match this view yet.", text: "Public programme dates are confirmed as courses are arranged. Check back soon, or tell us your preferred timing and we will propose a plan.", cta: { label: "Request a Proposal", href: "/request-proposal" } },
+    unavailable: { title: "Training dates are temporarily unavailable.", text: "Please try again shortly or contact TERAS for assistance with upcoming programmes.", cta: { label: "Contact TERAS", href: "/enquiry" } },
+    none: { title: "No training dates published yet.", text: "Public programme dates are confirmed as courses are arranged. Check back soon, or tell us your preferred timing and we will propose a plan.", cta: { label: "Request a Proposal", href: "/enquiry?type=corporate&source=direct" } },
+    noMatch: { title: "No sessions match this view yet.", text: "Public programme dates are confirmed as courses are arranged. Check back soon, or tell us your preferred timing and we will propose a plan.", cta: { label: "Request a Proposal", href: "/enquiry?type=corporate&source=direct" } },
   },
   cta: {
     title: "Don't see a suitable date?",
     text: "We also arrange in-house and customised training windows. Let us know your preferred timing and we'll propose a plan.",
-    primary: { label: "Request Proposal", href: "/request-proposal" },
+    primary: { label: "Request Proposal", href: "/enquiry?type=corporate&source=direct" },
     whatsapp: { label: "WhatsApp Us", href: "https://wa.me/60195193834" },
     corporate: { label: "Corporate training options", href: "/corporate-training" },
   },

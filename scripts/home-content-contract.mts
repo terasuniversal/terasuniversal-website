@@ -4,6 +4,7 @@ import { homeContent } from "../content/en/home.js";
 import { brand, companyProfile } from "../data/companyProfile.js";
 import { faqItems } from "../data/faq.js";
 import { publicContact } from "../data/publicContact.js";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one email reader below only; the shared header now shows components/w27/W27Header.js (w27-d1-contract.mts)
 
 // Contract for content/en/home.js and the homepage display email (Phase S1). Reads repository files only.
 // W27 P2-a (OWNER GO 18 Dec 2026, approved B-5 decisions; local until a separate GO-GIT): "/" is the Website 2027
@@ -133,7 +134,7 @@ check("email: companyProfile takes the address from data/publicContact.js (one s
 // the one shared address, and everything outside it keeps its current value.
 check("email: header, footer, mobile contact panel and HomeContact read the shared address (no training@ literal)", () => {
   for (const path of ["components/premium/PremiumHeader.js", "components/Footer.js", "components/MobileNav.js", "components/home/HomeContact.js"]) {
-    const source = read(path);
+    const source = revertW27D1(path, read(path));
     // Server components read companyProfile; the MobileNav client component reads the small publicContact module.
     assert.ok(/companyProfile|publicContact/.test(source), `${path} reads the shared contact source`);
     assert.ok(!source.includes("training@terasuniversal.com.my"), path);

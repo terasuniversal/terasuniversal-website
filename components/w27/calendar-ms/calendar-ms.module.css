@@ -36,7 +36,7 @@
 .holidays { margin-top: 12px; }
 .contact { justify-content: end; margin-top: 25px; align-items: center; }
 .toolbar :focus-visible, .period :focus-visible, .gridScroll:focus-visible, .gridScroll :focus-visible, .empty :focus-visible, .contact :focus-visible { outline: 3px solid #10243a; outline-offset: 3px; }
-@media (max-width: 760px) { .hero { padding-top: 150px; } }
+@media (max-width: 760px) { .hero { padding-top: calc(var(--w27-hdr-h) + 28px); } }
 @media (max-width: 720px) {
   .wrap { width: min(100% - 28px, 1160px); }
   .session { grid-template-columns: 1fr; gap: 10px; }

@@ -30,6 +30,28 @@ export const enquiry = {
   privacyEmail: "When you choose email, the draft opens in your own email app and is sent from your own account.",
   privacyUnavailable: "The Privacy Notice is currently unavailable, so this form cannot prepare a message.",
   whatsappUnavailable: "The official WhatsApp number cannot be verified at the moment.",
+  // GO D-1: the help panel beside the form. The steps are the ones already published on the homepage.
+  assist: {
+    title: "Talk to TERAS",
+    text: {
+      individual: "Not sure which course or level fits? Message us before you fill in the form.",
+      corporate: "Prefer to discuss your team's needs first? Contact our training team directly.",
+    },
+    whatsapp: "WhatsApp", phone: "Call", email: "Email", yard: "Training yard",
+    next: "What happens next",
+    steps: {
+      individual: [
+        ["Check the entry requirements", "Each level lists its own requirements."],
+        ["Pick a date", "See upcoming classes in the training calendar."],
+        ["Attend and get assessed", "A certificate is awarded on successful completion."],
+      ],
+      corporate: [
+        ["Receive a tailored proposal", "Scope, schedule and HRD Corp claim guidance where eligible."],
+        ["Confirm dates and venue", "At your site or at the TERAS yard in Jitra."],
+        ["Training and assessment", "Practical sessions under instructor supervision."],
+      ],
+    },
+  },
   titles: {
     individual: "TERAS Training Enquiry (Individual)",
     corporate: "TERAS Training Enquiry (Corporate)",
@@ -42,6 +64,7 @@ export const enquiry = {
     email: "Email",
     course: "Course",
     courseOrArea: "Course or area",
+    industry: "Industry",
     participants: "Participants",
     location: "Preferred location",
     timeframe: "Target timeframe",

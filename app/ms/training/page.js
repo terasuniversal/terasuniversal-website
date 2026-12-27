@@ -9,6 +9,7 @@ import { final, header, newTab, sticky } from "../../../content/ms/w27";
 import { courses, groups, metadata as meta, page } from "../../../content/ms/training";
 import { findCourse } from "../../../data/courseCatalog";
 import { socialMetadata } from "../../../lib/social-metadata";
+import WhatsAppLink from "../../../components/public/WhatsAppLink";
 
 // Bahasa Melayu programme information, /ms/training (W27 P2-f, local until a separate GO-GIT). One server-rendered page with
 // every catalogue course, so a Malay reader gets duration, assessment and entry requirements without leaving the language. The
@@ -86,7 +87,7 @@ export default function MalayTrainingPage() {
             <h2 id="w27-final-h">{final.title}</h2>
             <p>{final.text}</p>
             <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/ms/enquiry?type=corporate&source=direct">{final.primary}</a><a className={`${s.btn} ${s.btnLine}`} href="/ms/enquiry?source=direct">{final.secondary}</a></div>
-            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<span className={s.srOnly}>{newTab}</span></a> {final.contact[2]}.</p>
+            <p className={s.contact}>{final.contact[0]} <a href={TEL}>{PHONE}</a> · <WhatsAppLink instead={final.contact[1]} href={WHATSAPP} target="_blank" rel="noreferrer">{final.contact[1]}<span className={s.srOnly}>{newTab}</span></WhatsAppLink> {final.contact[2]}.</p>
           </div>
         </section>
       </main>

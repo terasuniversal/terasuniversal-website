@@ -1,5 +1,12 @@
 import { formatPublicVerificationDate, resolveTrainingPeriod } from "../../lib/public-verification-training";
 import { formatMalaysiaDateTime } from "../../lib/date-time";
+import { verifyText } from "../../content/verify";
+import { header as headerMs } from "../../content/ms/w27";
+import W27Footer from "../../components/w27/W27Footer";
+import W27FooterMs from "../../components/w27/W27FooterMs";
+import { w27Body } from "../../components/w27/fonts";
+import VerifyFrame, { InLanguage } from "../../components/w27/verify/VerifyFrame";
+import styles from "../../components/w27/verify/verify.module.css";
 
 /**
  * Public verification result card (server component, no client JS).
@@ -23,75 +30,74 @@ export interface VerifyRow {
   verified_at: string;
 }
 
+const MONTHS: [RegExp, string][] = [["January", "Januari"], ["February", "Februari"], ["March", "Mac"], ["May", "Mei"], ["June", "Jun"], ["July", "Julai"], ["August", "Ogos"], ["October", "Oktober"], ["December", "Disember"]]
+  .map(([en, ms]) => [new RegExp(`\\b${en}\\b`, "g"), ms]);
+/** The same formatted date in Malay: only the month names and am/pm change, so both languages always state the same date. */
+const inMalay = (text: string) => MONTHS.reduce((out, [en, ms]) => out.replace(en, ms), text).replace(/ am$/, " PG").replace(/ pm$/, " PTG");
 const formatDate = (value: string | null) => formatPublicVerificationDate(value) ?? "—";
-const CONTACT = "training@terasuniversal.com.my · +60 19-519 3834";
+const LABELS = {
+  en: { number: "Certificate no.", holder: "Participant", code: "Participant ID", company: "Company", course: "Course", period: "Training Period", issued: "Issue date", expires: "Expiry date", checked: "Verified" },
+  ms: { number: "No. sijil", holder: "Peserta", code: "ID peserta", company: "Syarikat", course: "Kursus", period: "Tempoh latihan", issued: "Tarikh dikeluarkan", expires: "Tarikh luput", checked: "Disemak pada" },
+};
+type Lang = keyof typeof LABELS;
 
-export function VerificationResult({ result, failure }: { result: VerifyRow | null; failure?: "runtime" }) {
-  // Not found / disabled → generic invalid message (no data leak).
+function ResultCard({ result, failure, lang }: { result: VerifyRow | null; failure?: "runtime"; lang: Lang }) {
+  const t = verifyText[lang];
+  const label = LABELS[lang];
+  const date = (text: string) => (lang === "ms" ? inMalay(text) : text);
+  // Not found / disabled → generic invalid message (no data leak). A failed lookup is never shown as "not found".
   if (!result) {
     return (
-      <div style={{ border: "2px solid #d64545", borderRadius: 12, padding: 20, background: "rgba(214,69,69,.06)", textAlign: "center" }}>
-        <div style={{ fontSize: 26 }}>⚠️</div>
-        <strong style={{ color: "#d64545", fontSize: 16 }}>{failure ? "Verification Temporarily Unavailable" : "Certificate Not Found"}</strong>
-        <p style={{ color: "#667085", margin: "8px 0 0", fontSize: 13 }}>
-          {failure ? "We couldn’t complete verification right now. Please try again later." : "We couldn’t verify this certificate. Please check the number/token and try again."}
-        </p>
-        <p style={{ color: "#667085", margin: "10px 0 0", fontSize: 12 }}>
-          For further verification, contact TERAS UNIVERSAL: {CONTACT}
-        </p>
+      <div className={`${styles.result} ${failure ? styles.failure : ""}`} role="status">
+        <div className={styles.head}><Mark /><h2>{failure ? t.states.failure : t.states.missing}</h2></div>
+        <p className={styles.note}>{failure ? t.notes.failure : t.notes.missing}</p>
       </div>
     );
   }
 
   const valid = result.is_valid;
   const statusLabel =
-    valid ? "Valid Certificate"
-    : result.status === "revoked" ? "Certificate Revoked"
-    : result.status === "expired" ? "Certificate Expired"
-    : `Certificate ${result.status}`;
-  const color = valid ? "#2e9e5b" : "#d64545";
+    valid ? t.states.valid
+    : result.status === "revoked" ? t.states.revoked
+    : result.status === "expired" ? t.states.expired
+    : t.states.other(result.status);
   const trainingPeriod = resolveTrainingPeriod(result);
+  const rows: [string, string][] = [
+    [label.number, result.certificate_number],
+    [label.holder, result.holder_name],
+    ...(result.participant_code_masked ? [[label.code, result.participant_code_masked] as [string, string]] : []),
+    ...(result.company ? [[label.company, result.company] as [string, string]] : []),
+    [label.course, result.course_title ?? "—"],
+    ...(trainingPeriod ? [[label.period, date(trainingPeriod.display)] as [string, string]] : []),
+    [label.issued, date(formatDate(result.issue_date))],
+    ...(result.expiry_date ? [[label.expires, date(formatDate(result.expiry_date))] as [string, string]] : []),
+    [label.checked, date(formatMalaysiaDateTime(result.verified_at))],
+  ];
 
   return (
-    <div style={{ border: `2px solid ${color}`, borderRadius: 12, padding: 20, background: valid ? "rgba(46,158,91,.06)" : "rgba(214,69,69,.06)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-        <span style={{ fontSize: 22 }}>{valid ? "✅" : "⚠️"}</span>
-        <strong style={{ color, fontSize: 16 }}>{statusLabel}</strong>
-      </div>
-
-      <dl style={{ display: "grid", gridTemplateColumns: "150px 1fr", gap: 8, margin: 0, fontSize: 14 }}>
-        <dt style={{ color: "#667085" }}>Certificate No.</dt><dd style={{ margin: 0, fontFamily: "monospace" }}>{result.certificate_number}</dd>
-        <dt style={{ color: "#667085" }}>Participant</dt><dd style={{ margin: 0, fontWeight: 600 }}>{result.holder_name}</dd>
-        {result.participant_code_masked && (<><dt style={{ color: "#667085" }}>Participant ID</dt><dd style={{ margin: 0, fontFamily: "monospace" }}>{result.participant_code_masked}</dd></>)}
-        {result.company && (<><dt style={{ color: "#667085" }}>Company</dt><dd style={{ margin: 0 }}>{result.company}</dd></>)}
-        <dt style={{ color: "#667085" }}>Course</dt><dd style={{ margin: 0 }}>{result.course_title ?? "—"}</dd>
-        {trainingPeriod && (<><dt style={{ color: "#667085" }}>Training Period</dt><dd style={{ margin: 0 }}>{trainingPeriod.display}</dd></>)}
-        <dt style={{ color: "#667085" }}>Issue Date</dt><dd style={{ margin: 0 }}>{formatDate(result.issue_date)}</dd>
-        {result.expiry_date && (<><dt style={{ color: "#667085" }}>Expiry Date</dt><dd style={{ margin: 0 }}>{formatDate(result.expiry_date)}</dd></>)}
-        <dt style={{ color: "#667085" }}>Verified</dt><dd style={{ margin: 0 }}>{formatMalaysiaDateTime(result.verified_at)}</dd>
-      </dl>
-
-      {!valid && (
-        <p style={{ color: "#667085", margin: "14px 0 0", fontSize: 12, borderTop: "1px solid rgba(214,69,69,.2)", paddingTop: 10 }}>
-          This certificate is not currently valid. For further verification, contact TERAS UNIVERSAL: {CONTACT}
-        </p>
-      )}
+    <div className={`${styles.result} ${valid ? styles.valid : ""}`} role="status">
+      <div className={styles.head}><Mark valid={valid} /><h2>{statusLabel}</h2></div>
+      <dl>{rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      {!valid && <p className={styles.note}>{t.notes.invalid}</p>}
     </div>
   );
+}
+
+function Mark({ valid = false }: { valid?: boolean }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d={valid ? "M7.5 12.5l3 3 6-6.5" : "M12 7v6M12 16.5v.5"} /></svg>;
+}
+
+/** GO D-1: the one lookup result in both languages; the visitor's language choice shows one of them (no second lookup). */
+export function VerificationResult(props: { result: VerifyRow | null; failure?: "runtime" }) {
+  return <InLanguage en={<ResultCard {...props} lang="en" />} ms={<ResultCard {...props} lang="ms" />} />;
 }
 
 /** Shared shell used by both verify pages. */
 export function VerifyShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="verification-route" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "linear-gradient(135deg,#0B2C56,#09203f)", fontFamily: "var(--font-poppins), system-ui, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: 540, background: "#fff", borderRadius: 16, padding: 34, boxShadow: "0 30px 70px rgba(0,0,0,.3)" }}>
-        <img src="/teras-universal-logo.png" alt="TERAS UNIVERSAL" style={{ width: 150, display: "block", margin: "0 auto 16px" }} />
-        <h1 style={{ textAlign: "center", color: "#0B2C56", fontSize: 22, margin: "0 0 4px" }}>Certificate Verification</h1>
-        <p style={{ textAlign: "center", color: "#667085", margin: "0 0 20px", fontSize: 13 }}>Verify a certificate issued by TERAS UNIVERSAL.</p>
-        {children}
-        <p style={{ textAlign: "center", color: "#667085", fontSize: 12, marginTop: 22 }}>TERAS UNIVERSAL SDN. BHD. · Building Competence. Creating Opportunities.</p>
-      </div>
-    </main>
+    <VerifyFrame headerMs={headerMs} footerEn={<W27Footer />} footerMs={<W27FooterMs />} bodyClass={w27Body.variable}>
+      {children}
+    </VerifyFrame>
   );
 }
 

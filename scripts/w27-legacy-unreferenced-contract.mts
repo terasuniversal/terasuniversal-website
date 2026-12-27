@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { W27_PIN, revertW27 } from "./w27-approved.mts";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one importer check below only (PremiumHeader.js no longer needs content/en/home.js)
 
 export const W27_LEGACY_FILES: readonly string[] = Object.freeze([
   "components/home/CoreProgrammes.js", "components/home/CourseTable.js", "components/home/DeliveryOptions.js",
@@ -126,7 +127,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (const file of importers) {
         const text = current(file);
         if (text === null) throw new Error(`${file}: missing`);
-        if (!specifiers(text).some((spec) => resolveSpecifier(file, spec, exists) === target)) throw new Error(`${file} no longer imports ${target}`);
+        if (!specifiers(revertW27D1(file, text)).some((spec) => resolveSpecifier(file, spec, exists) === target)) throw new Error(`${file} no longer imports ${target}`);
       }
     }
   });

@@ -29,8 +29,8 @@ export const page = {
   courseLink: "Halaman kursus penuh (bahasa Inggeris)",
   enquire: "Tanya tentang kursus ini",
   supervisor: {
-    levels: [["Basic", "Akan disahkan"], ["Intermediate", "Akan disahkan"], ["Advanced", "Akan disahkan"]],
-    text: "Tempoh dan syarat kemasukan program Penyelia Perancah akan disahkan. Hubungi kami untuk maklumat lanjut.",
+    levels: [["Basic", "2 hari"], ["Intermediate", "2 hari"], ["Advanced", "2 hari"]],
+    text: "Setiap tahap berlangsung dua hari. Syarat kemasukan program Penyelia Perancah akan disahkan. Hubungi kami untuk maklumat lanjut.",
     link: "Hubungi pasukan kami",
   },
 };

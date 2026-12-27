@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { accreditations, confirmedFacts, leadership, pendingClaims } from "../data/companyProfile.js";
 import { revertS2_0, S2_0_BASE_HASH, S2_0_CHANGED, S2_0_WITHHELD, S2_0_WITHHELD_SHA256 } from "./r2-s2-0-approved.mts";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one reader below only
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -31,7 +32,7 @@ const grepPublic = (args: string[]) => {
 
 check("R1: every S2-0 file differs from 33514b4 only by its named S2-0 edit", () => {
   assert.deepEqual(S2_0_CHANGED, Object.keys(S2_0_BASE_HASH).sort());
-  for (const path of S2_0_CHANGED) assert.equal(norm16(revertS2_0(path, read(path))), S2_0_BASE_HASH[path], path);
+  for (const path of S2_0_CHANGED) assert.equal(norm16(revertS2_0(path, revertW27D1(path, read(path)))), S2_0_BASE_HASH[path], path);
 });
 check("R2: company recognitions are exactly JKKP (DOSH), HRD Corp and SSM", () => {
   assert.deepEqual(accreditations.map((entry) => entry.org), ["JKKP (DOSH)", "HRD Corp", "SSM"]);

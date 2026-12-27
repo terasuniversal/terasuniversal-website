@@ -1,0 +1,49 @@
+/* GO D-1 (KV-4): Website 2027 colours, type and shapes for the public pages that keep their own content.
+   The older style sheets (app/globals.css, components/premium/*.module.css and each page's module) are not edited. They read their
+   colours from --px-* and --navy/--gold tokens; this file gives those tokens the C2.1 values, only on a page whose <main>
+   follows the W27 frame header (.top). Pages without that header (registration, payment, admin) are not reached. */
+
+.top ~ main,
+.top ~ main [class*="premium_px"] {
+  --px-navy: #10243A; --px-navy-deep: #0B1A2B; --px-gold: #FFB000; --px-gold-hover: #FFC233; --px-ink: #263238;
+  --px-tone: #F3F5F7; --px-tone-2: #E1E6EB; --px-muted: #4A5868; --px-on-navy: #D6DCE3;
+  --px-max: 1376px; --px-m: clamp(20px, 4vw, 48px);
+}
+.top ~ main {
+  --navy: #10243A; --blue: #10243A; --blue2: #0B1A2B; --gold: #FFB000; --ink: #263238; --muted: #4A5868; --soft: #F3F5F7; --line: #E1E6EB; --radius: 8px;
+  color: #263238;
+}
+.top ~ main :global(.container) { max-width: 1376px; padding-inline: clamp(20px, 4vw, 48px); }
+.top ~ main :is(h1, h2) { letter-spacing: -0.025em; }
+
+/* Heroes that carried a fixed navy: one field with the header above. */
+.top ~ main :global(:is(.about-hero, .services-hero, .scaffolding-hero, .contact-page-hero, .proposal-hero, .gallery-page-hero, .industries-hub-hero, .industry-hero, .resources-hero)) {
+  padding-top: clamp(24px, 3vw, 48px); background: #10243A;
+}
+.top ~ main :global(:is(.about-hero, .services-hero, .scaffolding-hero, .contact-page-hero, .proposal-hero, .gallery-page-hero, .industries-hub-hero, .industry-hero, .resources-hero) h1 span) { color: #FFB000; }
+.top ~ main :global(:is(.about-hero, .services-hero, .scaffolding-hero, .contact-page-hero, .proposal-hero, .gallery-page-hero, .industries-hub-hero, .industry-hero, .resources-hero) :is(.btn-primary, .btn-gold)) {
+  border-color: #FFB000; background: #FFB000; color: #10243A;
+}
+
+/* One button shape. */
+.top ~ main :is(:global(.btn), [class*="premium_btn"]) { min-height: 54px; border-radius: 4px; font-family: var(--font-public-body), "Inter Fallback", system-ui, sans-serif; font-weight: 600; }
+.top ~ main :global(:is(.btn-gold, .btn-primary)):hover { background: #FFC233; color: #10243A; }
+
+/* Dark call-to-action panels: the main button is gold, so it can be seen. */
+.top ~ main :global(:is(.leadgen-cta, .proposal-assistance-section, .scaffolding-poster-section) .btn-primary),
+.top ~ main [class*="corporateCta"] a[class*="primaryAction"] { border-color: #FFB000; background: #FFB000; color: #10243A; }
+.top ~ main :is([class*="corporateCta"], [class*="wizard_aside"]) { background: #10243A; }
+.top ~ main [class*="wizard_aside"] a { color: #FFB000; }
+
+/* Course pages: space between a heading or its introduction and the cards below it. */
+.top ~ main [class*="course_section"] :is(h2, p):has(+ :is(ul, ol, dl, div)) { margin-bottom: 26px; }
+
+.top ~ main [class*="course_keyFacts"] { margin-top: 22px; }
+
+/* Articles: the site-wide section padding is for page bands, not for the parts of one text. */
+.top ~ main :global(.insight-article-body) section { padding-block: 0; }
+.top ~ main :global(.insight-article-body) section + section { margin-top: 44px; }
+
+/* Heroes and sections whose generic graphic was removed (KV-6) use one column. */
+.top ~ main :global(:is(.services-hero-grid, .scaffolding-hero-grid, .scaffolding-poster-grid, .about-story-grid, .contact-page-hero-grid, .proposal-hero-grid, .service-detail):not(:has(figure, img))) { grid-template-columns: minmax(0, 1fr); }
+.top ~ main :global(:is(.scaffolding-poster-copy, .service-detail-copy)) { max-width: 760px; }

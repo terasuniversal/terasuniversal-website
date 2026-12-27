@@ -9,6 +9,7 @@ import TrainingComparison from "../../components/TrainingComparison";
 import PremiumFooter from "../../components/premium/PremiumFooter";
 import { trainingContent } from "../../content/en/training";
 import { courseCatalog, comparableCourses } from "../../data/courseCatalog";
+import WhatsAppLink from "../../components/public/WhatsAppLink";
 
 // Hybrid Premium V2 training catalogue (Phase S4C). A server page: the shared Premium Navy header, a navy hero, the
 // training finder, the course catalogue with its category filter (client component), the programme comparison, the
@@ -50,6 +51,8 @@ export default function TrainingPage() {
             <ol className={styles.deliveryGrid}>
               {delivery.options.map(([number, title, text]) => <li key={title}><span aria-hidden="true">{number}</span><h3>{title}</h3><p>{text}</p></li>)}
             </ol>
+            {/* D-1B: the old mega menu was the only public link to this page */}
+            <p className={styles.sectionText}><a className={styles.more} href="/training/scaffolding-competency">View all scaffolding courses</a></p>
           </div>
         </section>
         <section className={`${kit.px} ${kit.sec} ${kit.navyField}`} aria-labelledby="training-corporate-title">
@@ -61,7 +64,7 @@ export default function TrainingPage() {
             </div>
             <div className={styles.acts}>
               <a className={kit.btn} href={corporate.primary.href}>{corporate.primary.label}</a>
-              <a className={`${kit.btn} ${kit.btnLight}`} href={corporate.whatsapp.href} target="_blank" rel="noreferrer">{corporate.whatsapp.label}</a>
+              <WhatsAppLink className={`${kit.btn} ${kit.btnLight}`} href={corporate.whatsapp.href} target="_blank" rel="noreferrer">{corporate.whatsapp.label}</WhatsAppLink>
             </div>
           </div>
         </section>

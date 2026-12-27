@@ -10,7 +10,7 @@
 //        panel: fail closed, no unreleased URL reaches the page.
 // Releasing an asset = move its files to the public folder above and change its status to "L" (Owner approval per asset).
 //
-// Hero architecture (C2.1): desktop (>1024px) plays a muted loop video over its poster; tablet and phone get a static
+// Hero architecture (C2.1): desktop (>1024px) plays a muted video once over its poster and holds the last frame (GO D-1B, K-20); tablet and phone get a static
 // image and never request the video. A slot set to null simply drops out of the <picture>/<video> markup.
 //
 // Server components only: client components take the logo from ./logo, so this register never enters the browser bundle.
@@ -28,27 +28,31 @@ function still(status, name, widths, width, height, sizes, alt) {
   return { src: `${imageDir(status)}/${name}-${widths[widths.length - 1]}.webp`, avif: set("avif"), webp: set("webp"), sizes, width, height, alt };
 }
 
-const L_SCAFFOLD_T095 = { src: "/images/v2/course-card-scaffolding-T095.webp", width: 888, height: 592 };
-// P2-e: same L photograph, same 888x592 pixels, re-encoded as AVIF (q50) for the phone hero only (smaller LCP download).
-const L_SCAFFOLD_T095_AVIF = "/images/v2/course-card-scaffolding-T095.avif";
-const L_INSPECTOR_T234 = { src: "/images/v2/course-card-inspector-T234.webp", width: 700, height: 467 };
-const L_WAH_T495 = { src: "/images/v2/course-card-wah-T495.webp", width: 960, height: 640 };
+// GO D-1A: photographs T095, T234 and T495, colour graded and cropped per slot (Owner approval, 25 Dec 2026). Same photographs,
+// nothing added, removed or moved in them. The released originals in public/images/v2 stay as they are. Every T095 crop leaves out
+// the event banner on the left and the logo shirt on the right.
 
-const HERO_VIDEO_STATUS = "I"; // drone 0003
+// Drone 0003: released by the Owner in writing on 25 Dec 2026, for this video and the posters made from it only (approval register).
+const HERO_VIDEO_STATUS = "L";
+const TABLET_STATUS = "I"; // drone still 0006: not part of that release
+const heroVideo = (size) => ({ av1: `${videoDir(HERO_VIDEO_STATUS)}/hero-0003-${size}.av1.mp4`, h264: `${videoDir(HERO_VIDEO_STATUS)}/hero-0003-${size}.h264.mp4` });
+// The desktop hero is 720 to 1080px tall and a 16:9 picture covers it, so the drawn width follows the wider of the two.
+const HERO_SIZES = "max(100vw, 1280px, 177.7vh)";
 
 export const heroMedia = {
   alt: "TERAS trainees working on tube scaffolding at the TERAS practical training yard in Jitra, Kedah",
-  // Phones (<=760px): photograph T095, Set B edit when released, otherwise the released original.
-  phone: still("E", "hero-mobile-T095", [480, 888], 888, 592, "100vw", "") ?? { ...L_SCAFFOLD_T095, avif: L_SCAFFOLD_T095_AVIF },
-  // Tablets (761-1024px): drone still 0006, portrait crop.
-  tablet: still("I", "hero-tablet-D0006", [768, 1080, 1440], 1440, 1920, "100vw", ""),
-  // Desktop poster: first frame of the 0003 loop; it is the desktop LCP image.
-  desktopPoster: visible(HERO_VIDEO_STATUS)
-    ? { src: `${imageDir(HERO_VIDEO_STATUS)}/hero-0003-poster-1280.webp`, avif: [1280, 1600].map((w) => `${imageDir(HERO_VIDEO_STATUS)}/hero-0003-poster-${w}.avif ${w}w`).join(", "), sizes: "100vw", width: 1280, height: 720 }
-    : null,
-  desktopVideo: visible(HERO_VIDEO_STATUS)
-    ? { av1: `${videoDir(HERO_VIDEO_STATUS)}/hero-0003-720p.av1.mp4`, h264: `${videoDir(HERO_VIDEO_STATUS)}/hero-0003-720p.h264.mp4` }
-    : null,
+  // Phones (<=760px): photograph T095, 4:5.
+  phone: still("L", "hero-T095-4x5", [480, 756], 756, 945, "100vw", ""),
+  // Tablets (761-1024px): drone still 0006, portrait crop; photograph T095 at 4:3 until it is released.
+  tablet: still(TABLET_STATUS, "hero-tablet-D0006", [768, 1080, 1440], 1440, 1920, "100vw", "") ?? still("L", "hero-T095-4x3", [800, 1200], 1200, 900, "100vw", ""),
+  // Desktop poster: first frame of the 0003 loop; it is the desktop LCP image. Photograph T095 at 16:9
+  // takes its place if the video is ever withdrawn.
+  desktopPoster: still(HERO_VIDEO_STATUS, "hero-0003-poster", [1280, 1600, 1920], 1920, 1080, HERO_SIZES, "")
+    ?? still("L", "hero-T095-16x9", [1120, 1600], 1600, 900, HERO_SIZES, ""),
+  photoHero: !visible(HERO_VIDEO_STATUS), // Option B: a photograph beside the text, only while the drone video is not shown
+  tabletPhoto: !visible(TABLET_STATUS), // photograph T095 on tablets, until the drone still 0006 is released
+  // 1080p for large or dense screens, 720p for the rest; AV1 first, H.264 where AV1 cannot play (W27HeroVideo picks one file).
+  desktopVideo: visible(HERO_VIDEO_STATUS) ? { hd: heroVideo("1080p"), sd: heroVideo("720p") } : null,
 };
 
 const CARD_SIZES = "(max-width: 760px) 92vw, (max-width: 1180px) 46vw, 24vw";
@@ -59,17 +63,28 @@ const WAH_ALT = "Working at height training with a full-body harness";
 // Programme cards. The Supervisor card has no entry on purpose: it keeps a plain panel until an authentic photograph
 // of a verified TERAS Supervisor course exists.
 export const programmeImages = {
-  erector: still("E", "card-erector-T095", [480, 720], 720, 480, CARD_SIZES, ERECTOR_ALT) ?? { ...L_SCAFFOLD_T095, alt: ERECTOR_ALT },
-  inspector: still("E", "card-inspector-T234", [480, 720], 720, 480, CARD_SIZES, INSPECTOR_ALT) ?? { ...L_INSPECTOR_T234, alt: INSPECTOR_ALT },
-  wah: still("E", "card-wah-T495", [480, 720], 720, 480, CARD_SIZES, WAH_ALT) ?? { ...L_WAH_T495, alt: WAH_ALT },
+  erector: still("L", "card-T095", [480, 960], 960, 640, CARD_SIZES, ERECTOR_ALT),
+  inspector: still("L", "card-T234", [480, 960], 960, 640, CARD_SIZES, INSPECTOR_ALT),
+  wah: still("L", "card-T495", [480, 960], 960, 640, CARD_SIZES, WAH_ALT),
 };
 
+// Enquiry page, "Need help choosing?" panel. Decorative there: the panel text carries the meaning.
+export const assistImage = still("L", "panel-T234", [480, 960], 960, 540, "(max-width: 1099px) 92vw, 400px", "");
+
 // Homepage section photographs. Null renders a plain panel in the slot (or, for finalCta, the plain navy field).
+// GO D-1A: T234 and T495 stand in for four photographs that are not released yet; msAlt names their Malay text (content/ms/w27.js).
+const T234_ALT = "A TERAS trainer and participants reviewing inspection checklists beside a training scaffold";
+const T495_ALT = "Trainee wearing a full-body harness and energy-absorbing lanyard during working-at-height training";
+const approved = (name, widths, width, height, sizes, alt, msAlt) => ({ ...still("L", name, widths, width, height, sizes, alt), msAlt });
 export const homeImages = {
-  aboutYard: still("I", "about-yard-D0006", [480, 800, 1200], 1200, 1067, "(max-width: 760px) 92vw, (max-width: 1024px) 80vw, 44vw", "Trainees in harnesses and helmets building a tube scaffold at the TERAS yard, seen from above"),
-  aboutTrainer: still("A", "about-trainer-T475", [400, 640], 640, 853, "(max-width: 760px) 44vw, (max-width: 1024px) 36vw, 20vw", "A TERAS trainer, seen from behind, watching trainees on a scaffold"),
-  corporate: still("B", "journey-corporate-T674", [480, 800, 1200], 1200, 960, "(max-width: 1024px) 92vw, 46vw", "A group of trainees in helmets and full-body harnesses gathered at the TERAS yard"),
-  individual: still("A", "journey-individual-T367", [480, 800, 1200], 1200, 900, "(max-width: 1024px) 92vw, 46vw", "Two trainees in harnesses working on a scaffold platform"),
+  aboutYard: still("I", "about-yard-D0006", [480, 800, 1200], 1200, 1067, "(max-width: 760px) 92vw, (max-width: 1024px) 80vw, 44vw", "Trainees in harnesses and helmets building a tube scaffold at the TERAS yard, seen from above")
+    ?? approved("yard-T234", [560, 960], 960, 852, "(max-width: 760px) 92vw, (max-width: 1024px) 80vw, 44vw", T234_ALT, "T234"),
+  aboutTrainer: still("A", "about-trainer-T475", [400, 640], 640, 853, "(max-width: 760px) 44vw, (max-width: 1024px) 36vw, 20vw", "A TERAS trainer, seen from behind, watching trainees on a scaffold")
+    ?? approved("portrait-T495", [320, 640], 640, 853, "(max-width: 760px) 44vw, (max-width: 1024px) 36vw, 20vw", T495_ALT, "T495"),
+  corporate: still("B", "journey-corporate-T674", [480, 800, 1200], 1200, 960, "(max-width: 1024px) 92vw, 46vw", "A group of trainees in helmets and full-body harnesses gathered at the TERAS yard")
+    ?? approved("journey-T234", [480, 960], 960, 420, "(max-width: 1024px) 92vw, 46vw", T234_ALT, "T234"),
+  individual: still("A", "journey-individual-T367", [480, 800, 1200], 1200, 900, "(max-width: 1024px) 92vw, 46vw", "Two trainees in harnesses working on a scaffold platform")
+    ?? approved("journey-T495", [480, 960], 960, 420, "(max-width: 1024px) 92vw, 46vw", T495_ALT, "T495"),
   facilityAerial: still("P", "facility-aerial-D0002", [640, 1280, 1920], 1920, 1080, "(max-width: 1024px) 92vw, 72vw", "The TERAS training yard from directly above, with several scaffold structures in use"),
   facilityWah: still("A", "facility-wah-T060", [480, 720], 720, 720, "(max-width: 760px) 92vw, (max-width: 1024px) 46vw, 26vw", "Suspended scaffold structure used for working at height practice"),
   facilityInspection: still("A", "facility-inspection-T611", [480, 720], 720, 720, "(max-width: 760px) 92vw, (max-width: 1024px) 46vw, 26vw", "A trainee checking scaffold base plates and sole boards"),

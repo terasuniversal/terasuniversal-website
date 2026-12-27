@@ -28,7 +28,7 @@ export default function TrainingFinder() {
           <label>Experience<select value={answers.experience} onChange={update("experience")}><option>New to the role</option><option>Some experience</option><option>Experienced</option></select></label>
           <label>Training objective<select value={answers.objective} onChange={update("objective")}><option>Improve safety</option><option>Build technical skills</option><option>Prepare for assessment</option><option>Develop supervisors</option></select></label>
         </div>
-        <div className={styles.finderResult} aria-live="polite"><p className={styles.eyebrow}>Suggested pathway</p><h3>{answers.industry} workforce focus</h3><p>Based on your answers, consider starting with:</p><ul>{results.map((result) => <li key={result}>{result}</li>)}</ul><a className={kit.btn} href="/request-proposal">Discuss this pathway <span aria-hidden="true">&rarr;</span></a></div>
+        <div className={styles.finderResult} aria-live="polite"><p className={styles.eyebrow}>Suggested pathway</p><h3>{answers.industry} workforce focus</h3><p>Based on your answers, consider starting with:</p><ul>{results.map((result) => <li key={result}>{result}</li>)}</ul><a className={kit.btn} href="/enquiry?type=corporate&source=direct">Discuss this pathway <span aria-hidden="true">&rarr;</span></a></div>
       </div>
       </div>
     </section>

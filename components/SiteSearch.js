@@ -8,7 +8,7 @@ const entries = [
   ["Services", "Industrial safety, technical competency, consultancy and workforce development.", "/services", "Pages"],
   ["About TERAS UNIVERSAL", "Our values, approach and commitment to safer, more capable organisations.", "/about", "Pages"],
   ["Frequently Asked Questions", "Answers about onsite, in-house and customised training arrangements.", "/#faq", "FAQ"],
-  ["Request a Proposal", "Share your organisation's training requirements with our team.", "/request-proposal", "Pages"],
+  ["Request a Proposal", "Share your organisation's training requirements with our team.", "/enquiry?type=corporate&source=direct", "Pages"],
   ["Resources", "Company information, course materials and training resources.", "/resources", "Resources"],
 ];
 

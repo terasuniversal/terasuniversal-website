@@ -1,0 +1,698 @@
+/**
+ * W27 Phase D-1 contract (OWNER GO "W27 PHASE D-1 APPROVED", 24 Dec 2026; decisions KV-1 to KV-7). It proves what the public site
+ * shows after D-1. Earlier contracts keep their own assertions on the files before D-1 (scripts/w27-d1-approved.mts).
+ * GO D-1B (25 Dec 2026, Astra findings D1A-01 to D1A-20): whole public pages are rendered from the current files too, with the Privacy
+ * Notice published and not published, so nothing here rests on a rebuilt older version.
+ * Everything is rendered in memory with synthetic data: no network, database, browser or sending.
+ * Run: node --experimental-transform-types scripts/w27-d1-contract.mts
+ */
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { hostname } from "node:os";
+import { posix } from "node:path";
+import { fileURLToPath } from "node:url";
+import { courseContent } from "../content/en/course.js";
+import { scaffoldingContent } from "../content/en/scaffolding.js";
+import { trainingContent } from "../content/en/training.js";
+import { W27_PIN } from "./w27-approved.mts";
+import { revertW27D1, undoW27D1Range, w27D1Approved, W27_D1_ADDED, W27_D1_BASE, W27_D1_ENTRIES } from "./w27-d1-approved.mts";
+
+const rootPath = fileURLToPath(new URL("../", import.meta.url));
+const at = (p: string) => posix.join(rootPath.replace(/\\/g, "/"), p);
+const read = (p: string) => readFileSync(at(p), "utf8").replace(/\r\n/g, "\n");
+const code = (p: string) => read(p).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
+const git = (...args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8", maxBuffer: 1 << 28 });
+let failures = 0;
+const check = (name: string, run: () => void) => {
+  try { run(); console.log(`PASS ${name}`); } catch (error) { failures += 1; console.error(`FAIL ${name}: ${(error as Error).message}`); }
+};
+
+const checkAsync = async (name: string, run: () => Promise<void>) => {
+  try { await run(); console.log(`PASS ${name}`); } catch (error) { failures += 1; console.error(`FAIL ${name}: ${(error as Error).message}`); }
+};
+// Tracked, staged, committed and not yet tracked files alike (ignored files are not part of the site).
+const files = (...paths: string[]) => git("ls-files", "--cached", "--others", "--exclude-standard", "--", ...paths).trim().split("\n").filter((p) => p && existsSync(at(p)));
+
+// Loads a source module with its local imports (JSX and extensionless paths included). Styles become their class names, fonts a stub.
+// `replace` swaps a module (local path or package name) for a synthetic one.
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
+const { createElement } = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const { PathnameContext, SearchParamsContext } = require("next/dist/shared/lib/hooks-client-context.shared-runtime");
+const { AppRouterContext, LayoutRouterContext } = require("next/dist/shared/lib/app-router-context.shared-runtime");
+const styles = new Proxy({}, { get: (_, key) => (key === "__esModule" ? false : String(key)) });
+const EXT = ["js", "ts", "tsx"];
+// The repository path that an import opens: relative, or from the root through the tsconfig alias "@/". A package name stays as written.
+const local = (from: string, spec: string) => (spec.startsWith("@/") ? posix.normalize(spec.slice(2)) : spec.startsWith(".") ? posix.join(posix.dirname(from), spec) : spec);
+function loader(replace: Record<string, unknown> = {}) {
+  const cache = new Map<string, { exports: any }>();
+  const loadIn = (path: string): any => {
+    if (path in replace) return replace[path];
+    if (cache.has(path)) return cache.get(path)!.exports;
+    const mod = { exports: {} as any };
+    cache.set(path, mod);
+    if (path.endsWith(".json")) return (mod.exports = JSON.parse(read(path)));
+    const js = ts.transpileModule(read(path), { fileName: path, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+    new Function("require", "module", "exports", js)((spec: string) => {
+      if (spec in replace) return replace[spec];
+      if (spec === "server-only") return {};
+      if (spec === "next/font/local") return { __esModule: true, default: () => ({ variable: "font", className: "font" }) };
+      if (!/^(\.|@\/)/.test(spec)) return require(spec);
+      const base = local(path, spec);
+      if (base.endsWith(".css")) return styles;
+      const file = [base, ...EXT.map((e) => `${base}.${e}`), ...EXT.map((e) => `${base}/index.${e}`)].find((p) => /\.(js|tsx?|json)$/.test(p) && existsSync(at(p)));
+      if (!file) throw new Error(`${path} imports ${spec}`);
+      return loadIn(file);
+    }, mod, mod.exports);
+    return mod.exports;
+  };
+  return loadIn;
+}
+const load = loader();
+const ROUTER = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
+const html = (element: unknown, path: string, query = "") => renderToStaticMarkup(createElement(AppRouterContext.Provider, { value: ROUTER },
+  createElement(PathnameContext.Provider, { value: path }, createElement(SearchParamsContext.Provider, { value: new URLSearchParams(query) }, element)))) as string;
+const render = (component: unknown, path = "/about", props: object = {}, query = "") => html(createElement(component, props), path, query);
+const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+const LEGACY = /^\/(?:request-proposal|contact)(?:[/?#]|$)/;
+
+check("layer: every D-1 file is exactly the approved content; undoing the named edits restores fc001756; any change is refused", () => {
+  assert.ok(W27_D1_ENTRIES.length > 0);
+  for (const e of W27_D1_ENTRIES) {
+    const now = read(e.path), before = git("show", `${W27_D1_BASE}:${e.path}`);
+    assert.ok(w27D1Approved(e.path, now) && now !== before, `${e.path}: not the approved content, or put back to before D-1`);
+    assert.equal(revertW27D1(e.path, now), before, e.path);
+    assert.equal(revertW27D1(e.path, now.replace(/\n/g, "\r\n")), before.replace(/\n/g, "\r\n"), `${e.path} (CRLF)`);
+    assert.equal(revertW27D1(e.path, before), before, `${e.path}: already before D-1`);
+    for (const bad of [now + "\n", now.slice(1), before + " "]) { assert.equal(w27D1Approved(e.path, bad), false, e.path); assert.throws(() => revertW27D1(e.path, bad), /^Error: W27: .* is not the approved content/); }
+  }
+  assert.equal(revertW27D1("app/not-in-this-layer.js", "x"), "x", "unlisted path");
+});
+check("layer: a missing, extra-status or changed D-1 row in the changed-file list is reported", () => {
+  const e = W27_D1_ENTRIES.find((x) => x.main)!, added = Object.keys(W27_D1_ADDED)[0], layer = "1".repeat(40);
+  const rows = [...W27_D1_ENTRIES.map((x) => `M\t${x.path}`), ...Object.keys(W27_D1_ADDED).map((p) => `A\t${p}`), "A\tscripts/w27-d1-approved.mts"];
+  const blobs = new Map<string, string>([...W27_D1_ENTRIES.map((x) => [x.path, x.approved_blob] as const), ...Object.entries(W27_D1_ADDED), ["scripts/w27-d1-approved.mts", layer]]);
+  const problems = (list: string[], over: Record<string, string> = {}) => undoW27D1Range(list, (p) => over[p] ?? blobs.get(p) ?? null, layer).problems;
+  assert.deepEqual(problems(rows), []);
+  assert.deepEqual(problems(rows.filter((r) => !r.endsWith(`\t${e.path}`))), [`D-1: missing path: ${e.path}`]);
+  assert.deepEqual(problems(rows, { [added]: "0".repeat(40) }), [`D-1: different content: ${added}`]);
+  assert.deepEqual(problems(rows, { [e.path]: e.before_blob }), [`D-1: different content: ${e.path}`]);
+  assert.deepEqual(problems(rows, { "scripts/w27-d1-approved.mts": "2".repeat(40) }), ["D-1: different content: scripts/w27-d1-approved.mts"]);
+  assert.deepEqual(problems(rows.map((r) => (r === `A\t${added}` ? `M\t${added}` : r))), [`D-1: wrong status: M\t${added}`]);
+  assert.deepEqual(undoW27D1Range([...rows, "M\tapp/other.js"], (p) => blobs.get(p) ?? null, layer).lines.at(-1), "M\tapp/other.js", "other files stay in the list");
+});
+
+const W27_IMAGES = "public/images/w27";
+const PHOTO_SLOTS = ["hero-T095-4x3-800", "hero-T095-4x3-1200", "hero-T095-4x5-480", "hero-T095-4x5-756", "hero-T095-16x9-1120", "hero-T095-16x9-1600", "card-T095-480", "card-T095-960", "card-T234-480", "card-T234-960",
+  "card-T495-480", "card-T495-960", "panel-T234-480", "panel-T234-960", "yard-T234-560", "yard-T234-960", "portrait-T495-320", "portrait-T495-640", "journey-T234-480", "journey-T234-960", "journey-T495-480", "journey-T495-960"];
+const DRONE_POSTERS = ["hero-0003-poster-1280", "hero-0003-poster-1600", "hero-0003-poster-1920"];
+const DRONE_VIDEOS = ["1080p.av1", "1080p.h264", "720p.av1", "720p.h264"].map((n) => `public/media/w27/hero-0003-${n}.mp4`);
+check("D-1A, Option A: the desktop hero is drone video 0003 with its own poster; tablets and phones keep photograph T095", () => {
+  const { heroMedia } = load("components/w27/media.js");
+  assert.match(heroMedia.desktopPoster.src, /^\/images\/w27\/hero-0003-poster-1920\.webp$/);
+  assert.match(heroMedia.tablet.src, /^\/images\/w27\/hero-T095-4x3-1200\.webp$/);
+  assert.match(heroMedia.phone.src, /^\/images\/w27\/hero-T095-4x5-756\.webp$/);
+  assert.deepEqual([heroMedia.desktopVideo.hd.av1, heroMedia.desktopVideo.hd.h264, heroMedia.desktopVideo.sd.av1, heroMedia.desktopVideo.sd.h264].map((u: string) => `public${u}`), DRONE_VIDEOS);
+  assert.deepEqual([heroMedia.photoHero, heroMedia.tabletPhoto], [false, true]);
+  assert.match(heroMedia.alt, /Jitra, Kedah/);
+  const register = read("components/w27/media.js");
+  assert.match(register, /const HERO_VIDEO_STATUS = "L";/);
+  assert.match(register, /const TABLET_STATUS = "I"; \/\/ drone still 0006/);
+  assert.match(register, /\?\? still\("L", "hero-T095-16x9"/, "Option B stays as the fallback");
+  for (const status of ['"I", "about-yard-D0006"', '"A", "about-trainer-T475"', '"B", "journey-corporate-T674"', '"A", "journey-individual-T367"', '"P", "facility-aerial-D0002"', '"P", "cta-yard-D0014"']) assert.ok(register.includes(`still(${status}`), status);
+});
+check("K-20 (V3): the hero video is muted, plays once and holds its last frame, says what it really does in both languages, and is never requested with reduced motion, data saving or a small screen", () => {
+  const video = code("components/w27/W27HeroVideo.js");
+  assert.match(video, /<video\b[^>]*\smuted\b/, "the video element is muted"); assert.doesNotMatch(video, /<video\b[^>]*\sloop\b/, "the video element does not loop");
+  assert.match(video, /<video ref=\{video\} muted playsInline preload="none" aria-hidden="true"/);
+  assert.doesNotMatch(video, /\bloop\b|\.loop|currentTime|playbackRate/, "no loop, no seeking, no reversed playback");
+  assert.match(video, /const allowed = \(\) => desktop\.matches && !calm\.matches && !saveData\(\);/);
+  assert.match(video, /if \(!allowed\(\)\) \{ unload\(\); return; \}/, "a change of motion, data or screen size detaches the files");
+  assert.match(video, /const signals = \[desktop, calm, lessData, conn\]/);
+  assert.match(video, /const mine = \+\+attempt;\s+el\.play\(\)\.catch\(\(\) => \{ if \(mine === attempt\) show\("paused"\); \}\);/, "a refused play() offers Play; a late answer of an older one is ignored");
+  assert.equal(video.match(/show\("playing"\)/g)?.length, 1); assert.match(video, /playing: \(\) => \{ if \(!loaded \|\| el\.paused\) return; .*show\("playing"\); \}/, "Pause is offered only once the video reports that it plays");
+  assert.match(video, /last\?\.addEventListener\("error", \(\) => \{ if \(last\.parentNode === el\) fail\(\); \}\);/, "no playable file: the button goes away");
+  assert.match(video, /\{\{ playing: t\.pause, paused: t\.play, ended: t\.replay \}\[state\]\}/);
+  assert.match(video, /EN = \{ play: "Play background video", pause: "Pause background video", replay: "Replay background video" \}/);
+  assert.match(read("content/ms/w27.js"), /video: \{ play: "Mainkan video latar", pause: "Jeda video latar", replay: "Main semula video latar" \}/);
+  const button = render(load("components/w27/W27HeroVideo.js").default, "/ms", { hd: {}, sd: {}, t: load("content/ms/w27.js").video ?? { play: "Mainkan video latar", pause: "Jeda video latar", replay: "Main semula video latar" } });
+  assert.match(button, /<button class="motion" type="button">.*<span>Mainkan video latar<\/span><\/button>/, "before anything has played the button never says Pause");
+  assert.match(read("components/w27/w27.module.css"), /\.motion \{[^}]*display: none;[\s\S]*\.hero\.hasVideo \.motion \{ display: inline-flex; \}/, "and it is hidden until the video plays or is refused");
+  for (const [name, codec] of [["hd.av1", "av01.0.08M.08"], ["hd.h264", "avc1.640028"], ["sd.av1", "av01.0.05M.08"], ["sd.h264", "avc1.640020"]]) assert.ok(video.includes(`[${name}, 'video/mp4; codecs="${codec}"']`), name);
+  const limit: Record<string, number> = { "1080p.av1": 1_600_000, "1080p.h264": 2_200_000, "720p.av1": 1_000_000, "720p.h264": 1_000_000 };
+  for (const [name, max] of Object.entries(limit)) assert.ok(statSync(at(`public/media/w27/hero-0003-${name}.mp4`)).size < max, name);
+});
+check("KV-2, D-1A: only photographs T095, T234, T495 and drone video 0003 were added, and the released files are unchanged", () => {
+  const images = [...PHOTO_SLOTS, ...DRONE_POSTERS].flatMap((n) => [`${W27_IMAGES}/${n}.avif`, `${W27_IMAGES}/${n}.webp`]);
+  assert.deepEqual(Object.keys(W27_D1_ADDED).filter((p) => p.startsWith("public/")).sort(), [...images, ...DRONE_VIDEOS].sort());
+  for (const f of images) assert.ok(statSync(at(f)).size < (f.includes("1920") ? 460_000 : 350_000), f);
+  // The whole of public/, by content: fc001756's files plus exactly the approved ones. The same whether these are untracked, staged or committed.
+  const expected = new Map([...git("ls-tree", "-r", W27_D1_BASE, "--", "public").trim().split("\n").map((l) => l.split(/\s+/)).map(([, , blob, ...name]) => [name.join(" "), blob] as const),
+    ...Object.entries(W27_D1_ADDED).filter(([p]) => p.startsWith("public/"))]);
+  const now = files("public");
+  assert.deepEqual([...now].sort(), [...expected.keys()].sort(), "files in public");
+  const blobs = execFileSync("git", ["-c", "core.autocrlf=false", "hash-object", "--stdin-paths"], { cwd: rootPath, encoding: "utf8", input: now.join("\n") }).trim().split("\n");
+  assert.deepEqual(now.filter((p, i) => blobs[i] !== expected.get(p)), [], "changed content in public");
+});
+check("D-1A: course photographs, gallery, /training and /about use the graded version of the same photograph", () => {
+  const swap = (s: string) => s.replace(/\/images\/v2\/course-card-(?:scaffolding|inspector|wah)-(T\d{3})\.webp/g, "/images/w27/card-$1-960.webp");
+  for (const p of ["data/trainingGallery.js", "content/en/training.js", "app/about/page.js", "lib/course-photos.js"]) {
+    const urls = (s: string) => [...s.matchAll(/"(\/images\/[^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(urls(read(p)).filter((u) => u.includes("/w27/")), urls(swap(revertW27D1(p, read(p)))).filter((u) => u.includes("/w27/")), p);
+    assert.doesNotMatch(read(p), /images\/v2\/course-card-/, p);
+  }
+});
+check("D-1A: homepage photographs carry a description of T234 or T495 in both languages, and no place that is not confirmed", () => {
+  const { homeImages, assistImage } = load("components/w27/media.js"); const { images, about } = load("content/ms/w27.js");
+  for (const [slot, photo] of [["aboutYard", "T234"], ["corporate", "T234"], ["aboutTrainer", "T495"], ["individual", "T495"]]) {
+    assert.equal(homeImages[slot].msAlt, photo); assert.ok(homeImages[slot].src.includes(photo)); assert.ok(homeImages[slot].alt.length > 40);
+    assert.ok(images[photo].length > 40); assert.doesNotMatch(homeImages[slot].alt + images[photo], /Jitra|certified|approved|bertauliah/i);
+  }
+  assert.match(read("app/ms/page.js"), /alt: ms\.images\[image\.msAlt \?\? key\]/);
+  assert.doesNotMatch(about.caption, /Jitra/);
+  assert.match(assistImage.src, /panel-T234-960/);
+});
+check("KV-3: the approved homepage text, in English and Malay", () => {
+  assert.match(read("components/w27/content.js"), /copy: "Hands-on scaffolding and industrial safety training at our own yard in Jitra, Kedah, for individuals and companies\."/);
+  assert.match(read("content/ms/w27.js"), /copy: "Latihan amali perancah dan keselamatan industri di kawasan latihan kami sendiri di Jitra, Kedah, untuk individu dan syarikat\."/);
+});
+check("Supervisor: two training days per level in both languages; entry requirements stay to be confirmed", () => {
+  assert.match(read("components/w27/content.js"), /\["Basic", "2 days"\], \["Intermediate", "2 days"\], \["Advanced", "2 days"\]\], note: "Entry requirements to be confirmed\."/);
+  assert.match(read("content/ms/w27.js"), /\["Basic", "2 hari"\], \["Intermediate", "2 hari"\], \["Advanced", "2 hari"\]\], note: "Syarat kemasukan akan disahkan\."/);
+});
+
+const PremiumHeader = load("components/premium/PremiumHeader.js").default;
+const PremiumFooter = load("components/premium/PremiumFooter.js").default;
+const FRAMED: [string, string][] = [["/about", "/ms"], ["/training", "/ms/training"], ["/training/working-at-height", "/ms/training"], ["/calendar", "/ms/calendar"], ["/privacy", "/privacy/ms"], ["/contact", "/ms/enquiry"], ["/services", "/ms"]];
+check("KV-4: the shared pages show the W27 header with a language switch that keeps the page where a Malay one exists", () => {
+  for (const [path, malay] of FRAMED) {
+    const html = render(PremiumHeader, path);
+    const links = hrefs(html);
+    assert.ok(links.includes(malay), `${path} -> ${malay}`);
+    assert.ok(links.includes("/enquiry?type=corporate&source=direct"), `${path}: corporate`);
+    assert.ok(links.includes("/verify"), `${path}: certificate`);
+    assert.deepEqual(links.filter((h) => LEGACY.test(h) && h !== path), [], path);
+  }
+  assert.match(render(PremiumHeader, "/privacy/ms"), /lang="ms"/);
+});
+check("KV-4: the five pages without a menu entry stay reachable from the footer, in both languages", () => {
+  for (const path of ["/about", "/privacy/ms"]) {
+    const links = hrefs(render(PremiumFooter, path));
+    for (const href of ["/search", "/services", "/insights", "/stories", "/gallery"]) assert.ok(links.includes(href), `${path}: ${href}`);
+    assert.deepEqual(links.filter((h) => LEGACY.test(h)), [], path);
+  }
+});
+check("KV-4: every public page file of fc001756 still exists", () => {
+  const before = git("ls-tree", "-r", "--name-only", W27_D1_BASE, "--", "app", "public").trim().split("\n");
+  assert.deepEqual(before.filter((p) => !existsSync(at(p))), []);
+});
+
+// The only sources that may still name the older forms, and why.
+const OLD_LINKS: Record<string, string> = {
+  "app/calendar/loading.js": "text for visitors without JavaScript; CE-1 pins this file byte for byte",
+  "app/contact/layout.js": "the page's own address", "app/request-proposal/layout.js": "the page's own address", "app/sitemap.js": "both pages stay public",
+  "app/payments/toyyibpay/return/page.tsx": "payment page, outside D-1 (ToyyibPay OFF)", "app/program-tajaan-ypm/route.js": "D1 Sponsorship file",
+  "data/insights.js": "article data; the article page sends these links to the new form", "app/insights/[slug]/page.js": "the one place that does so",
+  "app/w27-preview/page.js": "internal review page, not public", "components/Analytics.js": "reads the success page address",
+  "components/ProposalForm.js": "the old form itself", "components/ProposalWizard.js": "the old form itself", "components/w27/frame/FrameHeader.js": "maps the two pages to their Malay address",
+  "components/Footer.js": "no page uses it", "components/MegaNav.js": "no page uses it", "components/MobileNav.js": "no page uses it", "content/en/footer.js": "no page uses it", "content/en/home.js": "legacy homepage, kept for rollback",
+  "components/home/HomeContact.js": "legacy homepage, kept for rollback",
+};
+check("KV-5: no other public source links to the old enquiry forms; the forms, their fields and their APIs are unchanged", () => {
+  const sources = files("app", "components", "content", "data", "lib").filter((p) => /\.(js|tsx?)$/.test(p) && !/^app\/(api|admin)\//.test(p));
+  const found = sources.filter((p) => /\/request-proposal(?![\w/-])|["'`]\/contact(?![\w/-])/.test(code(p)));
+  assert.deepEqual(found.filter((p) => !OLD_LINKS[p]), []);
+  assert.equal(git("diff", "--name-only", W27_D1_BASE, "--", "app/api", "components/ProposalForm.js", "components/ContactEnquiryForm.js", "components/ContactForm.js", "components/proposal", "lib", ":!lib/course-photos.js", "supabase", "middleware.ts", "next.config.mjs", "package.json", "package-lock.json", "app/admin").trim(), "");
+  assert.equal(git("ls-files", "--others", "--exclude-standard", "--", "app", "lib", "supabase").trim(), "");
+  // The old form itself changed in one place only: its WhatsApp link obeys the Privacy Notice (GO D-1B).
+  const form = "components/ProposalWizard.js", now = read(form).split("\n"), was = git("show", `${W27_D1_BASE}:${form}`).split("\n");
+  assert.deepEqual(now.filter((l) => !was.includes(l)).map((l) => /import WhatsAppLink from|<WhatsAppLink instead=\{text\.aside\.whatsapp\.label\}/.test(l)), [true, true]);
+  assert.equal(was.filter((l) => !now.includes(l)).length, 1);
+});
+check("KV-5: course, category, catalogue and article links open the new form on the right side", () => {
+  const corporate = "/enquiry?type=corporate&source=direct";
+  const course = (hasRegistration: boolean, registerHref: string) => hrefs(render(load("components/course/CourseEnquiryPaths.js").default, "/training/basic", { course: { slug: "basic", title: "Basic" }, hasRegistration, registerHref }));
+  const paths = course(false, "/calendar");
+  assert.ok(paths.includes("/calendar") && !paths.some((h) => /registration/.test(h)), "registration closed: upcoming sessions only");
+  assert.ok(course(true, "/registration/S1").includes("/registration/S1"), "registration open: the address the page decided on");
+  assert.doesNotMatch(code("components/course/CourseEnquiryPaths.js"), /["'`]\/registration|publicRegistrationEnabled/, "the component never decides or builds a registration address");
+  assert.ok(paths.includes("/enquiry?course=basic&source=course-enquire"), `individual: ${paths}`);
+  assert.ok(paths.some((h) => /^\/enquiry\?/.test(h) && h.includes("type=corporate") && h.includes("course=basic")), `company: ${paths}`);
+  assert.deepEqual(paths.filter((h) => LEGACY.test(h)), []);
+  assert.doesNotMatch(JSON.stringify(courseContent), /request-proposal|"\/contact/);
+  assert.equal(scaffoldingContent.corporate.primary.href, corporate);
+  assert.match(trainingContent.hero.secondary.href, /^\/enquiry\?type=corporate/);
+  assert.match(trainingContent.corporate.primary.href, /^\/enquiry\?type=corporate/);
+  assert.match(read("app/insights/[slug]/page.js"), /const enquiryLink = \(href\) => \(href === "\/request-proposal" \? CORPORATE_ENQUIRY : href\);/);
+  assert.match(read("app/insights/[slug]/page.js"), /const CORPORATE_ENQUIRY = "\/enquiry\?type=corporate&source=direct";/);
+  assert.match(read("app/insights/[slug]/page.js"), /href=\{enquiryLink\(item\.ctaHref\) \|\|/);
+  assert.match(read("app/insights/[slug]/page.js"), /relatedIndustries \|\| \[\]\)\]\.map\(enquiryLink\)/);
+  const Sticky = load("components/StickyCta.js").default;
+  const bar = `<aside class="sticky-cta is-hidden" aria-label="Quick contact options" inert=""><a class="sticky-cta-proposal" href="${corporate.replace("&", "&amp;")}">Request Proposal</a></aside>`;
+  for (const path of ["/", "/index", "/ms", "/ms/training", "/ms/enquiry", "/ms/calendar", "/enquiry", "/verify", "/verify/UJIAN", "/w27-preview"]) assert.equal(render(Sticky, path), "", path);
+  for (const path of ["/about", "/services", "/training", "/training/working-at-height", "/calendar", "/contact", "/request-proposal", "/privacy", "/privacy/ms", "/indexes", "/index/about", "/training/index"]) assert.equal(render(Sticky, path), bar, path);
+});
+check("assistance panel: same channels and recipient as the form; email and WhatsApp are links only with a Privacy Notice", () => {
+  const Panel = load("components/w27/enquiry/AssistPanel.js").default;
+  for (const [file, name] of [["content/en/enquiry.js", "enquiryEn"], ["content/ms/enquiry.js", "enquiryMs"]]) {
+    const module = load(file) as Record<string, any>; const copy = module[name] ?? Object.values(module).find((v: any) => v?.assist);
+    for (const [type, email] of [["individual", "admin@terasuniversal.com.my"], ["corporate", "training@terasuniversal.com.my"]]) {
+      const links = (privacyAvailable: unknown) => hrefs(render(Panel, "/enquiry", { copy, type, photo: null, privacyAvailable }));
+      const wa = "https://wa.me/60195193834", mail = `mailto:${email}`;
+      assert.deepEqual(links(true), [...(type === "corporate" ? [mail, wa] : [wa, mail]), "tel:+60195193834"], `${file} ${type}`);
+      for (const none of [false, null, undefined, "true"]) assert.deepEqual(links(none), ["tel:+60195193834"], `${file} ${type} without a notice`);
+      assert.ok(render(Panel, "/enquiry", { copy, type, photo: null, privacyAvailable: false }).includes(email), "the address stays readable");
+    }
+  }
+});
+check("KV-6: no public page shows a generic course graphic", () => {
+  const sources = files("app", "components", "content").filter((p) => /\.(js|tsx?)$/.test(p) && !p.startsWith("components/home/") && p !== "content/en/home.js" && p !== "app/w27-preview/page.js");
+  assert.deepEqual(sources.filter((p) => /panel-[a-z0-9-]*\.svg|course\.image/.test(code(p))), []);
+});
+
+// ---- certificate pages: both real readers, with a counted synthetic lookup ----------------------------------------
+const NUMBER = "TU/AWA/2026/0001";
+const FOUND = { found: true, certificate_number: NUMBER, holder_name: "PESERTA UJIAN", participant_code_masked: "TU-***-01", company: "SYARIKAT UJIAN", course_title: "Kursus Ujian",
+  training_start_date: "2026-03-02", training_end_date: "2026-03-04", issue_date: "2026-04-05", expiry_date: "2028-05-04", status: "valid", is_valid: true, verified_at: "2026-12-25T18:30:00Z" };
+const PRIVATE = { ic_number: "SULIT-IC", phone: "SULIT-TEL", email: "SULIT-EMEL", id: "SULIT-ID", participant_code: "SULIT-KOD" };
+async function certificate(page: "search" | "qr", value: string, answer: { data?: unknown; error?: { message: string } | null }, lang = "") {
+  const calls: unknown[][] = [];
+  const logged: string[] = [];
+  const loadIn = loader({
+    "next/headers": { headers: async () => new Map([["x-forwarded-for", "203.0.113.7, 10.0.0.1"], ["user-agent", "UJIAN"]]) },
+    "lib/supabase/server.ts": { createSupabaseServerClient: async () => ({ rpc: async (...args: unknown[]) => { calls.push(args); return { data: null, error: null, ...answer }; } }) },
+  });
+  const file = page === "search" ? "app/verify/page.tsx" : "app/verify/[token]/page.tsx";
+  const module = loadIn(file), query = `${page === "search" && value ? `q=${encodeURIComponent(value)}&` : ""}${lang && `lang=${lang}`}`;
+  const error = console.error; console.error = (...args: unknown[]) => { logged.push(JSON.stringify(args)); };
+  try {
+    const element = await module.default(page === "search" ? { searchParams: Promise.resolve({ q: value || undefined }) } : { params: Promise.resolve({ token: value }) });
+    return { calls, logged, module, out: html(element, page === "search" ? "/verify" : `/verify/${value}`, query) };
+  } finally { console.error = error; }
+}
+await checkAsync("certificate: each page makes exactly one lookup with the same arguments, also in Malay; an empty search makes none", async () => {
+  assert.equal(git("diff", "--name-only", W27_D1_BASE, "--", ":(literal)app/verify/[token]/page.tsx", "lib/public-verification-rpc.ts", "lib/public-verification-training.ts").trim(), "", "QR page, normalisation and dates");
+  assert.equal(git("ls-files", "--", ":(literal)app/verify/[token]/page.tsx").trim(), "app/verify/[token]/page.tsx", "the literal path is really compared");
+  const want = [["verify_and_log", { p_query: NUMBER, p_method: "auto", p_ip: "203.0.113.7", p_ua: "UJIAN" }]];
+  for (const lang of ["", "ms"]) {
+    assert.deepEqual((await certificate("search", NUMBER, { data: [FOUND] }, lang)).calls, want);
+    assert.deepEqual((await certificate("qr", encodeURIComponent(NUMBER), { data: [FOUND] }, lang)).calls, want);
+    assert.deepEqual((await certificate("search", "", {}, lang)).calls, []);
+  }
+  assert.deepEqual((await certificate("search", `  ${NUMBER} `, { data: [FOUND] })).calls, want, "trimmed");
+  assert.equal(((await certificate("qr", "%E0%A4%A", { data: [] })).calls[0][1] as { p_query: string }).p_query, "%E0%A4%A", "a damaged address is looked up as it is");
+  for (const p of ["components/w27/verify/VerifyFrame.js", "app/verify/VerificationResult.tsx"]) assert.doesNotMatch(code(p), /\.rpc\(|fetch\(|router\.|useRouter|supabase/i, `${p}: changing the language makes no request`);
+});
+await checkAsync("certificate: every status, a missing one, a failed lookup and an unexpected answer are told apart, in both languages", async () => {
+  const cases: [string, object, string, string][] = [
+    ["valid", { data: [FOUND] }, "Valid certificate", "Sijil sah"],
+    ["one row as an object", { data: FOUND }, "Valid certificate", "Sijil sah"],
+    ["revoked", { data: [{ ...FOUND, status: "revoked", is_valid: false }] }, "Certificate revoked", "Sijil telah dibatalkan"],
+    ["expired", { data: [{ ...FOUND, status: "expired", is_valid: false }] }, "Certificate expired", "Sijil telah tamat tempoh"],
+    ["another status", { data: [{ ...FOUND, status: "suspended", is_valid: false }] }, "Certificate suspended", "Status sijil: suspended"],
+    ["not found", { data: [] }, "Certificate not found", "Sijil tidak ditemui"],
+    ["found: false", { data: [{ found: false }] }, "Certificate not found", "Sijil tidak ditemui"],
+    ["failed lookup", { data: null, error: { message: "SULIT-DB" } }, "Verification temporarily unavailable", "Semakan tidak dapat dibuat buat sementara waktu"],
+    ["two rows", { data: [FOUND, FOUND] }, "Verification temporarily unavailable", "Semakan tidak dapat dibuat buat sementara waktu"],
+    ["wrong shape", { data: [{ status: "valid" }] }, "Verification temporarily unavailable", "Semakan tidak dapat dibuat buat sementara waktu"],
+  ];
+  for (const [name, answer, en, ms] of cases) for (const page of ["search", "qr"] as const) for (const [lang, title] of [["", en], ["ms", ms]]) {
+    const { out, logged } = await certificate(page, NUMBER, answer, lang);
+    const results = [...out.matchAll(/role="status"><div class="head">.*?<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
+    assert.deepEqual(results, [title], `${name} ${page} ${lang || "en"}`);
+    assert.equal(/Valid certificate|Sijil sah/.test(results[0]), Boolean((answer as { data: any }).data?.[0]?.is_valid ?? (answer as { data: any }).data?.is_valid) && !/two rows/.test(name), `${name}: only a valid certificate is called valid`);
+    assert.doesNotMatch(out, /SULIT-DB/);
+    assert.equal(logged.length, /failed|two rows|wrong/.test(name) ? 1 : 0, `${name}: logged`);
+    assert.ok(!logged.join().includes(NUMBER), "the submitted number is not logged");
+  }
+});
+await checkAsync("certificate: only the public fields are shown, the participant ID masked; dates agree in both languages; results are never indexed", async () => {
+  const facts = (out: string) => [...out.matchAll(/<dt>([^<]*)<\/dt><dd>([^<]*)<\/dd>/g)].map((m) => [m[1], m[2]]);
+  for (const page of ["search", "qr"] as const) {
+    const en = await certificate(page, NUMBER, { data: [{ ...FOUND, ...PRIVATE }] }), ms = await certificate(page, NUMBER, { data: [{ ...FOUND, ...PRIVATE }] }, "ms");
+    for (const { out } of [en, ms]) assert.doesNotMatch(out, /SULIT/, "a private field that the database might return is not shown");
+    // Written out by hand from FOUND: every date is in another month, and the time is Malaysian (18:30 UTC is 2:30 the next day).
+    assert.deepEqual(facts(en.out), [["Certificate no.", NUMBER], ["Participant", "PESERTA UJIAN"], ["Participant ID", "TU-***-01"], ["Company", "SYARIKAT UJIAN"], ["Course", "Kursus Ujian"],
+      ["Training Period", "2 March 2026 – 4 March 2026"], ["Issue date", "5 April 2026"], ["Expiry date", "4 May 2028"], ["Verified", "26/12/2026, 2:30:00 am"]]);
+    assert.deepEqual(facts(ms.out), [["No. sijil", NUMBER], ["Peserta", "PESERTA UJIAN"], ["ID peserta", "TU-***-01"], ["Syarikat", "SYARIKAT UJIAN"], ["Kursus", "Kursus Ujian"],
+      ["Tempoh latihan", "2 Mac 2026 – 4 Mac 2026"], ["Tarikh dikeluarkan", "5 April 2026"], ["Tarikh luput", "4 Mei 2028"], ["Disemak pada", "26/12/2026, 2:30:00 PG"]]);
+    const bare = await certificate(page, NUMBER, { data: [{ ...FOUND, participant_code_masked: null, company: null, expiry_date: null, training_start_date: null, training_end_date: null }] });
+    assert.deepEqual(facts(bare.out).map(([k]) => k), ["Certificate no.", "Participant", "Course", "Issue date", "Verified"], "empty fields are left out");
+  }
+  const search = (await certificate("search", "", {})).module, qr = (await certificate("qr", "X", { data: [] })).module;
+  assert.deepEqual((await search.generateMetadata({ searchParams: Promise.resolve({ q: "X" }) })).robots, { index: false, follow: false });
+  assert.deepEqual((await search.generateMetadata({ searchParams: Promise.resolve({}) })).robots, { index: true, follow: true });
+  assert.deepEqual(qr.metadata.robots, { index: false, follow: false });
+  const { verifyText: verify } = load("content/verify.js");
+  const shape = (v: unknown): unknown => (v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, shape(x)])) : typeof v);
+  assert.deepEqual(shape(verify.ms), shape(verify.en), "same keys in both languages");
+});
+
+const model = load("components/w27/calendar/year-model.js");
+const row = (over: object = {}) => ({ id: "U-1", programme: "BSS", start_date: "2027-03-02", end_date: "2027-03-03", publicDisplay: true, hold: false, ...over });
+const shown = (...rows: object[]) => model.createYearModel(rows, [], 2027, "2027-01-01").sessions.length;
+check("calendar: only approved sessions that are not on hold and have the right number of days are shown", () => {
+  assert.equal(shown(row()), 1);
+  for (const over of [{ hold: true }, { hold: undefined }, { hold: "false" }, { publicDisplay: false }, { publicDisplay: "yes" }, { publicDisplay: undefined }, { end_date: "2027-03-04" }, { end_date: "2027-03-02" }, { programme: "XXX" }, { id: "" }, { start_date: "2027-02-30" }, { start_date: "2028-03-02", end_date: "2028-03-03" }]) assert.equal(shown(row(over)), 0, JSON.stringify(over));
+  assert.equal(shown(row(), row()), 0, "a repeated id is not trusted");
+  for (const code of ["BSS", "ISS", "ASS"]) assert.equal(model.PROGRAMMES[code].days, 2, code);
+  assert.deepEqual(Object.values(model.PROGRAMMES).map((p: any) => p.days), [10, 10, 10, 2, 2, 2, 2, 2, 2]);
+});
+const HERE = { TERAS_W27_CALENDAR_SAMPLE: `local:${hostname()}` }; // the switch, naming this computer
+check("calendar: no real schedule is in the site; the invented sample appears only on a computer that names itself, never on Vercel", () => {
+  const { getYearCalendar } = load("components/w27/calendar/source.js");
+  const none = (env: object) => { const { sessions, sample } = getYearCalendar(env); assert.deepEqual([sessions.length, sample], [0, false], JSON.stringify(env)); };
+  none({});
+  for (const value of ["on", "true", "1", "local", "local:", `local:${hostname()}x`, "local:another-computer", ` local:${hostname()}`]) none({ TERAS_W27_CALENDAR_SAMPLE: value });
+  for (const VERCEL_ENV of ["production", "preview", "development", "staging"]) none({ ...HERE, VERCEL_ENV });
+  none({ ...HERE, VERCEL: "1" });
+  const sample = getYearCalendar(HERE);
+  assert.equal(sample.sample, true);
+  assert.equal(sample.sessions.length, 31, "the three must-never-show rows are left out");
+  assert.ok(sample.sessions.every((s: { id: string }) => s.id.startsWith("SAMPLE-")));
+  assert.deepEqual(files("app", "components", "lib", ".").filter((p) => /\.(js|tsx?|mjs|json|env.*)$/.test(p) && !p.startsWith("scripts/") && /TERAS_W27_CALENDAR_SAMPLE/.test(read(p))), ["components/w27/calendar/source.js"], "one reader, and no file sets it");
+});
+await checkAsync("calendar: with the sample on, both pages wait for the request, so no build can store the invented sessions; with it off they never do", async () => {
+  const name = "TERAS_W27_CALENDAR_SAMPLE", before = process.env[name], open = { params: Promise.resolve({}), searchParams: Promise.resolve({}) };
+  try {
+    for (const [value, asked] of [[HERE[name], true], ["", false], ["local:another-computer", false]] as const) for (const [path, file] of [["/calendar", "app/calendar/page.js"], ["/ms/calendar", "app/ms/calendar/page.js"]]) {
+      let waited = 0; process.env[name] = value;
+      const page = loader({ "next/server": { connection: async () => { waited += 1; } }, "lib/public-content.ts": { ...load("lib/public-content.ts"), getPublishedSchedulesWithState: async () => ({ schedules: [], error: false }) } })(file).default;
+      const out = html(await page(open), path);
+      assert.deepEqual([waited, out.includes(load("content/calendar-year.js").calendarYear?.[path === "/calendar" ? "en" : "ms"]?.sample ?? "role=\"note\"")], [asked ? 1 : 0, asked], `${path} ${value || "off"}`);
+    }
+  } finally { if (before === undefined) delete process.env[name]; else process.env[name] = before; }
+  assert.match(code("components/w27/calendar/source.js"), /if \(sampleHere\(process\.env\)\) await connection\(\);\n  return getYearCalendar\(\);/, "the switch is read again after the request arrives");
+  for (const p of ["app/enquiry/page.js", "app/ms/enquiry/page.js"]) assert.match(code(p), /await searchParams/, `${p}: made for each request, so its dates follow the switch too`);
+});
+check("calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; without one, the telephone number", () => {
+  for (const published of [true, false]) for (const lang of ["en", "ms"]) {
+    const loadIn = loader({ "lib/privacy-publication.js": { ...load("lib/privacy-publication.js"), privacyPublished: published } });
+    const out = render(loadIn("components/w27/calendar/YearCalendar.js").default, "/calendar", { lang, ...loadIn("components/w27/calendar/source.js").getYearCalendar(HERE) });
+    const links = hrefs(out), wa = links.filter((h) => /wa\.me/.test(h)).length, tel = links.filter((h) => h.startsWith("tel:")).length;
+    assert.ok(published ? wa > 0 && tel === 0 : wa === 0 && tel > 0, `${lang} notice ${published}: WhatsApp ${wa}, telephone ${tel}`);
+    assert.equal(links.filter((h) => h.startsWith("mailto:")).length, 0);
+  }
+});
+check("calendar: the spoken name of every bar starts with its visible text (WCAG 2.5.3)", () => {
+  const { getYearCalendar } = load("components/w27/calendar/source.js");
+  const html = render(load("components/w27/calendar/YearCalendar.js").default, "/calendar", { lang: "en", ...getYearCalendar(HERE) });
+  const bars = [...html.matchAll(/<a [^>]*aria-label="([^"]*)"[^>]*>([^<]*)<\/a>/g)].filter((m) => /class=/.test(m[0]));
+  assert.ok(bars.length > 20, String(bars.length));
+  for (const [, name, text] of bars) assert.ok(name.startsWith(`${text}, `), `${text}: ${name}`);
+});
+check("calendar: a session keeps to its month rows, across a month end, without overlapping bars", () => {
+  const { getYearCalendar } = load("components/w27/calendar/source.js");
+  const months = model.yearMonths(getYearCalendar(HERE));
+  assert.equal(months.length, 12);
+  assert.equal(months.reduce((n: number, m: any) => n + m.starting.length, 0), 31);
+  for (const m of months) for (const a of m.bars) for (const b of m.bars) if (a !== b && a.lane === b.lane) assert.ok(a.to < b.from || b.to < a.from, `${m.first}: ${a.row.id} ${b.row.id}`);
+});
+check("styles: only the frame style sheet reaches outside its own components, and only into the page after the W27 header", () => {
+  const css = Object.keys(W27_D1_ADDED).filter((p) => p.endsWith(".css"));
+  assert.deepEqual(css.sort(), ["components/w27/calendar/year.module.css", "components/w27/frame/frame.module.css", "components/w27/verify/verify.module.css"]);
+  for (const p of css) {
+    const text = read(p).replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(text, /@import|@font-face|url\(/, p);
+    if (!p.includes("/frame/")) assert.doesNotMatch(text, /:global/, p);
+    for (const line of text.split(/[{}]/).filter((part, i, all) => /:global/.test(part) && i < all.length - 1)) for (const selector of line.split(/,(?![^(]*\))/)) if (/:global/.test(selector)) assert.match(selector.trim(), /^\.top ~ main /, selector);
+  }
+});
+// The same three folders and file types as public-design-foundation-contract.mts; every import is resolved to the file it opens.
+const SOURCES = files("app", "components", "lib").filter((p) => /\.(jsx?|tsx?|css)$/.test(p));
+const importsOf = (p: string) => [...read(p).matchAll(/(?:from\s*|import\s*|import\(\s*|require\(\s*|@import\s+(?:url\()?)["'`]([^"'`]+)["'`]/g)].map((m) => local(p, m[1]));
+const KIT = /^components\/premium(\/|$)/, W27 = /^components\/w27(\/|$)/;
+check("isolation, current files: who uses the W27 components and the Premium kit, exactly", () => {
+  const users = (kind: RegExp, own: string) => SOURCES.filter((p) => !p.startsWith(own) && importsOf(p).some((spec) => kind.test(spec))).sort();
+  assert.deepEqual(users(W27, "components/w27/"), ["app/calendar/page.js", "app/enquiry/page.js", "app/ms/calendar/page.js", "app/ms/enquiry/page.js", "app/ms/page.js", "app/ms/training/page.js", "app/page.js",
+    "app/verify/VerificationResult.tsx", "app/verify/page.tsx", "app/w27-preview/page.js", "components/premium/PremiumFooter.js", "components/premium/PremiumHeader.js"]);
+  const kit = users(KIT, "components/premium/");
+  assert.deepEqual(kit.filter((p) => /^(app\/(admin|api|verify|registration|payments|feedback|enquiry|ms)|components\/(admin|public|w27))\//.test(p)), []);
+  assert.deepEqual(kit, git("grep", "-lE", "(from|import) +[\"'][^\"']*(/premium/|premium\\.module\\.css)", W27_D1_BASE, "--", "app", "components", "lib").trim().split("\n").map((l) => l.replace(/^[^:]+:/, ""))
+    .filter((p) => !p.startsWith("components/premium/")).sort(), "the same files as before D-1");
+  for (const p of ["app/verify/VerificationResult.tsx", "app/verify/page.tsx"]) for (const spec of importsOf(p).filter((x) => W27.test(x))) assert.match(spec, /^components\/w27\/(?:verify\/|W27Footer(?:Ms)?$|fonts$|w27\.module\.css$)/, `${p}: ${spec}`);
+  assert.deepEqual(importsOf("app/calendar/page.js").filter((x) => W27.test(x)).filter((x) => !/w27\/(?:calendar\/|fonts$|w27\.module\.css$)/.test(x)), []);
+  for (const p of SOURCES.filter((x) => x.startsWith("components/w27/") && x.endsWith(".css") && !x.includes("/frame/"))) assert.doesNotMatch(read(p).replace(/\/\*[\s\S]*?\*\//g, ""), /@import|@font-face|:global/, p);
+  assert.deepEqual(SOURCES.filter((p) => p.startsWith("components/w27/") && importsOf(p).some((x) => KIT.test(x))), ["components/w27/frame/FrameFooter.js", "components/w27/frame/FrameHeader.js"].filter((p) => importsOf(p).some((x) => KIT.test(x))), "W27 components do not use the Premium kit");
+  assert.doesNotMatch(read("app/globals.css"), /w27/);
+});
+check("course photographs, current files: the seven approved courses and no other; descriptions make no safety or certification claim", () => {
+  const { COURSE_PHOTOS, coursePhoto } = load("lib/course-photos.js"), slugs = load("data/courseCatalog.js").courseCatalog.map((c: { slug: string }) => c.slug);
+  const photo = (id: string) => `/images/w27/card-${id}-960.webp`;
+  const map: Record<string, string> = { "basic-scaffolder-level-1": "T095", "intermediate-scaffolder-level-2": "T095", "advanced-scaffolder-level-3": "T095", "scaffolding-inspector-basic": "T234", "scaffolding-inspector-intermediate": "T234", "scaffolding-inspector-advanced": "T234", "working-at-height": "T495" };
+  assert.deepEqual(Object.fromEntries(Object.entries(COURSE_PHOTOS).map(([slug, p]: [string, any]) => [slug, p.src])), Object.fromEntries(Object.entries(map).map(([slug, id]) => [slug, photo(id)])));
+  for (const slug of slugs) assert.equal(coursePhoto(slug)?.src ?? null, slug in map ? photo(map[slug]) : null, slug);
+  for (const slug of Object.keys(map)) assert.ok(slugs.includes(slug), slug);
+  for (const p of Object.values(COURSE_PHOTOS) as { alt: string; src: string }[]) {
+    assert.ok(p.alt.length > 40 && existsSync(at(`public${p.src}`)), p.alt);
+    assert.doesNotMatch(p.alt, /\b(DOSH|JKKP|CIDB|NIOSH|MOF)\b|HRD ?Corp|accredit|approved|certified|secured|anchored|guarantee|Jitra/i);
+    assert.doesNotMatch(p.alt, /AI-generated|MSA|STANLEY|\bCE\b/, p.alt); // the historical rule of ft1a-course-page-contract.mts, on the current text
+  }
+});
+
+// ---- whole public pages from the current files, with the Privacy Notice published and not published ----------------
+const slugsOf = (file: string, name: string) => load(file)[name].map((x: { slug: string }) => x.slug) as string[];
+const EVERY: [string, string, object?, object?][] = [["/", "app/page.js"], ...["about", "calendar", "contact", "corporate-training", "enquiry", "faq", "gallery", "industries", "insights", "ms", "ms/calendar", "ms/enquiry", "ms/training", "request-proposal", "request-proposal/success", "resources", "search", "services", "services/scaffolding", "stories", "training", "training/scaffolding-competency"].map((p) => [`/${p}`, `app/${p}/page.js`] as [string, string]),
+  ["/verify", "app/verify/page.tsx"], ["/privacy", "app/privacy/[[...lang]]/page.js"], ["/privacy/ms", "app/privacy/[[...lang]]/page.js", { lang: ["ms"] }], ["/tiada", "app/not-found.js"],
+  ...slugsOf("data/courseCatalog.js", "courseCatalog").map((slug) => [`/training/${slug}`, "app/training/[slug]/page.js", { slug }] as [string, string, object]),
+  ...slugsOf("data/industries.js", "industries").map((slug) => [`/industries/${slug}`, "app/industries/[slug]/page.js", { slug }] as [string, string, object]),
+  ...slugsOf("data/insights.js", "insights").map((slug) => [`/insights/${slug}`, "app/insights/[slug]/page.js", { slug }] as [string, string, object])];
+type Page = { path: string; out: string; whole: string; links: string[] };
+// The route segments that the root layout reads (HtmlLang).
+const tree = (path: string) => ["", { children: path.split("/").filter(Boolean).reduceRight((children: object, segment) => [segment, { children }] as any, ["__PAGE__", {}] as any) }];
+async function pages(published: boolean, schedules: object[] = [], only = EVERY) {
+  const loadIn = loader({
+    "lib/privacy-publication.js": { ...load("lib/privacy-publication.js"), privacyPublished: published },
+    "next/headers": { headers: async () => new Map(), cookies: async () => ({ get() {}, getAll: () => [] }) },
+    "lib/public-content.ts": { ...load("lib/public-content.ts"), getPublishedSchedulesWithState: async () => ({ schedules, error: false }), getUpcomingSchedules: async () => schedules },
+  });
+  const list: Page[] = [];
+  for (const [path, file, params = {}, query = {}] of only) {
+    let element;
+    // A page with dynamicParams = false exists only for the addresses it lists: any other one is a 404 from the router.
+    const module = loadIn(file), set = (o: object) => JSON.stringify(Object.entries(o).filter(([, v]) => v?.length));
+    if (module.dynamicParams === false && !(await module.generateStaticParams()).some((x: object) => set(x) === set(params))) continue;
+    try { element = await module.default({ params: Promise.resolve(params), searchParams: Promise.resolve(query) }); }
+    catch (error) { if (/NEXT_(NOT_FOUND|HTTP_ERROR_FALLBACK;404)/.test(String((error as { digest?: string }).digest))) continue; throw error; }
+    const out = html(element, path, new URLSearchParams(query as Record<string, string>).toString());
+    const whole = html(createElement(LayoutRouterContext.Provider, { value: { parentTree: tree(path) } }, createElement(loadIn("app/layout.js").default, null, element)), path);
+    list.push({ path, out, whole, links: hrefs(out) });
+  }
+  return list;
+}
+const [withNotice, withoutNotice] = [await pages(true), await pages(false)];
+const each = (list: Page[], test: (p: Page) => void) => { for (const p of list) test(p); };
+const outside = (out: string) => out.replace(/<main\b[\s\S]*<\/main>/, "<main></main>");
+check(`pages: all ${EVERY.length} public pages render; without a Privacy Notice only the notice itself is missing`, () => {
+  assert.ok(withNotice.length === EVERY.length && EVERY.length > 45, String(withNotice.length));
+  assert.deepEqual(EVERY.map(([p]) => p).filter((p) => !withoutNotice.some((x) => x.path === p)), ["/privacy", "/privacy/ms"]);
+});
+check("pages: one header before one <main>, one footer after it, one H1 in it, every image with an alt attribute, and a skip link to <main>", () => {
+  each([...withNotice, ...withoutNotice], ({ path, out }) => {
+    const count = (re: RegExp, s = out) => (s.match(re) ?? []).length;
+    assert.deepEqual([count(/<main\b/g), count(/<header\b/g, outside(out)), count(/<footer\b/g, outside(out)), count(/<h1\b/g)], [1, 1, 1, 1], `${path}: main, header, footer, H1`);
+    assert.match(outside(out), /<header\b[\s\S]*<main><\/main>[\s\S]*<footer\b/, `${path}: order`);
+    assert.match(out.match(/<main\b[\s\S]*<\/main>/)![0], /<h1\b/, `${path}: H1 in <main>`);
+    assert.deepEqual([...out.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((tag) => !/\salt="/.test(tag)), [], `${path}: alt`);
+    assert.deepEqual([...out.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]).filter((id, i, all) => all.indexOf(id) !== i), [], `${path}: repeated id`);
+  });
+  assert.match(render(load("components/SkipLink.js").default, "/about"), /href="#main-content"[^>]*>Skip to main content</);
+  assert.match(render(load("components/SkipLink.js").default, "/ms"), /lang="ms">Langkau ke kandungan utama</);
+});
+check("pages inside the real root layout: language, skip link first, the page in #main-content, the contact bar on exactly the pages that had it, no repeated id", () => {
+  const noBar = ["/", "/enquiry", "/ms", "/ms/calendar", "/ms/enquiry", "/ms/training", "/verify"];
+  each([...withNotice, ...withoutNotice], ({ path, out, whole }) => {
+    assert.match(whole, new RegExp(`^<html lang="${/^\/ms(\/|$)/.test(path) || path === "/privacy/ms" ? "ms" : "en"}"`), path);
+    const body = whole.slice(whole.indexOf("<body>") + 6);
+    assert.match(body, /^<a href="#main-content" class="skip-link"/, `${path}: skip link first`);
+    // React numbers its generated ids by place in the tree and moves <link> elements to <head>; apart from those the page must be the same.
+    const same = (o: string) => o.replace(/:R\w*:/g, ":R:").replace(/<link [^>]*>/g, ""), [inside, bar] = [same(`<div id="main-content">${out}</div>`), same(body)];
+    assert.ok(bar.includes(inside), `${path}: the page is inside #main-content`);
+    assert.equal(bar.slice(bar.indexOf(inside) + inside.length).split('<aside class="sticky-cta is-hidden"').length - 1, noBar.includes(path) ? 0 : 1, `${path}: contact bar`);
+    assert.deepEqual([...whole.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]).filter((id, i, all) => all.indexOf(id) !== i), [], `${path}: repeated id`);
+  });
+});
+check("header and menu, current file: logo with a name, modal dialog, focus moves in, stays in, returns; Escape closes; no inline script", () => {
+  const header = read("components/w27/W27Header.js");
+  for (const re of [/role="dialog" aria-modal="true" aria-label="Site menu"/, /aria-expanded=\{open\} aria-controls="w27-menu"/, /if \(event\.key === "Escape"\) \{ setOpen\(false\); return; \}/, /event\.shiftKey && document\.activeElement === first/,
+    /if \(open\) closeBtn\.current\?\.focus\(\);\s*else if \(wasOpen\.current\) openBtn\.current\?\.focus\(\);/]) assert.match(header, re);
+  each(withNotice, ({ path, out }) => {
+    assert.match(out, /<a class="logo" href="\/(?:ms)?"><img src="[^"]+" alt="TERAS UNIVERSAL, [^"]+"/, path);
+    assert.match(out, /id="w27-menu" role="dialog" aria-modal="true"/, path);
+    assert.doesNotMatch(outside(out), /<script/, path);
+  });
+});
+check("links: every internal link on every page opens an existing page or file, and every #anchor exists there", () => {
+  const routes = files("app").filter((p) => /(^app|\/)(page|route)\.(js|tsx?)$/.test(p)).map((p) => new RegExp(`^/${p.replace(/^app\/?/, "").replace(/\/?(page|route)\.\w+$/, "").replace(/\([^)]*\)\/?/g, "").replace(/\/?\[\[\.\.\.\w+\]\]/g, "(?:/.+)?").replace(/\[\w+\]/g, "[^/]+")}$`));
+  const byPath = new Map(withNotice.map((p) => [p.path, p]));
+  const moved = read("components/w27/W27LegacyAnchors.js"); // old homepage anchors that "/" itself sends on
+  each(withNotice, ({ path, whole }) => {
+    for (const href of new Set(hrefs(whole).filter((h) => /^[/#]/.test(h) && !h.startsWith("//")))) {
+      const url = new URL(href, `https://x.invalid${path}`);
+      if (path !== "/tiada" || url.pathname !== path) assert.ok(routes.some((re) => re.test(url.pathname)) || existsSync(at(`public${url.pathname}`)), `${path} -> ${href}`);
+      const target = byPath.get(url.pathname);
+      if (/^\/(training|industries|insights)\//.test(url.pathname)) assert.ok(target, `${path} -> ${href}: no such course, industry or article`);
+      if (url.hash) assert.ok(target, `${path} -> ${href}: a place on a page that is not checked here`);
+      if (url.hash) assert.ok(target!.whole.includes(`id="${url.hash.slice(1)}"`) || (url.pathname === "/" && new RegExp(`^  ${url.hash.slice(1)}: "`, "m").test(moved)), `${path} -> ${href}: no such place`);
+    }
+  });
+});
+check("footer: the same address, telephone and email in both languages; the Privacy Notice link only while the notice is published", () => {
+  const footer = (p: Page) => outside(p.out).match(/<footer\b[\s\S]*<\/footer>/)![0];
+  each(withNotice, (p) => { const links = hrefs(footer(p)); assert.ok(links.includes("tel:+60195193834") && links.includes("mailto:admin@terasuniversal.com.my"), p.path); assert.ok(links.some((h) => /^\/privacy(\/ms)?$/.test(h)), `${p.path}: notice`); });
+  each(withoutNotice, (p) => assert.ok(!hrefs(footer(p)).some((h) => h.startsWith("/privacy")), `${p.path}: no notice, no link`));
+  assert.ok(hrefs(footer(withNotice.find((p) => p.path === "/ms")!)).includes("/privacy/ms"));
+});
+check("WhatsApp: every link goes through the one component that obeys the Privacy Notice; without a notice no public page has one", () => {
+  const sources = files("app", "components").filter((p) => /\.(js|tsx?)$/.test(p) && !/^(app\/(admin|api)|components\/admin)\//.test(p) && p !== "components/public/WhatsAppLink.js");
+  // An <a> written directly, with WhatsApp anywhere in its attributes.
+  const raw = (p: string) => [...code(p).matchAll(/<a\s(?:[^>{]|\{(?:[^{}]|\{[^{}]*\})*\})*>/g)].map((m) => m[0]).filter((tag) => /wa\.me|whats ?app|supportHref/i.test(tag));
+  // The one exception: the previous homepage, kept unedited for rollback and imported by nothing (w27-legacy-unreferenced-contract.mts).
+  assert.deepEqual(sources.filter((p) => raw(p).length), ["components/home/HomeContact.js"]);
+  assert.deepEqual(SOURCES.filter((p) => importsOf(p).some((spec) => /HomeContact$/.test(spec))), []);
+  each(withoutNotice, ({ path, out }) => assert.doesNotMatch(out, /wa\.me|api\.whatsapp|"whatsapp:/i, path));
+  assert.ok(withNotice.every(({ out }) => /href="https:\/\/wa\.me\/60195193834/.test(out)), "with the notice every page has its WhatsApp link");
+  each(withNotice, ({ path, links }) => { for (const h of links.filter((x) => /wa\.me/.test(x))) assert.match(h, /^https:\/\/wa\.me\/60195193834(\?text=|$)/, path); });
+});
+check("KV-5, rendered: no page links to the old enquiry forms except the language switch of those pages themselves; the other places are named", () => {
+  each(withNotice, ({ path, links }) => assert.deepEqual([...new Set(links.filter((h) => LEGACY.test(h)))], LEGACY.test(path) ? [path] : [], path));
+  assert.match(renderToStaticMarkup(createElement(load("app/calendar/loading.js").default)), /<noscript>.*href="\/contact".*<\/noscript>/, "visitors without JavaScript");
+  assert.match(read("app/program-tajaan-ypm/route.js"), /<a href="\/contact">/, "the 410 page of the retired programme (D1 Sponsorship file, unchanged)");
+  const map = read("app/sitemap.js"); for (const p of ["contact", "request-proposal"]) assert.match(map, new RegExp(`"/${p}"`), "the sitemap lists both pages while they are public");
+});
+// Each industry as its own page and the two forms must show it, written by hand.
+const INDUSTRY_NAMES: Record<string, [string, string]> = { "oil-gas": ["Oil & Gas", "Minyak dan gas"], construction: ["Construction", "Pembinaan"], petrochemical: ["Petrochemical", "Petrokimia"], "power-utilities": ["Power & Utilities", "Tenaga dan utiliti"],
+  manufacturing: ["Manufacturing", "Pembuatan"], "marine-offshore": ["Marine & Offshore", "Marin dan luar pesisir"], "heavy-industry": ["Heavy Industry", "Industri berat"], "government-glc": ["Government & GLC", "Kerajaan dan GLC"] };
+const INDUSTRIES = Object.keys(INDUSTRY_NAMES);
+check("enquiry context: each page sends the form exactly the type, course, industry and source written here, and the form keeps them when it opens and when the language changes", () => {
+  const { enquirySearch, enquiryPrefill } = load("components/w27/enquiry/enquiry.js"), { courseCatalog } = load("data/courseCatalog.js");
+  assert.match(code("components/w27/enquiry/EnquiryView.js"), /const searchFor = \(chosen\) => enquirySearch\(\{ \.\.\.chosen, source, industry \}, form\.courses, form\.sessions\);\n  const search = searchFor\(selection\);/, "the address and both language links are built from the same choices");
+  // Written out by hand: what each page's own content must send to the form. The header and footer are checked with KV-4.
+  const direct = "type=corporate&source=direct", slugs = courseCatalog.map((c: { slug: string }) => c.slug) as string[];
+  const expected: Record<string, string[]> = { "/": ["source=direct", direct], "/ms": ["source=direct", direct], "/ms/training": ["source=direct", direct, ...slugs.map((c) => `course=${c}&source=course-enquire`)],
+    "/training": [direct, "type=corporate&source=training-hero", "type=corporate&source=training-catalogue", "type=corporate&source=training-corporate"], "/corporate-training": ["type=corporate&source=corporate-training"], "/industries": ["type=corporate&source=industries-hub"],
+    "/about": ["", direct], "/resources": ["", direct], "/ms/calendar": [""], "/tiada": [""], // "" is a plain link to the form
+    ...Object.fromEntries(["/calendar", "/contact", "/faq", "/insights", "/insights/training-needs-analysis", "/search", "/services", "/services/scaffolding", "/stories", "/training/scaffolding-competency"].map((p) => [p, [direct]])), ...Object.fromEntries(slugs.map((c) => [`/training/${c}`, [`course=${c}&source=course-enquire`, `type=corporate&course=${c}&source=course-enquire`]])),
+    ...Object.fromEntries(INDUSTRIES.map((i) => [`/industries/${i}`, [`type=corporate&industry=${i}&source=industry-page`]])) };
+  const queries = (p: Page) => [...new Set(hrefs(p.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).map((h) => h.replace(/^(\/ms)?\/enquiry\??/, "")))];
+  each(withNotice, (p) => assert.deepEqual(queries(p).sort(), [...(expected[p.path] ?? [])].sort(), p.path));
+  // Several buttons on a page can lead to the same address. How many is written here too, so that losing one of them is seen.
+  const repeated: Record<string, Record<string, number>> = { "/about": { "": 2 }, "/ms/training": { [direct]: 2, "source=direct": 2 }, "/corporate-training": { "type=corporate&source=corporate-training": 2 }, "/industries": { "type=corporate&source=industries-hub": 2 },
+    ...Object.fromEntries(["/", "/ms", "/calendar", "/contact", "/resources", "/search", "/stories", "/insights/training-needs-analysis"].map((p) => [p, { [direct]: 2 }])), "/services": { [direct]: 6 }, "/services/scaffolding": { [direct]: 3 },
+    ...Object.fromEntries(INDUSTRIES.map((i) => [`/industries/${i}`, { [`type=corporate&industry=${i}&source=industry-page`]: 2 }])) };
+  each(withNotice, (p) => { const all = hrefs(p.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).map((h) => h.replace(/^(\/ms)?\/enquiry\??/, ""));
+    for (const query of new Set(all)) assert.equal(all.filter((x) => x === query).length, repeated[p.path]?.[query] ?? 1, `${p.path}: number of links to "${query}"`); });
+  // Opening the form (also with Back or a reload: the address is the same) and changing the language keep every one of them.
+  const kept = (query: string, sessions: object[] = []) => new URLSearchParams(enquirySearch(Object.fromEntries(new URLSearchParams(query)), courseCatalog, sessions));
+  const sorted = (query: string | URLSearchParams) => [...new URLSearchParams(query)].sort();
+  for (const [path, list] of Object.entries(expected)) for (const query of list) assert.deepEqual(sorted(kept(query)), sorted(query), `${path}: ${query}`);
+  each(withNotice, ({ path, whole }) => { for (const h of hrefs(whole).filter((x) => /^(\/ms)?\/enquiry\?/.test(x))) assert.deepEqual(sorted(kept(h.split("?")[1])), sorted(h.split("?")[1]), `${path}: ${h}`); });
+  const dated = "course=working-at-height&session=2027-03-02&source=course-schedule", rows = [{ course: "working-at-height", start_date: "2027-03-02" }];
+  assert.deepEqual(sorted(kept(dated, rows)), sorted(dated), "a listed date stays"); assert.equal(kept(dated).get("session"), null, "a date that is not listed is dropped");
+  assert.equal(enquiryPrefill({ industry: "oil-gas" }, courseCatalog, []).industry, undefined, "an industry belongs to the company form");
+  for (const bad of ["ujian@example.com", "Oil-Gas", ["oil-gas"], "../x"]) assert.equal(enquirySearch({ type: "corporate", industry: bad, source: bad, name: "UJIAN", phone: "0123" }, courseCatalog, []), "?type=corporate", String(bad));
+});
+check("industry pages: the button in the opening section and the button at the end each open the company form with the industry of that page", () => {
+  for (const list of [withNotice, withoutNotice]) {
+    const shown = list.filter((p) => p.path.startsWith("/industries/"));
+    assert.deepEqual(shown.map((p) => p.path.slice(12)).sort(), [...INDUSTRIES].sort());
+    for (const { path, out } of shown) {
+      const main = out.match(/<main\b[\s\S]*<\/main>/)![0], slug = path.slice(12), target = `/enquiry?type=corporate&industry=${slug}&source=industry-page`;
+      // Exactly the content of one section, up to its own closing tag. Neither section has another one inside it.
+      const section = (name: string) => { const all = [...main.matchAll(new RegExp(`<section class="${name}"[^>]*>([\\s\\S]*?)</section>`, "g"))]; assert.equal(all.length, 1, `${path}: one section ${name}`); assert.doesNotMatch(all[0][1], /<section\b/, path); return all[0]; };
+      const links = (part: string) => [...part.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], m[2]].map((x) => x.replace(/&amp;/g, "&"))).filter(([h]) => h.startsWith("/enquiry"));
+      const opening = section("industry-hero"), end = section("corporateCta");
+      assert.deepEqual(links(opening[1]), [[target, `Request ${INDUSTRY_NAMES[slug][0]} Training`]], `${path}: opening button`);
+      assert.deepEqual(links(end[1]), [[target, "Request Corporate Training"]], `${path}: closing button`);
+      assert.ok(end.index! > opening.index! && !main.slice(end.index! + end[0].length).includes("<section"), `${path}: the second one closes the page`);
+      assert.equal(links(main).length, 2, `${path}: no such button anywhere else`);
+    }
+  }
+});
+const industryForms = await pages(true, [], INDUSTRIES.flatMap((industry) => ["", "ms/"].map((l) => [`/${l}enquiry`, `app/${l}enquiry/page.js`, {}, { type: "corporate", industry, source: "industry-page" }] as [string, string, object, object])));
+check("industry forms: opened from an industry page, the company form names that industry in the training area, in both languages", () => {
+  assert.equal(industryForms.length, 16);
+  industryForms.forEach(({ path, out }, n) => {
+    const slug = INDUSTRIES[n >> 1], fields = [...out.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]);
+    assert.deepEqual(fields.filter((x) => /id="[^"]*-area"/.test(x)).map((x) => x.match(/ value="([^"]*)"/)?.[1].replace(/&amp;/g, "&")), [INDUSTRY_NAMES[slug][n % 2]], `${path} ${slug}: training area`);
+    assert.deepEqual(fields.filter((x) => /type="radio"/.test(x) && / checked=""/.test(x)).map((x) => x.match(/ value="([^"]*)"/)?.[1]), ["corporate"], `${path} ${slug}: company form`);
+  });
+});
+check("enquiry context: the industry reaches the email and WhatsApp drafts in both languages, with or without a course; the source stays in the address only", () => {
+  const { prepareEnquiry } = load("components/w27/enquiry/enquiry.js"), { courseCatalog } = load("data/courseCatalog.js"), { findIndustry } = load("data/industries.js");
+  const title = courseCatalog.find((c: { slug: string }) => c.slug === "working-at-height").title;
+  const base = { name: "UJIAN", company: "SYARIKAT UJIAN", phone: "0123456789", email: "ujian@example.com", timeframe: "UJIAN", participants: "2-10", location: "teras" };
+  for (const [file, name, label, area] of [["content/en/enquiry.js", "enquiryEn", "Industry", "Course or area"], ["content/ms/enquiry.js", "enquiryMs", "Industri", "Kursus atau bidang"]]) {
+    const module = load(file) as Record<string, any>, copy = module[name] ?? Object.values(module).find((v: any) => v?.assist), industry = copy.industries?.["oil-gas"] ?? findIndustry("oil-gas").name;
+    const drafts = (draft: object, type = "corporate") => { const r = prepareEnquiry({ draft: { ...base, ...draft }, type, courses: courseCatalog, copy, privacyAvailable: true, industry }); assert.deepEqual(r.errors, {}); return [new URL(r.href).searchParams.get("text")!, r.email.text.replace(/\r/g, "")]; };
+    for (const text of drafts({ area: industry })) { assert.ok(text.includes(`\n${area}: ${industry}\n`)); assert.ok(!text.includes(`\n${label}: `), "not twice"); }
+    for (const text of drafts({ area: industry, course: "working-at-height" })) assert.ok(text.includes(`\n${area}: ${title}\n${label}: ${industry}\n`), text);
+    for (const text of drafts({ area: "BIDANG LAIN", course: "working-at-height" })) assert.ok(!text.includes(`\n${label}: `), "the visitor had changed it");
+    for (const text of drafts({ area: industry, course: "working-at-height" }, "individual")) assert.ok(!text.includes(industry), "an individual enquiry has no industry");
+    for (const text of drafts({ area: industry, source: "industry-page" })) assert.doesNotMatch(text, /industry-page/);
+  }
+  assert.match(code("components/w27/enquiry/EnquiryForm.js"), /prepareEnquiry\(\{ draft, type, courses, sessions, copy, privacyAvailable, industry: initialValues\.area \}\)/);
+  assert.match(code("components/w27/enquiry/EnquiryPage.js"), /const area = industry && \(copy\.industries\?\.\[industry\] \?\? findIndustry\(industry\)\.name\);[\s\S]*initialValues=\{\{ course, session, area \}\}/);
+});
+check("eBook page (HOLD, answers 404): its contact link opens the new form", () => {
+  assert.match(code("app/ebook/[[...ebook]]/page.js"), /<a href="\/enquiry">Contact TERAS<\/a>/);
+  assert.equal(code("app/ebook/[[...ebook]]/page.js").match(/enquiry/g)!.length, 1);
+});
+await checkAsync("session links: the header of the calendar and of a course with sessions points at the list on that page; no page invites online registration while it is off", async () => {
+  const slug = "working-at-height", day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const { courseCatalog } = load("data/courseCatalog.js");
+  const session = { id: "UJIAN-1", title: courseCatalog.find((c: { slug: string }) => c.slug === slug).title, slug, course_id: courseCatalog.find((c: { slug: string }) => c.slug === slug).crmCourseId, start_date: day(30), end_date: day(31), venue: "UJIAN", delivery_mode: "public", status: "open", registration_available: false };
+  const header = (p: Page) => hrefs(outside(p.out).split("<main>")[0]);
+  const calendar = withNotice.find((p) => p.path === "/calendar")!;
+  assert.equal(header(calendar).filter((h) => h === "#calendar-sessions").length, 2, "top line and menu");
+  assert.ok(calendar.out.includes('id="calendar-sessions"'));
+  for (const p of withNotice.filter((x) => !["/calendar", "/verify"].includes(x.path) && !x.path.startsWith("/training/"))) assert.ok(header(p).includes("/calendar"), `${p.path}: the menu opens the training calendar`);
+  const [course] = await pages(true, [session], EVERY.filter(([p]) => p === `/training/${slug}`));
+  assert.equal(header(course).filter((h) => h === "#course-sessions").length, 2);
+  assert.ok(course.out.includes('id="course-sessions"'), "the list is on the page");
+  const date = session.start_date, dated = (p: Page) => p.links.filter((h) => h.includes("session="));
+  assert.deepEqual([...new Set(dated(course))], [`/enquiry?course=${slug}&session=${date}&source=course-schedule`]);
+  for (const p of await pages(true, [session], EVERY.filter(([p]) => ["/", "/ms", "/calendar"].includes(p)))) assert.deepEqual([...new Set(dated(p))], [`${p.path === "/ms" ? "/ms" : ""}/enquiry?course=${slug}&session=${date}&source=calendar`], p.path);
+  each([...withNotice, course], ({ path, links, out }) => { assert.ok(!links.some((h) => /^\/registration\//.test(h)), path); assert.doesNotMatch(out, />\s*(Register Now|Register online|Daftar sekarang)\s*</i, path); });
+});
+check("KV-4 and D1A-08: every certificate link on a Malay page opens the Malay certificate page", () => {
+  each(withNotice.filter((p) => /^\/ms(\/|$)/.test(p.path) || p.path === "/privacy/ms"), ({ path, links }) => { const v = links.filter((h) => h.startsWith("/verify")); assert.ok(v.length >= 2, path); assert.deepEqual(v.filter((h) => h !== "/verify?lang=ms"), [], path); });
+  assert.equal(withNotice.find((p) => p.path === "/ms")!.links.filter((h) => h === "/verify?lang=ms").length >= 4, true, "top line, menu, recognition band, footer");
+});
+check("KV-1: the Malay homepage opens the same destinations as the English one, each in its own language where the page exists", () => {
+  const own: Record<string, string> = { "/ms/training": "/training", "/ms/enquiry": "/enquiry", "/ms/calendar": "/calendar", "/verify?lang=ms": "/verify", "/privacy/ms": "/privacy", "/ms": "/" };
+  const main = (path: string) => [...new Set(hrefs(withNotice.find((p) => p.path === path)!.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => h.startsWith("/")).map((h) => h.split("#")[0])
+    .map((h) => own[h] ?? h.replace(/^\/ms\/enquiry\?/, "/enquiry?")).map((h) => (h.startsWith("/training") ? "/training" : h)))].sort();
+  assert.deepEqual(main("/ms"), main("/"));
+});
+check("catalogue, current files: one card for every course with its own photograph, also on the course page; the custom training card opens the company form", () => {
+  const { COURSE_PHOTOS } = load("lib/course-photos.js"), slugs = slugsOf("data/courseCatalog.js", "courseCatalog");
+  const cards = withNotice.find((p) => p.path === "/training")!.out.match(/<li class="card[^"]*">[\s\S]*?<\/li>/g)!;
+  const card = (href: string) => { const found = cards.filter((c) => c.includes(`class="cardLink" href="${href}"`)); assert.equal(found.length, 1, href); return found[0]; };
+  const photosIn = (part: string) => [...part.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((t) => /card-T\d{3}/.test(t)).map((t) => [t.match(/ alt="([^"]*)"/)![1], `/images/w27/${t.match(/card-T\d{3}-960\.webp/)![0]}`]);
+  assert.equal(cards.length, slugs.length + 1);
+  for (const slug of slugs) {
+    const photo = COURSE_PHOTOS[slug], one = photo ? [[photo.alt, photo.src]] : [];
+    assert.deepEqual(photosIn(card(`/training/${slug}`)), one, `card ${slug}`);
+    assert.deepEqual(photosIn(withNotice.find((p) => p.path === `/training/${slug}`)!.out), [...one, ...one], `course page ${slug}: phone and desktop`);
+  }
+  assert.match(card("/enquiry?type=corporate&amp;source=training-catalogue"), /^<li class="card customCard">/, "custom training card");
+});
+check("KV-4: from either homepage, links lead to every public page; only the two older forms and an article without text are not linked", () => {
+  const byPath = new Map(withNotice.map((p) => [p.path, p]));
+  for (const start of ["/", "/ms"]) {
+    const seen = new Set([start]), next = [start];
+    while (next.length) { const from = next.pop()!; for (const h of byPath.get(from)?.links ?? []) { const url = new URL(h, `https://x.invalid${from}`); if (url.host === "x.invalid" && !seen.has(url.pathname)) { seen.add(url.pathname); next.push(url.pathname); } } }
+    const empty = load("data/insights.js").insights.filter((a: { body?: unknown }) => !Array.isArray(a.body)).map((a: { slug: string }) => `/insights/${a.slug}`);
+    assert.deepEqual(EVERY.map(([p]) => p).filter((p) => !seen.has(p) && !empty.includes(p)).sort(), ["/contact", "/request-proposal", "/request-proposal/success", "/tiada"], start);
+  }
+  assert.ok(withNotice.find((p) => p.path === "/training")!.links.includes("/training/scaffolding-competency"), "/training: scaffolding category page linked (the W27 footers link catalogue courses only)");
+});
+check("the added files hold no personal data, secret or unreleased media reference", () => {
+  for (const p of Object.keys(W27_D1_ADDED).filter((f) => !/^(public|scripts)\//.test(f))) assert.doesNotMatch(code(p), /process\.env\.(?!TERAS_W27)|service_role|eyJ[A-Za-z0-9]|w27-review|\b\d{6}-\d{2}-\d{4}\b/, p);
+});
+
+if (failures) { console.error(`${failures} failed`); process.exit(1); }

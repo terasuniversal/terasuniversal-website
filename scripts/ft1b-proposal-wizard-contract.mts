@@ -18,10 +18,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { proposalContent } from "../content/en/proposal.js";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone before hashing (only app/request-proposal/page.js is concerned)
 
 const root = new URL("../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
-const sha = (path: string) => createHash("sha256").update(read(path)).digest("hex");
+const sha = (path: string) => createHash("sha256").update(revertW27D1(path, read(path))).digest("hex");
 let failures = 0;
 const check = (name: string, fn: () => void) => {
   try { fn(); console.log(`LULUS ${name}`); } catch (error) { failures += 1; console.log(`GAGAL ${name} -> ${(error as Error).message.split("\n")[0]}`); }

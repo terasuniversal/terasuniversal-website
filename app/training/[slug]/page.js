@@ -21,6 +21,7 @@ import { sessionsForCourse } from "../../../lib/course-session-map";
 import { socialMetadata } from "../../../lib/social-metadata";
 import { courseSeoDescriptions } from "../../../content/en/course-seo";
 import { CANONICAL_ORIGIN } from "../../../lib/canonical-origin";
+import WhatsAppLink from "../../../components/public/WhatsAppLink";
 
 export function generateStaticParams() { return courseCatalog.map(({ slug }) => ({ slug })); }
 // Only catalogue slugs exist. Rejecting others at routing time is what makes
@@ -81,7 +82,7 @@ export default async function CoursePage({ params }) {
     <div className={styles.acts}>
       <a className={kit.btn} href={scheduleHref}>{hasRegistration ? text.actions.register : text.actions.upcoming}</a>
       <a className={`${kit.btn} ${kit.btnLight}`} href="#enquire">{text.actions.enquire}</a>
-      <a className={`${kit.btn} ${kit.btnLight}`} href={text.actions.whatsappHref(course.title)} target="_blank" rel="noreferrer">{text.actions.whatsapp}</a>
+      <WhatsAppLink className={`${kit.btn} ${kit.btnLight}`} href={text.actions.whatsappHref(course.title)} target="_blank" rel="noreferrer">{text.actions.whatsapp}</WhatsAppLink>
     </div>
   );
 
@@ -116,14 +117,10 @@ export default async function CoursePage({ params }) {
               )}
               {actions("course-page")}
             </div>
-            {coursePhoto(course.slug) ? (
+            {coursePhoto(course.slug) && (
               <figure className={`${styles.figure} ${styles.photoDesktop}`}>
                 <div className={styles.photo}><Image className={styles.photoImg} src={coursePhoto(course.slug).src} alt={coursePhoto(course.slug).alt} fill priority sizes="(max-width: 960px) 100vw, 40vw" style={{ objectPosition: coursePhoto(course.slug).position }} /></div>
                 <figcaption className={styles.credit}>{text.photoCredit}</figcaption>
-              </figure>
-            ) : (
-              <figure className={styles.figure}>
-                <Image src={course.image} alt="" unoptimized width={1200} height={800} priority sizes="(max-width: 960px) 100vw, 40vw" />
               </figure>
             )}
           </div>

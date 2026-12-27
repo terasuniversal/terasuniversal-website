@@ -26,7 +26,7 @@ export const courseContent = {
     text: "Review the available sessions below. Registration availability is checked from TERAS training records.",
     venueLabel: "Location",
     feeLabel: "Fee",
-    unavailable: { eyebrow: "Upcoming Training", title: "Training dates are temporarily unavailable.", text: "Please try again shortly or contact TERAS for assistance.", cta: { label: "Contact TERAS", href: "/request-proposal" } },
+    unavailable: { eyebrow: "Upcoming Training", title: "Training dates are temporarily unavailable.", text: "Please try again shortly or contact TERAS for assistance.", cta: { label: "Contact TERAS", href: "/enquiry" } },
   },
   final: {
     eyebrow: "Upcoming Training",
@@ -63,14 +63,13 @@ export const courseContent = {
     individual: {
       title: "Individual enquiry",
       text: "Ask about dates, fees and entry requirements for yourself.",
-      note: "Uses the TERAS contact form. An email address is required there; choose the course in the form.",
+      note: "Opens the enquiry form with this course selected. You send it by WhatsApp or email.",
       cta: "Send an Enquiry",
-      href: "/contact",
     },
     company: {
       title: "Company or group training",
       text: "Request a quotation for in-house or group training for your organisation.",
-      note: "Uses the TERAS corporate proposal form.",
+      note: "Opens the company enquiry form with this course selected.",
       cta: "Request a Quotation",
     },
     registration: {

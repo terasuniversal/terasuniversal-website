@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { publicContact } from "../data/publicContact";
+import WhatsAppLink from "./public/WhatsAppLink";
 
 export default function MobileNav({ basePath = "" }) {
   // One header panel at a time: the navigation menu or, on phones, the
@@ -73,7 +74,7 @@ export default function MobileNav({ basePath = "" }) {
       <button ref={contactButtonRef} className={`contact-button ${contactOpen ? "is-open" : ""}`} type="button" aria-expanded={contactOpen} aria-controls={contactOpen ? "mobile-contact" : undefined} onClick={() => setPanel(contactOpen ? null : "contact")} onKeyDown={handleContactKeyDown}>Contact</button>
       {contactOpen && (
         <div ref={contactPanelRef} id="mobile-contact" className="mobile-contact" role="group" aria-label="Contact TERAS UNIVERSAL" onKeyDown={handleContactKeyDown}>
-          <a href="https://wa.me/60195193834" target="_blank" rel="noreferrer" onClick={closeMenu}><strong>WhatsApp</strong><span>Chat with our team<span className="sr-only"> (opens in a new tab)</span></span></a>
+          <WhatsAppLink href="https://wa.me/60195193834" target="_blank" rel="noreferrer" onClick={closeMenu}><strong>WhatsApp</strong><span>Chat with our team<span className="sr-only"> (opens in a new tab)</span></span></WhatsAppLink>
           <a href="tel:+60195193834" onClick={closeMenu}><strong>Call</strong><span>+60 19-519 3834</span></a>
           <a href={`mailto:${publicContact.email}`} onClick={closeMenu}><strong>Email</strong><span>{publicContact.email}</span></a>
         </div>
@@ -83,7 +84,8 @@ export default function MobileNav({ basePath = "" }) {
         <div className="mobile-menu-heading"><span>TERAS UNIVERSAL</span><strong>Explore our services</strong></div>
         {items.map(({ label, href, external }) => {
           const active = isActive(href);
-          return <a href={href} key={label} onClick={closeMenu} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>{label}</a>;
+          const Item = external ? WhatsAppLink : "a"; // WhatsApp is the only external entry
+          return <Item href={href} key={label} onClick={closeMenu} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>{label}</Item>;
         })}
         <a className="mobile-menu-cta" href="/request-proposal?source=mobile-nav-cta" onClick={closeMenu}>Request Corporate Training</a>
       </div>

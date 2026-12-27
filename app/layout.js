@@ -97,7 +97,7 @@ export default function RootLayout({ children }) {
   <link rel="prefetch" href="/about" />
         <link rel="prefetch" href="/services" />
         <link rel="prefetch" href="/training" />
-        <link rel="prefetch" href="/contact" />
+        <link rel="prefetch" href="/enquiry" />
       </head>
       <body>
         <SkipLink />

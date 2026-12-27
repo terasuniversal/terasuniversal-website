@@ -11,6 +11,10 @@ export const enquiry = {
   individual: "Individu",
   corporate: "Korporat",
   optional: "pilihan",
+  industries: {
+    "oil-gas": "Minyak dan gas", construction: "Pembinaan", petrochemical: "Petrokimia", "power-utilities": "Tenaga dan utiliti", manufacturing: "Pembuatan",
+    "marine-offshore": "Marin dan luar pesisir", "heavy-industry": "Industri berat", "government-glc": "Kerajaan dan GLC",
+  },
   chooseCourse: "Pilih kursus",
   chooseOption: "Pilih satu pilihan",
   trainingArea: "Bidang latihan",
@@ -30,6 +34,28 @@ export const enquiry = {
   privacyEmail: "Jika anda memilih e-mel, draf dibuka dalam aplikasi e-mel anda sendiri dan dihantar daripada akaun anda sendiri.",
   privacyUnavailable: "Notis Privasi belum tersedia, jadi borang ini tidak boleh menyediakan mesej.",
   whatsappUnavailable: "Nombor WhatsApp rasmi tidak dapat disahkan buat masa ini.",
+  // GO D-1: panel bantuan di sisi borang. Langkahnya sama seperti yang sudah diterbitkan di laman utama.
+  assist: {
+    title: "Berbincang dengan TERAS",
+    text: {
+      individual: "Tidak pasti kursus atau tahap yang sesuai? Hubungi kami sebelum mengisi borang.",
+      corporate: "Mahu berbincang dahulu tentang keperluan pasukan anda? Hubungi pasukan latihan kami terus.",
+    },
+    whatsapp: "WhatsApp", phone: "Telefon", email: "E-mel", yard: "Kawasan latihan",
+    next: "Langkah seterusnya",
+    steps: {
+      individual: [
+        ["Semak syarat kemasukan", "Setiap tahap menyenaraikan syaratnya sendiri."],
+        ["Pilih tarikh", "Lihat kelas akan datang dalam kalendar latihan."],
+        ["Hadir dan jalani penilaian", "Sijil dianugerahkan selepas tamat dengan jayanya."],
+      ],
+      corporate: [
+        ["Terima cadangan yang disesuaikan", "Skop, jadual dan panduan tuntutan HRD Corp jika layak."],
+        ["Sahkan tarikh dan tempat", "Di tapak anda atau di kawasan latihan TERAS di Jitra."],
+        ["Latihan dan penilaian", "Sesi amali di bawah penyeliaan tenaga pengajar."],
+      ],
+    },
+  },
   titles: {
     individual: "Enquiry Latihan TERAS (Individu)",
     corporate: "Enquiry Latihan TERAS (Korporat)",
@@ -42,6 +68,7 @@ export const enquiry = {
     email: "E-mel",
     course: "Kursus",
     courseOrArea: "Kursus atau bidang",
+    industry: "Industri",
     participants: "Bilangan peserta",
     location: "Lokasi pilihan",
     timeframe: "Tempoh sasaran",

@@ -105,7 +105,7 @@ export default function EbookPage() {
             <a className={`${kit.btn} ${kit.btnNavy}`} href="/training/scaffolding-competency">Explore scaffolding training</a>
             <a href="/training/basic-scaffolder-level-1">Basic Scaffolder (Level 1)</a>
             <a href="/calendar">Training calendar</a>
-            <a href="/contact">Contact TERAS</a>
+            <a href="/enquiry">Contact TERAS</a>
           </div>
         </section>
       </main>

@@ -1,3 +1,5 @@
+import { yearCalendarForPage } from "../../components/w27/calendar/source";
+import YearPage from "../../components/w27/calendar/YearPage";
 import PremiumHeader from "../../components/premium/PremiumHeader";
 import { publicBody } from "../../components/premium/fonts";
 import kit from "../../components/premium/premium.module.css";
@@ -10,12 +12,15 @@ import { getPublishedSchedulesWithState } from "../../lib/public-content";
 import { publicRegistrationEnabled } from "../../lib/public-registration-gate";
 import { catalogueCourseForSession, catalogueDurationText } from "../../lib/course-session-map";
 import { socialMetadata } from "../../lib/social-metadata";
+import WhatsAppLink from "../../components/public/WhatsAppLink";
 
 export const metadata = { title: calendarContent.meta.title, description: calendarContent.meta.description, alternates: { canonical: "/calendar" }, ...socialMetadata({ title: `${calendarContent.meta.title} | TERAS UNIVERSAL`, description: calendarContent.meta.description, path: "/calendar" }) };
 
 // Hybrid Premium V2 Training Calendar (Phase S4A): the shared Premium Navy header, a navy page intro, the calendar on the
 // tone ground and a closing enquiry section. Data fetching, filters and views are unchanged (TrainingCalendar).
 export default async function CalendarPage({ searchParams }) {
+  const year = await yearCalendarForPage(); // GO D-1: empty until an approved schedule exists
+  if (year.sessions.length > 0) return <YearPage lang="en" calendar={year} />;
   const { schedules, error: scheduleLoadError } = await getPublishedSchedulesWithState();
   const { course, courseId } = await searchParams;
   // Catalogue course for each schedule (CRM identity first, then the public slug; lib/course-session-map.ts, shared with
@@ -45,7 +50,7 @@ export default async function CalendarPage({ searchParams }) {
             </div>
             <div className={styles.ctaActs}>
               <a className={kit.btn} href={cta.primary.href}>{cta.primary.label}</a>
-              <a className={`${kit.btn} ${kit.btnLight}`} href={cta.whatsapp.href} target="_blank" rel="noreferrer">{cta.whatsapp.label}</a>
+              <WhatsAppLink className={`${kit.btn} ${kit.btnLight}`} href={cta.whatsapp.href} target="_blank" rel="noreferrer">{cta.whatsapp.label}</WhatsAppLink>
               <a className={kit.tl} href={cta.corporate.href}>{cta.corporate.label}</a>
             </div>
           </div>

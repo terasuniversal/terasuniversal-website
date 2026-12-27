@@ -7,6 +7,7 @@ import { privacyPublished } from "../../../lib/privacy-publication";
 import { calendarW27 as copy } from "../../../content/ms/calendar-w27";
 import w27 from "../w27.module.css";
 import styles from "./calendar-ms.module.css";
+import WhatsAppLink from "../../public/WhatsAppLink";
 import {
   calendarDays, createCalendarModel, formatDateMs, localToday, monthStart, shiftDays, shiftMonth, weekStart,
 } from "./calendar-model";
@@ -154,7 +155,7 @@ export default function CalendarMs({ model: suppliedModel, sessions = [], holida
         {privacyPublished && !loadError && (
           <div className={styles.contact}>
             {whatsappHref && (
-              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`${w27.btn} ${w27.btnGold}`}>{copy.whatsapp}</a>
+              <WhatsAppLink href={whatsappHref} target="_blank" rel="noopener noreferrer" className={`${w27.btn} ${w27.btnGold}`}>{copy.whatsapp}</WhatsAppLink>
             )}
           </div>
         )}

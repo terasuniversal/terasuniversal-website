@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in read(); the header now shown on these pages is checked in w27-d1-contract.mts
 
 // Contract for the shared public header logo (Phase S2C). Static checks of repository files only.
 const root = new URL("../", import.meta.url);
-const read = (path: string) => readFileSync(new URL(path, root), "utf8");
+const read = (path: string) => revertW27D1(path, readFileSync(new URL(path, root), "utf8"));
 const sha256 = (path: string) => createHash("sha256").update(readFileSync(new URL(path, root))).digest("hex");
 let failures = 0;
 const check = (name: string, fn: () => void) => {

@@ -21,11 +21,12 @@ import { revertW6a2 } from "./w6a2-approved.mts";
 import { revertW9g1 } from "./w9g1-approved.mts";
 import { revertW9g3 } from "./w9g3-approved.mts";
 import { revertW27 } from "./w27-approved.mts"; // W27 P2-f (HtmlLang) is later: undone first, in the one app/layout.js reader below only
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one file reader below; what D-1 shows is proven in w27-d1-contract.mts
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const raw = (path: string) => readFileSync(new URL(path, root));
-const text = (path: string) => raw(path).toString("utf8");
+const text = (path: string) => revertW27D1(path, raw(path).toString("utf8"));
 const sha16 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex").slice(0, 16);
 // Content hash with line endings normalised (CRLF->LF), for text files.
 const norm16 = (value: string) => sha16(value.replace(/\r\n/g, "\n"));

@@ -1,6 +1,7 @@
 import Image from "next/image";
 // The small publicContact module, not the whole company profile: some pages that render this footer are client components.
 import { publicContact } from "../data/publicContact";
+import WhatsAppLink from "./public/WhatsAppLink";
 
 // Shared site footer — Module: Consistency pass (site-organisation feedback).
 //
@@ -19,7 +20,7 @@ export default function Footer() {
           <Image src="/teras-universal-logo.png" alt="TERAS UNIVERSAL" width={210} height={135} sizes="190px" />
           <p>Building Competence. Creating Opportunities.</p>
           <div className="footer-actions">
-            <a href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp us <span aria-hidden="true">&rarr;</span></a>
+            <WhatsAppLink href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp us <span aria-hidden="true">&rarr;</span></WhatsAppLink>
             <a href={`mailto:${email}`}>Send an email</a>
           </div>
         </div>

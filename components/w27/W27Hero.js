@@ -15,11 +15,11 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAACH5BAEAAAAALAAAAAABAAE
 const EN = { explore: "Explore training programmes", corporate: "Corporate training solutions", routes: "Choose your route", alt: heroMedia.alt };
 
 export default function W27Hero({ content = hero, t = EN, hrefLang }) {
-  const { phone, tablet, desktopPoster, desktopVideo } = heroMedia;
+  const { phone, tablet, desktopPoster, desktopVideo, photoHero, tabletPhoto } = heroMedia;
   const complete = Boolean(phone && tablet && desktopPoster);
   const anyImage = phone || tablet || desktopPoster;
   const size = desktopPoster || tablet || phone;
-  const classes = [s.hero, phone && s.hasPhoneImage, complete && s.hasAllMedia].filter(Boolean).join(" ");
+  const classes = [s.hero, phone && s.hasPhoneImage, complete && s.hasAllMedia, photoHero && s.heroPhoto, tabletPhoto && s.heroTablet].filter(Boolean).join(" ");
   return (
     <section className={classes} id="top" aria-labelledby="w27-hero-h">
       <W27Alternates />
@@ -32,12 +32,13 @@ export default function W27Hero({ content = hero, t = EN, hrefLang }) {
             {tablet?.avif && <source media="(max-width: 1024px)" type="image/avif" srcSet={tablet.avif} sizes={tablet.sizes} />}
             <source media="(max-width: 1024px)" srcSet={tablet?.webp || tablet?.src || BLANK} sizes={tablet?.sizes} />
             {desktopPoster?.avif && <source type="image/avif" srcSet={desktopPoster.avif} sizes={desktopPoster.sizes} />}
+            {desktopPoster?.webp && <source type="image/webp" srcSet={desktopPoster.webp} sizes={desktopPoster.sizes} />}
             <img src={desktopPoster?.src || BLANK} alt={complete ? t.alt : ""} width={size.width} height={size.height} fetchPriority="high" decoding="async" />
           </picture>
         )}
       </div>
       <div className={s.heroShade} />
-      {desktopVideo && <W27HeroVideo av1={desktopVideo.av1} h264={desktopVideo.h264} t={t.video} />}
+      {desktopVideo && <W27HeroVideo hd={desktopVideo.hd} sd={desktopVideo.sd} t={t.video} />}
       <div className={`${s.heroBody} ${s.wrap}`}>
         <p className={s.heroLabel}>{content.label}</p>
         <h1 id="w27-hero-h" className={s.heroTitle}>
@@ -51,7 +52,7 @@ export default function W27Hero({ content = hero, t = EN, hrefLang }) {
       </div>
       <nav className={`${s.heroRoutes} ${s.wrap}`} aria-label={t.routes}>
         {content.routes.map((r) => (
-          <a key={r.href} className={s.route} href={r.href} hrefLang={r.href.startsWith("#") ? undefined : hrefLang}><small>{r.tag}</small><b>{r.title}</b><span>{r.text}</span></a>
+          <a key={r.href} className={s.route} href={r.href === "/verify" && t.verifyHref ? t.verifyHref : r.href} hrefLang={r.href.startsWith("#") || (r.href === "/verify" && t.verifyHref) ? undefined : hrefLang}><small>{r.tag}</small><b>{r.title}</b><span>{r.text}</span></a>
         ))}
       </nav>
     </section>

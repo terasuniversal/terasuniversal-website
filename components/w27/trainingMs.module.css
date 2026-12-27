@@ -23,7 +23,7 @@
 
 @media (max-width: 1024px) { .course { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
-  .top { padding-top: 150px; }
+  .top { padding-top: calc(var(--w27-hdr-h) + 28px); }
   .course { padding: 30px 0; }
   .facts > div { grid-template-columns: 1fr; gap: 2px; }
 }

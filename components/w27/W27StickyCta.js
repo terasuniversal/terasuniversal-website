@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import s from "./w27.module.css";
 import Icon from "./Icons";
 import { WHATSAPP } from "./content";
+import WhatsAppLink from "../public/WhatsAppLink";
 
 // Website 2027 sticky CTA: the C2.1 quick-action bar for phones and tablets (<=1024px; hidden by CSS on desktop).
 // It appears only once the hero buttons and the final call to action are both out of view, so it never repeats a
@@ -34,7 +35,7 @@ export default function W27StickyCta({ t = EN, hrefLang }) {
       onFocus={() => setFocused(true)} onBlur={(e) => { if (!bar.current?.contains(e.relatedTarget)) setFocused(false); }}>
       <a className={`${s.btn} ${s.btnLine}`} href="/calendar" hrefLang={hrefLang}>{t.findCourse}</a>
       <a className={`${s.btn} ${s.btnGold}`} href={t.proposalHref}>{t.proposal}</a>
-      <a className={`${s.btn} ${s.btnLine} ${s.wa}`} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={t.whatsappAria}><Icon name="chat" /></a>
+      <WhatsAppLink className={`${s.btn} ${s.btnLine} ${s.wa}`} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={t.whatsappAria}><Icon name="chat" /></WhatsAppLink>
     </nav>
   );
 }

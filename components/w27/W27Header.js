@@ -5,6 +5,7 @@ import s from "./w27.module.css";
 import Icon from "./Icons";
 import { LOGO } from "./logo";
 import { nav, PHONE, TEL, WHATSAPP } from "./content";
+import WhatsAppLink from "../public/WhatsAppLink";
 
 // Website 2027 public header (C2.1). A new component: the live PremiumHeader, MegaNav and MobileNav are not changed.
 // Transparent over the hero, then a compact fixed bar once the page scrolls (both states are out of flow: no layout
@@ -16,7 +17,7 @@ import { nav, PHONE, TEL, WHATSAPP } from "./content";
 const EN = {
   lang: "en", home: "/", nav, language: "Language", newTab: " (opens in a new tab)", verify: "Verify a certificate",
   homeAlt: "TERAS UNIVERSAL, home", mainNav: "Main", menuNav: "Main (menu)", proposal: "Request corporate proposal", proposalHref: "/enquiry?type=corporate&source=direct",
-  whatsapp: "WhatsApp us", whatsappAria: "WhatsApp TERAS (opens in a new tab)", menu: "Menu", close: "Close", findCourse: "Find a course and date",
+  whatsapp: "WhatsApp us", whatsappAria: "WhatsApp TERAS (opens in a new tab)", menu: "Menu", close: "Close", findCourse: "Find a course and date", sessions: "View upcoming training",
 };
 
 // EN/BM switch: two real links between the two versions of the same page (no script, no cookie, no automatic redirect).
@@ -30,7 +31,7 @@ function Lang({ t, enHref, msHref }) {
   );
 }
 
-export default function W27Header({ t = EN, enHref = "/", msHref = "/ms" }) {
+export default function W27Header({ t = EN, enHref = "/", msHref = "/ms", sessionsHref }) {
   // Links from a Malay page to a page that exists only in English say so (hreflang), so software can announce it.
   const toEnglish = t.lang === "en" ? undefined : "en";
   const hl = (href) => (toEnglish && !href.startsWith("/ms") ? toEnglish : undefined);
@@ -75,9 +76,10 @@ export default function W27Header({ t = EN, enHref = "/", msHref = "/ms" }) {
     <>
       <header className={stuck ? `${s.hdr} ${s.isStuck}` : s.hdr}>
         <div className={`${s.util} ${s.wrap}`}>
-          <a className={s.verify} href="/verify" hrefLang={toEnglish}><Icon name="shield" />{t.verify}</a>
+          <a className={s.verify} href={t.verifyHref ?? "/verify"}><Icon name="shield" />{t.verify}</a>
+          {sessionsHref && <a className={s.hideSm} href={sessionsHref}>{t.sessions}</a>}
           <a className={s.hideSm} href={TEL}><Icon name="phone" />{PHONE}</a>
-          <a className={s.hideSm} href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />WhatsApp{newTab}</a>
+          <WhatsAppLink className={s.hideSm} href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />WhatsApp{newTab}</WhatsAppLink>
           <Lang t={t} enHref={enHref} msHref={msHref} />
         </div>
         <div className={`${s.bar} ${s.wrap}`}>
@@ -86,7 +88,7 @@ export default function W27Header({ t = EN, enHref = "/", msHref = "/ms" }) {
             {t.nav.map(([, href, short]) => <a key={href} href={href} hrefLang={hl(href)}>{short}</a>)}
           </nav>
           <a className={`${s.btn} ${s.btnGold} ${s.btnSm} ${s.hdrCta}`} href={t.proposalHref}>{t.proposal}</a>
-          <a className={s.hdrWa} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={t.whatsappAria}><Icon name="chat" /></a>
+          <WhatsAppLink className={s.hdrWa} href={WHATSAPP} target="_blank" rel="noreferrer" aria-label={t.whatsappAria}><Icon name="chat" /></WhatsAppLink>
           <button ref={openBtn} className={s.menuBtn} type="button" aria-expanded={open} aria-controls="w27-menu" onClick={() => setOpen(true)}><i aria-hidden="true" />{t.menu}</button>
         </div>
       </header>
@@ -102,13 +104,13 @@ export default function W27Header({ t = EN, enHref = "/", msHref = "/ms" }) {
             {t.nav.map(([label, href]) => <a key={href} href={href} hrefLang={hl(href)}>{label}</a>)}
           </nav>
           <div className={s.mnavUtil}>
-            <a href="/verify" hrefLang={toEnglish}><Icon name="shield" />{t.verify}</a>
-            <a href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />{t.whatsapp}{newTab}</a>
+            <a href={t.verifyHref ?? "/verify"}><Icon name="shield" />{t.verify}</a>
+            <WhatsAppLink href={WHATSAPP} target="_blank" rel="noreferrer"><Icon name="chat" />{t.whatsapp}{newTab}</WhatsAppLink>
             <a href={TEL}><Icon name="phone" />{PHONE}</a>
             <Lang t={t} enHref={enHref} msHref={msHref} />
           </div>
           <a className={`${s.btn} ${s.btnGold}`} href={t.proposalHref}>{t.proposal}</a>
-          <a className={`${s.btn} ${s.btnLine}`} href="/calendar" hrefLang={toEnglish}>{t.findCourse}</a>
+          <a className={`${s.btn} ${s.btnLine}`} href={sessionsHref ?? "/calendar"} hrefLang={toEnglish}>{t.findCourse}</a>
         </div>
       </div>
     </>

@@ -15,6 +15,7 @@ import { getUpcomingSchedules } from "../../lib/public-content";
 import { describeSession } from "../../lib/session-display";
 import { catalogueCourseForSession, catalogueDurationText } from "../../lib/course-session-map";
 import { enquiryHref } from "../../components/public/PrimaryCtaGroup";
+import WhatsAppLink from "../../components/public/WhatsAppLink";
 
 // Website 2027 homepage, local preview only (GO-W27-P1). This route does not replace "/" (app/page.js and the homepage
 // contracts are unchanged). It exists only in a build made with TERAS_W27_PREVIEW=on; any other build (Production and
@@ -109,7 +110,7 @@ export default async function W27PreviewPage() {
                   <h3 id="w27-ji-h">Public classes</h3>
                   <p>Join a scheduled class to earn your scaffolding or safety competency, then move up within your track when you are ready.</p>
                   <ol className={s.steps}>{individualSteps.map(([b, t]) => <li key={b}><b>{b}</b><span>{t}</span></li>)}</ol>
-                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnNavy}`} href="/calendar">Find a course and date</a><a className={`${s.btn} ${s.btnGhost}`} href={WHATSAPP} target="_blank" rel="noreferrer">WhatsApp us<span className={s.srOnly}> (opens in a new tab)</span></a></div>
+                  <div className={s.jrCtas}><a className={`${s.btn} ${s.btnNavy}`} href="/calendar">Find a course and date</a><WhatsAppLink className={`${s.btn} ${s.btnGhost}`} href={WHATSAPP} target="_blank" rel="noreferrer">WhatsApp us<span className={s.srOnly}> (opens in a new tab)</span></WhatsAppLink></div>
                 </div>
               </article>
             </div>
@@ -228,7 +229,7 @@ export default async function W27PreviewPage() {
             <h2 id="w27-final-h">Ready to plan the next class, or the next workforce programme?</h2>
             <p>Tell us who needs training, where and when. We will come back with the right programme and a proposal.</p>
             <div className={s.ctas} id="w27-final-ctas"><a className={`${s.btn} ${s.btnGold}`} href="/request-proposal">Request a corporate proposal</a><a className={`${s.btn} ${s.btnLine}`} href="/calendar">Register interest in a course</a></div>
-            <p className={s.contact}>Or call <a href={TEL}>{PHONE}</a> · <a href={WHATSAPP} target="_blank" rel="noreferrer">WhatsApp us<span className={s.srOnly}> (opens in a new tab)</span></a> during office hours</p>
+            <p className={s.contact}>Or call <a href={TEL}>{PHONE}</a> · <WhatsAppLink instead="WhatsApp us" href={WHATSAPP} target="_blank" rel="noreferrer">WhatsApp us<span className={s.srOnly}> (opens in a new tab)</span></WhatsAppLink> during office hours</p>
           </div>
         </section>
       </main>

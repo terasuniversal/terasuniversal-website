@@ -3,6 +3,7 @@ import PremiumFooter from "../../components/premium/PremiumFooter";
 import { socialMetadata } from "../../lib/social-metadata";
 import { publicBody } from "../../components/premium/fonts";
 import bridge from "../../components/premium/legacy-bridge.module.css";
+import WhatsAppLink from "../../components/public/WhatsAppLink";
 
 const resourceGroups = [
   {
@@ -24,8 +25,8 @@ const resourceGroups = [
   {
     label: "Corporate Engagement",
     items: [
-      { title: "Corporate Enquiry Form", text: "Share your organisation's training needs and receive a suitable proposal pathway.", action: "Request proposal", href: "/request-proposal", note: "Guided enquiry" },
-      { title: "Speak With Our Team", text: "Reach us directly by phone, WhatsApp or email for urgent or detailed enquiries.", action: "Contact us", href: "/contact", note: "Direct contact" },
+      { title: "Corporate Enquiry Form", text: "Share your organisation's training needs and receive a suitable proposal pathway.", action: "Request proposal", href: "/enquiry?type=corporate&source=direct", note: "Guided enquiry" },
+      { title: "Speak With Our Team", text: "Reach us directly by phone, WhatsApp or email for urgent or detailed enquiries.", action: "Contact us", href: "/enquiry", note: "Direct contact" },
     ],
   },
 ];
@@ -61,7 +62,7 @@ export default function ResourcesPage() {
         </section>
       ))}
 
-      <section className="services-cta"><div className="container"><div><span className="eyebrow">Need Something Specific?</span><h2>Talk to Our Team Directly</h2></div><div className="hero-actions"><a className="btn btn-gold" href="/request-proposal">Request Proposal</a><a className="btn btn-light" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp Us</a></div></div></section>
+      <section className="services-cta"><div className="container"><div><span className="eyebrow">Need Something Specific?</span><h2>Talk to Our Team Directly</h2></div><div className="hero-actions"><a className="btn btn-gold" href="/enquiry?type=corporate&source=direct">Request Proposal</a><WhatsAppLink className="btn btn-light" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp Us</WhatsAppLink></div></div></section>
     </main>
 
       <PremiumFooter />

@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "../../lib/supabase/server";
 import { normalizeVerificationRpcResponse } from "../../lib/public-verification-rpc";
 import { socialMetadata } from "../../lib/social-metadata";
 import { VerificationResult, VerifyShell, firstIp, type VerifyRow } from "./VerificationResult";
+import { VerifySearch } from "../../components/w27/verify/VerifyFrame";
 
 export const dynamic = "force-dynamic";
 
@@ -52,24 +53,7 @@ export default async function VerifyLandingPage({ searchParams }: { searchParams
 
   return (
     <VerifyShell>
-      <form method="get" style={{ display: "flex", gap: 8, marginBottom: searched ? 22 : 4 }}>
-        <input
-          name="q"
-          defaultValue={query}
-          placeholder="Certificate number or verification token"
-          aria-label="Certificate number or verification token"
-          required
-          style={{ flex: 1, padding: "12px 14px", border: "1px solid #d0d7e2", borderRadius: 10, fontSize: 15 }}
-        />
-        <button type="submit" style={{ padding: "12px 20px", background: "#E1A925", color: "#0B2C56", border: 0, borderRadius: 10, fontWeight: 800, cursor: "pointer" }}>Verify</button>
-      </form>
-
-      {!searched && (
-        <p style={{ color: "#667085", fontSize: 12.5, textAlign: "center", margin: "6px 0 0" }}>
-          Enter the certificate number (e.g. CERT-2026-000123) or the verification token, or scan the QR code on the certificate.
-        </p>
-      )}
-
+      <VerifySearch query={query} />
       {searched && <VerificationResult result={result} failure={failure} />}
     </VerifyShell>
   );

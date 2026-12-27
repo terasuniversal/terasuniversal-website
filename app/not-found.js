@@ -22,7 +22,7 @@ const quickLinks = [
   ["Training Programmes", "/training", "Browse all industrial safety and technical training courses."],
   ["Industries We Support", "/industries", "See sector-specific training solutions."],
   ["Search", "/search", "Search the site for what you were looking for."],
-  ["Contact Us", "/contact", "Speak with our team directly."],
+  ["Contact Us", "/enquiry", "Speak with our team directly."],
 ];
 
 export default function NotFound() {

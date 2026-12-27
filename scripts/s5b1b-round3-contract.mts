@@ -8,6 +8,7 @@ import { revertPublicFirst, PF_CHANGED, PF_ADDED, PF_WITHHELD } from "./public-f
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
 import { approvedRootLoading } from "./w10ux-approved.mts"; // W10-UX-01: root loading boundary moved to /calendar
 import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the AI disclosure check below only
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the poster check below only; the poster ban also reads the current file
 
 // S5B-1B Round 3 (owner-approved, local only): hard 404 for unknown industry slugs, per-page social metadata, the
 // V2 bridge on legacy-bodied informational pages, AI-image disclosure and the re-rendered share image.
@@ -98,7 +99,7 @@ check("AI disclosure: /about hero and the homepage delivery image are captioned 
 // it is never labelled AI, and neither are the photographs. The file itself is kept byte-identical for the record.
 check("AI disclosure: the scaffolding poster (provenance unknown) is not labelled as AI", () => {
   for (const path of ["app/services/page.js", "app/services/scaffolding/page.js"]) {
-    const source = revertPublicFirst(path, read(path)); // Public-First F-2 panels reverted to the S5C figures
+    const source = revertPublicFirst(path, revertW27D1(path, read(path))); // Public-First F-2 panels reverted to the S5C figures
     assert.doesNotMatch(read(path), /scaffolding-rental-poster-en\.webp/, `${path}: poster withdrawn in S5C`);
     assert.match(source, /\/images\/authentic\/teras-yard-/, `${path}: authentic photograph`);
     assert.doesNotMatch(source, /AI-generated/, path);

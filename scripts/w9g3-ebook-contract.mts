@@ -26,6 +26,7 @@ import { revertSfft02W2Foundation } from "./sfft02-w2-approved.mts"; // SF-FT02 
 import { revertSfft02W3Foundation } from "./sfft02-w3-approved.mts"; // SF-FT02 W3 is later than SF-FT02 W2: undone before it
 import { revertSfux02D1Foundation } from "./sfux02-d1-approved.mts"; // SF-UX02 D1 is later than SF-FT02 W3: undone before it
 import { revertW27 } from "./w27-approved.mts"; // W27 P2-a is later than SF-FT02 W3: undone first
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one integrity reader below only
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (p: string) => { const t = readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n"); return p === W10UX_FOUNDATION ? revertW10uxFoundation(revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(revertSfux02D1Foundation(revertW27(W10UX_FOUNDATION, t)))))))) : t; };
@@ -80,7 +81,7 @@ check("scope: exactly the three pinned files carry W9-G3 named edits; every adde
   for (const p of W9G3_ADDED) assert(existsSync(path.join(root, p)), `missing ${p}`);
 });
 check("integrity: reverting the named edits restores every pinned file exactly", () => {
-  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g3(p, read(p))) === hash, p);
+  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g3(p, p === W10UX_FOUNDATION ? read(p) : revertW27D1(p, read(p)))) === hash, p);
 });
 check("service role: exactly one new importer (lib/ebook-runtime.server.js); nothing else in the eBook flow", () => {
   const importers = SOURCES.filter((f) => /createSupabaseServiceClient/.test(readFileSync(f, "utf8"))).map(rel).sort();

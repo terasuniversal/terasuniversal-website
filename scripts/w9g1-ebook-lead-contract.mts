@@ -16,6 +16,7 @@ import { revertFt1r1Schemas } from "./ft1r1-approved.mts"; // F-T1-r1: T1's two 
 import { revertSfft02 } from "./sfft02-approved.mts"; // SF-FT02 is later than F-T1-r1: its schemas.ts named edits are undone before it
 import { revertSfft02W2 } from "./sfft02-w2-approved.mts"; // SF-FT02 W2 is later than W1: its schemas.ts named edits are undone first
 import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first in the integrity check below; the page's current link is proven in w27-d1-contract.mts
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const read = (p: string) => readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n");
@@ -49,7 +50,7 @@ check("scope: exactly the four approved files carry W9-G1 named edits", () => {
 });
 check("integrity: reverting the named edits restores each file exactly (nothing else changed)", () => {
   // W9-G3 (owner-approved) later edited the page and the stylesheet; its named edits are undone first.
-  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g1(p, revertW9g3(p, revertFt1r1Schemas(new URL("../", import.meta.url), p, revertSfft02(p, revertSfft02W2(p, read(p))))))) === hash, p);
+  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g1(p, revertW9g3(p, revertFt1r1Schemas(new URL("../", import.meta.url), p, revertSfft02(p, revertSfft02W2(p, revertW27D1(p, read(p)))))))) === hash, p);
 });
 check("unchanged: preview gate, release facts, promo, Privacy Notice (EN/BM), sitemap, robots", () => {
   for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW27(p, read(p))) === hash, p);

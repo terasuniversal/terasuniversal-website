@@ -1,0 +1,57 @@
+/* GO D-1: 2027 year calendar in the C2.1 design. */
+.page { background: var(--w27-mist); }
+.page .top { padding: 196px 0 clamp(36px, 4.4vw, 60px); background: var(--w27-navy); color: #fff; }
+.page .top h1 { margin: 0; color: #fff; font-size: clamp(34px, 4.6vw, 60px); line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
+.page .top p { max-width: 58ch; margin: 14px 0 0; color: #E3E8EE; font-size: clamp(16px, 1.4vw, 19px); text-wrap: pretty; }
+.body { padding-block: clamp(26px, 3vw, 40px) clamp(56px, 6vw, 90px); }
+.page .sample { max-width: none; margin: 0 0 22px; padding: 12px 16px; border-left: 4px solid var(--w27-gold); background: #FFF6DF; color: var(--w27-navy); font-size: 15.5px; }
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; margin-bottom: 20px; }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button { min-height: 44px; padding: 0 18px; border: 1px solid var(--w27-navy); border-radius: var(--w27-r-sm); background: #fff; color: var(--w27-navy); font: 600 15px/1 var(--w27-body); cursor: pointer; }
+.tools button[aria-pressed="true"] { background: var(--w27-navy); color: #fff; box-shadow: inset 0 -3px var(--w27-gold); }
+.tools button:focus-visible, .bar:focus-visible, .list a:focus-visible { outline: 3px solid var(--w27-navy); outline-offset: 2px; box-shadow: 0 0 0 7px var(--w27-gold); z-index: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 15px; }
+.legend li { display: flex; align-items: center; gap: 9px; }
+.legend i { width: 34px; height: 20px; border-radius: 3px; }
+.erector { background: var(--w27-gold); color: var(--w27-navy); }
+.inspector { background: var(--w27-navy); color: #fff; }
+.supervisor { background: #fff; color: var(--w27-navy); box-shadow: inset 0 0 0 2px var(--w27-navy); }
+.holidayKey { background: #EDF1F4; box-shadow: inset 0 -3px #A42731; }
+.weekendKey { background: #DDE4EA; }
+.year, .wide { display: none !important; }
+.list section { margin-top: 28px; }
+.list h2 { margin: 0 0 8px; font-size: 23px; letter-spacing: -.01em; }
+.list ul { margin: 0; padding: 0; list-style: none; }
+.list li { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid #CBD3DB; }
+.list li i { border-radius: 2px; }
+.page .list h3 { margin: 0 0 3px; font-size: 17px; line-height: 1.3; letter-spacing: 0; }
+.page .list p { margin: 0; color: #475569; font-size: 15.5px; }
+.list time { color: var(--w27-navy); font-weight: 600; }
+.list a { display: inline-flex; align-items: center; min-height: 44px; color: var(--w27-navy); font-weight: 600; text-decoration-line: underline; text-decoration-color: var(--w27-gold); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.page .list .dayOff { padding: 10px 0 0 24px; border-top: 1px solid #CBD3DB; color: #A42731; font-weight: 600; }
+.page .note { margin: 22px 0 0; font-size: 15.5px; }
+@media (min-width: 1100px) {
+  .year { display: block !important; padding: 16px 22px 12px; border: 1px solid #CBD3DB; border-radius: var(--w27-r-md); background: #fff; }
+  .wide { display: flex !important; }
+  .list { display: none; }
+  .dayNumbers, .month { display: grid; grid-template-columns: 104px repeat(31, minmax(0, 1fr)); }
+  .dayNumbers span { padding-bottom: 6px; color: #475569; font-size: 12px; text-align: center; }
+  .month { row-gap: 3px; padding: 6px 0; border-top: 1px solid #CBD3DB; }
+  .page .month h2 { grid-column: 1; margin: 0; font: 700 15px/26px var(--w27-head); letter-spacing: 0; }
+  .weekend, .holiday { margin: -6px 0; }
+  .weekend { background: #EDF1F4; }
+  .holiday { box-shadow: inset 0 -3px #A42731; }
+  .bar { position: relative; z-index: 1; display: flex; align-items: center; min-width: 0; height: 26px; padding: 0 6px; overflow: hidden; border-radius: 3px; font: 600 12px/1 var(--w27-body); text-decoration: none; white-space: nowrap; }
+  a.bar:hover { text-decoration: underline; }
+}
+@media (max-width: 760px) { .page .top { padding-top: calc(var(--w27-hdr-h) + 28px); } .print { display: none; } .filter button { padding: 0 13px; } }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .page { background: #fff; }
+  .page .top { padding: 0 0 6mm; background: #fff; }
+  .page .top h1, .page .top p { color: #000; }
+  .page .top h1 { font-size: 20pt; }
+  .tools { display: none; }
+  .body { padding: 0; }
+  .year, .legend { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

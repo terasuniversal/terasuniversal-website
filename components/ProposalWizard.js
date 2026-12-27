@@ -6,6 +6,7 @@ import PrivacyNoticeLink from "./legal/PrivacyNoticeLink";
 import { courseCatalog } from "../data/courseCatalog";
 import { proposalContent } from "../content/en/proposal";
 import styles from "./proposal/wizard.module.css";
+import WhatsAppLink from "./public/WhatsAppLink";
 
 // FT-1B (owner-approved, 21 Nov 2026): three-step Request a Proposal wizard. The request is unchanged: the same JSON keys
 // go to the same endpoint (app/api/request-proposal/route.js -> submit_proposal_request), with the same required fields,
@@ -221,7 +222,7 @@ export default function ProposalWizard() {
     <aside className={styles.aside} aria-label={text.aside.title}>
       <h3>{text.aside.title}</h3>
       <ol>{text.aside.steps.map((item) => <li key={item}>{item}</li>)}</ol>
-      <p>{text.aside.contact} <a href={text.aside.whatsapp.href} target="_blank" rel="noreferrer">{text.aside.whatsapp.label}</a> or email <a href={`mailto:${text.aside.email}`}>{text.aside.email}</a>.</p>
+      <p>{text.aside.contact} <WhatsAppLink instead={text.aside.whatsapp.label} href={text.aside.whatsapp.href} target="_blank" rel="noreferrer">{text.aside.whatsapp.label}</WhatsAppLink> or email <a href={`mailto:${text.aside.email}`}>{text.aside.email}</a>.</p>
     </aside>
   </div>;
 }

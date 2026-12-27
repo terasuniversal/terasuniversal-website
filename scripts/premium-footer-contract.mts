@@ -8,6 +8,7 @@ import { brand, companyProfile } from "../data/companyProfile.js";
 import { revertPublicFirst, PF_CHANGED, PF_ADDED, PF_WITHHELD } from "./public-first-approved.mts";
 import { CONTRACT_BASE, changedSinceBase } from "./contract-base.mts";
 import { revertW2Privacy } from "./w2-privacy-approved.mts";
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one file reader below; what D-1 shows is proven in w27-d1-contract.mts
 
 // Phase S4D-2D (owner-approved): the Premium footer. components/Footer.js is also rendered by the registration page,
 // the 404 page and the dead app/verify/page.js, so the Premium footer is a separate component used only by the approved
@@ -16,7 +17,7 @@ import { revertW2Privacy } from "./w2-privacy-approved.mts";
 // link is introduced.
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
-const read = (path: string) => readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n");
+const read = (path: string) => revertW27D1(path, readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n"));
 const atHead = (path: string) => execFileSync("git", ["show", `${CONTRACT_BASE}:${path}`], { cwd: rootPath, encoding: "utf8" }).replace(/\r\n/g, "\n");
 let failures = 0;
 const check = (name: string, fn: () => void) => {
@@ -141,7 +142,7 @@ check("scope: registration and the dead verify page keep the shared footer and a
 });
 check("the shared footer is untouched by this phase (blob hash recorded in the S4D-2A/2D preflight)", () => {
   // W2-A (owner-approved): the address edit is undone first (scripts/w2a-address-approved.mts); everything else is pinned.
-  const reverted = revertPublicFirst("components/Footer.js", readFileSync(new URL("components/Footer.js", root), "utf8"));
+  const reverted = revertPublicFirst("components/Footer.js", revertW27D1("components/Footer.js", readFileSync(new URL("components/Footer.js", root), "utf8")));
   assert.equal(execFileSync("git", ["hash-object", "--stdin", "--path=components/Footer.js"], { cwd: rootPath, encoding: "utf8", input: reverted }).trim(), "7b63674a24674cfec55cba90e02645658e35ee5d");
 });
 

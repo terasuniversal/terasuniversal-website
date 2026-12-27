@@ -1,18 +1,27 @@
 import { courseCatalog } from "../../../data/courseCatalog";
+import { findIndustry } from "../../../data/industries";
 import { privacyPublished } from "../../../lib/privacy-publication";
 import { header as headerMs } from "../../../content/ms/w27";
 import { w27Body } from "../fonts";
 import W27Footer from "../W27Footer";
 import W27FooterMs from "../W27FooterMs";
 import s from "../w27.module.css";
+import { assistImage } from "../media";
+import { getYearCalendar } from "../calendar/source";
 import EnquiryView from "./EnquiryView";
 import { enquiryPrefill } from "./enquiry";
 import styles from "./enquiry.module.css";
 
 const courses = courseCatalog.map(({ slug, title }) => ({ slug, title }));
 
-export default function EnquiryPage({ copy, query, sessions = [] }) {
-  const { type, course, session, source } = enquiryPrefill(query, courses, sessions);
+// GO D-1: the dates of the year calendar can be chosen in the form too (none until an approved schedule exists).
+const yearDates = () => getYearCalendar().sessions.filter((row) => row.slug && !row.past).map((row) => ({ course: row.slug, start_date: row.start }));
+
+export default function EnquiryPage({ copy, query, sessions: listed = [] }) {
+  const sessions = [...listed, ...yearDates()];
+  const { type, course, session, source, industry } = enquiryPrefill(query, courses, sessions);
+  // The industry the visitor was reading about fills the training area of a company enquiry; it stays editable.
+  const area = industry && (copy.industries?.[industry] ?? findIndustry(industry).name);
   const ms = copy.lang === "ms";
   const localePrefix = ms ? "/ms" : "";
 
@@ -22,12 +31,14 @@ export default function EnquiryPage({ copy, query, sessions = [] }) {
         key={`${type}:${course}:${session}`}
         headerText={ms ? headerMs : undefined}
         source={source}
+        industry={industry}
         copy={copy}
         initialType={type}
-        initialValues={{ course, session }}
+        initialValues={{ course, session, area }}
         courses={courses}
         sessions={sessions}
         privacyAvailable={privacyPublished}
+        photo={assistImage}
       >
         <section aria-labelledby="enquiry-title" className={`${s.onNavy} ${styles.hero}`}>
           <div className={s.wrap}>

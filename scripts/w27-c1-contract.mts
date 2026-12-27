@@ -23,6 +23,7 @@ import { enquiry as en } from "../content/en/enquiry.js";
 import { enquiry as ms } from "../content/ms/enquiry.js";
 import { formatSessionVenue } from "../lib/session-display.ts";
 import { W27_PIN, revertW27 } from "./w27-approved.mts";
+import { revertW27D1, w27D1ContentApproved } from "./w27-d1-approved.mts"; // W27 D-1 is later: the named checks below run on the files before it; what D-1 changed is proven in w27-d1-contract.mts
 
 const root = new URL("../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n");
@@ -115,10 +116,12 @@ const W27_PAGES = ["app/page.js", "app/ms/page.js", "app/ms/training/page.js", "
   "components/w27/content.js", "components/w27/W27Header.js", "components/w27/W27StickyCta.js", "components/w27/W27Footer.js", "components/w27/W27FooterMs.js",
   "components/w27/W27Hero.js", "components/w27/calendar-ms/CalendarMs.js", "components/w27/enquiry/EnquiryPage.js", "components/w27/enquiry/EnquiryView.js", "components/w27/enquiry/EnquiryForm.js",
   "content/ms/w27.js", "content/ms/training.js", "content/ms/calendar-w27.js", "content/en/enquiry.js", "content/ms/enquiry.js"];
+// W27 D-1 (KV-5, KV-6): only these two page files may differ, only by their approved named edits (links and one graphic). The forms and APIs may not.
+const D1_LEGACY = ["app/contact/page.js", "app/request-proposal/page.js", "app/request-proposal/success/page.js", "components/ProposalWizard.js"];
 check("links: no W27 page leads to a form that creates a CRM lead; those forms and their APIs are unchanged since the pin", () => {
   for (const p of W27_PAGES) assert.doesNotMatch(code(p), /\/request-proposal|["'`]\/contact\b/, p);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: fileURLToPath(root), encoding: "utf8" });
-  assert.equal(git("diff", "--name-only", W27_PIN, "--", "app/request-proposal", "app/contact", "app/api", "components/ProposalWizard.js", "components/ContactEnquiryForm.js").trim(), "");
+  assert.equal(git("diff", "--name-only", W27_PIN, "--", "app/request-proposal", "app/contact", "app/api", "components/ProposalWizard.js", "components/ContactEnquiryForm.js").trim().split("\n").filter((p) => !(D1_LEGACY.includes(p) && w27D1ContentApproved(p, read(p)) && revertW27(p, read(p)) === git("-c", "core.autocrlf=false", "show", `${W27_PIN}:${p}`))).join(), "");
 });
 check("links: every corporate button opens the company form in the page's own language", () => {
   const corporate = "/enquiry?type=corporate&source=direct";
@@ -142,7 +145,7 @@ check("C4DA-01: the real old sticky bar renders nothing on the homepage as \"/\"
   const { createElement } = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
   const { PathnameContext } = require("next/dist/shared/lib/hooks-client-context.shared-runtime");
-  const js = ts.transpileModule(read("components/StickyCta.js"), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const js = ts.transpileModule(revertW27D1("components/StickyCta.js", read("components/StickyCta.js")), { compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   const bar = { exports: {} as { default: () => unknown } };
   new Function("require", "module", "exports", js)(require, bar, bar.exports);
   const html = (path: string) => renderToStaticMarkup(createElement(PathnameContext.Provider, { value: path }, createElement(bar.exports.default)));
@@ -178,7 +181,8 @@ check("selection: Back and reload reopen the same choices; the address is replac
     assert.deepEqual(enquiryPrefill(Object.fromEntries(new URLSearchParams(search)), courses, sessions), chosen, search);
     assert.ok([...new URLSearchParams(search).keys()].every((key) => ["type", "course", "session", "source"].includes(key)), search);
   }
-  const view = code("components/w27/enquiry/EnquiryView.js");
+  // GO D-1B adds the industry page to the kept choices: this check reads the form as C-4B left it, w27-d1-contract.mts the current one.
+  const view = revertW27D1("components/w27/enquiry/EnquiryView.js", read("components/w27/enquiry/EnquiryView.js")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   assert.match(view, /const searchFor = \(chosen\) => enquirySearch\(\{ \.\.\.chosen, source \}, form\.courses, form\.sessions\);\n  const search = searchFor\(selection\);/);
   assert.match(view, /function select\(chosen\) \{\n    setSelection\(chosen\);\n    window\.history\.replaceState\(null, "", window\.location\.pathname \+ searchFor\(chosen\)\);[^\n]*\n  \}/, "links and address change together, in the event itself");
   assert.doesNotMatch(view, /useEffect|useLayoutEffect|useTransition|startTransition|setTimeout|useRef/, "nothing defers the update");
@@ -228,7 +232,7 @@ check("calendar: Malay menu and footer open /ms/calendar; the Malay calendar but
     assert.equal(read(p).split('href="/calendar" hrefLang="en"').length - 1, n, p);
     assert.doesNotMatch(read(p), /href="\/ms\/calendar"/, p);
   }
-  assert.match(read("components/w27/W27Header.js"), /href="\/calendar" hrefLang=\{toEnglish\}>\{t\.findCourse\}/);
+  assert.match(revertW27D1("components/w27/W27Header.js", read("components/w27/W27Header.js")), /href="\/calendar" hrefLang=\{toEnglish\}>\{t\.findCourse\}/);
   assert.match(read("components/w27/W27StickyCta.js"), /href="\/calendar" hrefLang=\{hrefLang\}>\{t\.findCourse\}/);
 });
 
@@ -238,11 +242,11 @@ const RELEASED: Record<string, string> = {
   "course-card-inspector-T234.webp": "data/trainingGallery.js",
 };
 check("imagery: /about, /training and /gallery show only released TERAS photographs, unchanged since the pin", () => {
-  for (const [file, page] of Object.entries(RELEASED)) assert.ok(read(page).includes(`/images/v2/${file}`), page);
+  for (const [file, page] of Object.entries(RELEASED)) assert.ok(revertW27D1(page, read(page)).includes(`/images/v2/${file}`), page);
   for (const p of ["app/about/page.js", "app/training/page.js", "app/gallery/page.js", "content/en/training.js", "data/trainingGallery.js", "components/premium/PremiumFooter.js"]) {
     assert.doesNotMatch(code(p), /male-branded|ai-classroom|hero-(?:v3r2|r1-3)|AI-generated|\baiNote\b/, p);
   }
-  const listed = [...read("data/trainingGallery.js").matchAll(/"\/images\/v2\/([^"]+)"/g)].map((m) => m[1]).sort();
+  const listed = [...revertW27D1("data/trainingGallery.js", read("data/trainingGallery.js")).matchAll(/"\/images\/v2\/([^"]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(listed, Object.keys(RELEASED).sort());
 });
 check("no internal wording on the homepages: no release, consent or placeholder text in the sources that render them", () => {
@@ -251,14 +255,14 @@ check("no internal wording on the homepages: no release, consent or placeholder 
   }
 });
 check("accessibility: header strip in a landmark, visible words in the button name, distinct table region, focusable tables", () => {
-  const header = read("components/premium/PremiumHeader.js");
+  const header = revertW27D1("components/premium/PremiumHeader.js", read("components/premium/PremiumHeader.js"));
   assert.match(header, /role="region" aria-label="Company information"/);
   assert.doesNotMatch(header, /aria-label=\{registerCta/);
   assert.match(read("components/TrainingComparison.js"), /tabIndex=\{0\} role="region" aria-label="Programme comparison table"/);
   assert.match(read("components/legal/LegalDocument.js"), /tabIndex=\{0\} role="group" aria-label=\{title\}/);
 });
 check("certificate: the two error sentences have a real apostrophe, and nothing else in the file changed", () => {
-  const p = "app/verify/VerificationResult.tsx", now = read(p);
+  const p = "app/verify/VerificationResult.tsx", now = revertW27D1(p, read(p));
   assert.doesNotMatch(now, /&apos;t/);
   assert.equal(now.replace(/couldn’t/g, "couldn&apos;t"), revertW27(p, now));
 });
