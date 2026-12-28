@@ -8,7 +8,7 @@ import PremiumFooter from "../../components/premium/PremiumFooter";
 import TrainingCalendar from "../../components/TrainingCalendar";
 import { calendarContent } from "../../content/en/calendar";
 import { courseCatalog } from "../../data/courseCatalog";
-import { getPublishedSchedulesWithState } from "../../components/w27/calendar/schedules"; // GO D-2A: a refused schedule never opens the CRM list
+import { getPublishedSchedulesWithState } from "../../components/w27/calendar/schedules"; // GO D-3: the approved schedule of this site, never the CRM
 import { publicRegistrationEnabled } from "../../lib/public-registration-gate";
 import { catalogueCourseForSession, catalogueDurationText } from "../../lib/course-session-map";
 import { socialMetadata } from "../../lib/social-metadata";

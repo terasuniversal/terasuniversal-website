@@ -1,4 +1,5 @@
 import Image from "next/image";
+import LanguageAlternates from "../../components/public/LanguageAlternates";
 import PremiumHeader from "../../components/premium/PremiumHeader";
 import { publicBody } from "../../components/premium/fonts";
 import kit from "../../components/premium/premium.module.css";
@@ -19,6 +20,7 @@ export default function TrainingPage() {
   const { slogan, hero, delivery, corporate } = trainingContent;
   return (
     <>
+      <LanguageAlternates en="/training" ms="/ms/training" />
       <PremiumHeader />
       <main className={publicBody.variable}>
         <section className={`${kit.px} ${kit.navyField} ${styles.hero}`} aria-labelledby="training-hero-title">

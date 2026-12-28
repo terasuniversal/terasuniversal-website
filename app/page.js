@@ -34,7 +34,7 @@ import WhatsAppLink from "../components/public/WhatsAppLink";
 // Since S4B the rule lives in lib/course-session-map.ts, shared with the calendar and course pages.
 const publicScheduleCourse = (session) => catalogueCourseForSession(session, courseCatalog);
 
-// The session list refreshes every minute, whether it comes from the approved schedule file or, while that is empty, from the CRM (GO D-2).
+// The session list comes from the approved schedule file only (GO D-3). It is made again every minute, so a session that has started leaves it.
 export const revalidate = 60;
 
 export default async function HomePage() {
@@ -226,9 +226,9 @@ export default async function HomePage() {
                 ))}
               </div>
             ) : (
-              <div className={`${s.cal} ${s.calEmpty}`}><p>Upcoming class dates are published in the training calendar.</p><a className={`${s.btn} ${s.btnNavy} ${s.btnSm}`} href="/calendar">See the training calendar</a></div>
+              <div className={`${s.cal} ${s.calEmpty}`}><p>The next class dates are being confirmed. Ask TERAS about a course or the date you prefer.</p><div className={s.ctas}><a className={`${s.btn} ${s.btnNavy} ${s.btnSm}`} href="/calendar">See the training calendar</a><a className={s.link} href="/enquiry?source=direct">Ask about a date</a></div></div>
             )}
-            <p className={s.calNote}>Dates and fees come from the live TERAS training calendar. Companies booking a group can request a dedicated class.</p>
+            <p className={s.calNote}>TERAS confirms the venue, time and fee when you enquire. Companies booking a group can request a dedicated class.</p>
           </div>
         </section>
 

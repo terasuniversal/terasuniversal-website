@@ -11,7 +11,7 @@ import { isCurrent } from "../../components/home/recognitionStatus";
 import { accreditations } from "../../data/companyProfile";
 import { insights } from "../../data/insights";
 import { courseCatalog } from "../../data/courseCatalog";
-import { getUpcomingSchedules } from "../../lib/public-content";
+import { getUpcomingSchedules } from "../../components/w27/calendar/schedules";
 import { describeSession } from "../../lib/session-display";
 import { catalogueCourseForSession, catalogueDurationText } from "../../lib/course-session-map";
 import { enquiryHref } from "../../components/public/PrimaryCtaGroup";
@@ -41,7 +41,7 @@ function Img({ image, className = "" }) {
 export default async function W27PreviewPage() {
   if (!PREVIEW_ON) notFound();
 
-  // Same schedule source and session policy as the live homepage and calendar (lib/public-content, lib/session-display).
+  // Same schedule source and session policy as the homepage and calendar (components/w27/calendar/schedules, lib/session-display).
   // Without Supabase settings (local build) the list is empty and the section shows its empty state.
   const sessions = (await getUpcomingSchedules()).slice(0, 3).map((session) => {
     const course = catalogueCourseForSession(session, courseCatalog);

@@ -38,7 +38,7 @@ export const calendarContent = {
   },
   states: {
     unavailable: { title: "Training dates are temporarily unavailable.", text: "Please try again shortly or contact TERAS for assistance with upcoming programmes.", cta: { label: "Contact TERAS", href: "/enquiry" } },
-    none: { title: "No training dates published yet.", text: "Public programme dates are confirmed as courses are arranged. Check back soon, or tell us your preferred timing and we will propose a plan.", cta: { label: "Request a Proposal", href: "/enquiry?type=corporate&source=direct" } },
+    none: { title: "No training dates published yet.", text: "Public programme dates are confirmed as courses are arranged. Ask TERAS about a course or the date you prefer.", cta: { label: "Ask about a date", href: "/enquiry?source=direct" } },
     noMatch: { title: "No sessions match this view yet.", text: "Public programme dates are confirmed as courses are arranged. Check back soon, or tell us your preferred timing and we will propose a plan.", cta: { label: "Request a Proposal", href: "/enquiry?type=corporate&source=direct" } },
   },
   cta: {

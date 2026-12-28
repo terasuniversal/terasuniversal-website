@@ -222,7 +222,7 @@ export default async function MalayHomePage() {
                 ))}
               </div>
             ) : (
-              <div className={`${s.cal} ${s.calEmpty}`}><p>{calendar.empty}</p><a className={`${s.btn} ${s.btnNavy} ${s.btnSm}`} href="/calendar" hrefLang="en">{calendar.emptyLink}</a></div>
+              <div className={`${s.cal} ${s.calEmpty}`}><p>{calendar.empty}</p><div className={s.ctas}><a className={`${s.btn} ${s.btnNavy} ${s.btnSm}`} href="/calendar" hrefLang="en">{calendar.emptyLink}</a><a className={s.link} href="/ms/enquiry?source=direct">{calendar.emptyAsk}</a></div></div>
             )}
             <p className={s.calNote}>{calendar.note}</p>
           </div>

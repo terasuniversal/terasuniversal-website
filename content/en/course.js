@@ -23,7 +23,7 @@ export const courseContent = {
   sessions: {
     eyebrow: "Public Sessions",
     title: "Choose a training date.",
-    text: "Review the available sessions below. Registration availability is checked from TERAS training records.",
+    text: "Review the available sessions below and ask TERAS about the one that suits you.",
     venueLabel: "Location",
     feeLabel: "Fee",
     unavailable: { eyebrow: "Upcoming Training", title: "Training dates are temporarily unavailable.", text: "Please try again shortly or contact TERAS for assistance.", cta: { label: "Contact TERAS", href: "/enquiry" } },

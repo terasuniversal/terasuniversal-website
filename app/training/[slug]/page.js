@@ -18,7 +18,7 @@ import { insights } from "../../../data/insights";
 import { courseIdentityFromSchedules } from "../../../lib/public-content";
 import { sessionKind } from "../../../lib/session-display";
 import { sessionsForCourse } from "../../../lib/course-session-map";
-import { getPublishedSchedulesWithState } from "../../../components/w27/calendar/schedules"; // GO D-2: the approved schedule, or the CRM while there is none
+import { getPublishedSchedulesWithState } from "../../../components/w27/calendar/schedules"; // GO D-3: the approved schedule of this site, never the CRM
 import { socialMetadata } from "../../../lib/social-metadata";
 import { courseSeoDescriptions } from "../../../content/en/course-seo";
 import { CANONICAL_ORIGIN } from "../../../lib/canonical-origin";

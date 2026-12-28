@@ -10,11 +10,12 @@ import { courses, groups, metadata as meta, page } from "../../../content/ms/tra
 import { findCourse } from "../../../data/courseCatalog";
 import { socialMetadata } from "../../../lib/social-metadata";
 import WhatsAppLink from "../../../components/public/WhatsAppLink";
+import LanguageAlternates from "../../../components/public/LanguageAlternates";
 
 // Bahasa Melayu programme information, /ms/training (W27 P2-f, local until a separate GO-GIT). One server-rendered page with
 // every catalogue course, so a Malay reader gets duration, assessment and entry requirements without leaving the language. The
 // English catalogue and course pages are not changed; each course links to its own page for booking and dates.
-// It has its own canonical and no hreflang: /training (a pinned page) does not point back yet, and one-sided hreflang is ignored.
+// It has its own canonical, and the same hreflang set as /training (GO D-3, LanguageAlternates).
 const social = socialMetadata({ title: meta.title, description: meta.description, path: "/ms/training" });
 export const metadata = {
   title: { absolute: meta.title },
@@ -56,6 +57,7 @@ function Course({ slug }) {
 export default function MalayTrainingPage() {
   return (
     <div className={`${s.w27} ${w27Body.variable}`} lang="ms">
+      <LanguageAlternates en="/training" ms="/ms/training" />
       <W27Header t={header} enHref="/training" msHref="/ms/training" />
       <main>
         <section className={`${s.onNavy} ${c.top}`} aria-labelledby="w27-tr-h">

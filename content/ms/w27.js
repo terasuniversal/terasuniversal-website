@@ -205,9 +205,10 @@ export const calendar = {
   table: "Program akan datang",
   head: ["Program", "Tarikh", "Tempoh", "Tempat", "Yuran", "Tindakan"],
   noDuration: "Lihat halaman kursus",
-  empty: "Tarikh kelas akan datang diterbitkan dalam kalendar latihan.",
+  empty: "Tarikh kelas seterusnya sedang disahkan. Tanya TERAS tentang kursus atau tarikh pilihan anda.",
   emptyLink: "Lihat kalendar latihan",
-  note: "Tarikh dan yuran diambil terus daripada kalendar latihan TERAS. Syarikat yang menempah untuk kumpulan boleh meminta kelas khusus.",
+  emptyAsk: "Tanya tentang tarikh",
+  note: "Tempat, masa dan yuran disahkan oleh TERAS apabila anda bertanya. Syarikat yang menempah untuk kumpulan boleh meminta kelas khusus.",
   session: {
     venuePending: "Tempat akan disahkan",
     feePending: "Akan disahkan",
