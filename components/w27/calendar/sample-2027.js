@@ -1,4 +1,4 @@
-// INVENTED DATA for local review only. These are not TERAS training dates or public holidays, and no row is copied from the draft
+// INVENTED DATA for local review only. These are not TERAS training dates, and no row is copied from the draft
 // 2027 schedule. Used only by source.js, for local testing on a computer that names itself.
 export const sampleSessions = [
   { id: "SAMPLE-01", programme: "BSE", start_date: "2027-01-17", end_date: "2027-01-26", publicDisplay: true, hold: false },
@@ -36,10 +36,4 @@ export const sampleSessions = [
   { id: "SAMPLE-90", programme: "BSS", start_date: "2027-12-14", end_date: "2027-12-15", publicDisplay: true, hold: true },
   { id: "SAMPLE-91", programme: "BSI", start_date: "2027-12-19", end_date: "2027-12-20", publicDisplay: false, hold: false },
   { id: "SAMPLE-92", programme: "ASS", start_date: "2027-12-21", end_date: "2027-12-23", publicDisplay: true, hold: false },
-];
-export const sampleHolidays = [
-  { date: "2027-02-10", name: "Cuti contoh A", publicDisplay: true, confirmed: true },
-  { date: "2027-06-09", name: "Cuti contoh B", publicDisplay: true, confirmed: true },
-  { date: "2027-08-25", name: "Cuti contoh C", publicDisplay: true, confirmed: true },
-  { date: "2027-11-03", name: "Cuti contoh D", publicDisplay: true, confirmed: false },
 ];

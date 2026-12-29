@@ -12,7 +12,7 @@ import styles from "./course.module.css";
 // the training calendar use. Register is offered only when the server's registration_available flag allows it. The page
 // passes upcoming sessions only; a cancelled or in-progress one shows its status pill and nothing else, as in the calendar.
 // Kept out of components/public/ so the public kit never sits next to the registration components.
-export default function CourseSessions({ sessions, loadError = false, courseSlug }: { sessions: PublicSchedule[]; loadError?: boolean; courseSlug?: string }) {
+export default function CourseSessions({ sessions, loadError = false, courseSlug }: { sessions: (PublicSchedule & { note?: string })[]; loadError?: boolean; courseSlug?: string }) {
   const text = courseContent.sessions;
   if (loadError) return (
     <section id="course-sessions" className={`${kit.px} ${kit.tone} ${styles.sessions}`} aria-labelledby="course-schedule-title">
@@ -42,7 +42,7 @@ export default function CourseSessions({ sessions, loadError = false, courseSlug
                 <article className={`${styles.session} ${view.state === "closed" ? styles.closed : ""}`}>
                   <time className={styles.date} dateTime={session.start_date}>
                     <b>{view.dayText}</b>
-                    <span>{view.dateText}{view.timeText ? ` · ${view.timeText}` : ""}</span>
+                    <span>{view.dateText}{view.timeText ? ` · ${view.timeText}` : ""}{session.note ? `, ${session.note}` : ""}</span>
                   </time>
                   <p className={styles.fact}>{text.venueLabel}<b>{view.venueText}</b></p>
                   {view.state !== "closed"

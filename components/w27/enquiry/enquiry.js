@@ -61,11 +61,14 @@ export function sessionDates(sessions, course) {
   return [...counts.keys()].filter((day) => counts.get(day) === 1).sort();
 }
 
-export function sessionLabel(value, lang) {
-  return new Intl.DateTimeFormat(lang === "ms" ? "ms-MY" : "en-MY", {
+/** A date as the reader sees it. A session with a note (GO D-4: "Foreigner") carries it in the form and in the message to TERAS. */
+export function sessionLabel(value, lang, sessions = [], course = "") {
+  const note = sessions.find((row) => row?.course === course && row.start_date === value)?.note;
+  const day = new Intl.DateTimeFormat(lang === "ms" ? "ms-MY" : "en-MY", {
     dateStyle: "long",
     timeZone: "Asia/Kuala_Lumpur",
   }).format(new Date(`${value}T00:00:00Z`));
+  return note ? `${day}, ${note}` : day;
 }
 
 /** The session rows build their link with the site's one enquiryHref(); this opens the same course and date in the W27 form. */
@@ -145,7 +148,7 @@ export function prepareEnquiry({ draft, type, courses, sessions = [], copy, priv
     // The industry page the visitor came from fills the training area. A chosen course replaces the area in the message, so the
     // industry then gets its own line, unless the visitor had changed it.
     industry: course && industry && draft.area === industry ? industry : "",
-    session: draft.session ? sessionLabel(draft.session, copy.lang) : "",
+    session: draft.session ? sessionLabel(draft.session, copy.lang, sessions, course?.slug) : "",
     participants: copy.participants[draft.participants],
     location: copy.locations[draft.location],
   };

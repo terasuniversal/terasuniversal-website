@@ -16,7 +16,7 @@
 .views button[aria-pressed="true"] { background: #10243a; color: #fff; border-color: #10243a; }
 .period { align-items: center; margin: 22px 0 14px; }
 .period h2, .session h3 { margin: 0; color: #10243a; }
-.empty, .session, .holidays { background: #fff; border: 1px solid #d1d9e2; border-left: 4px solid #ffb000; padding: clamp(18px, 3vw, 34px); }
+.empty, .session { background: #fff; border: 1px solid #d1d9e2; border-left: 4px solid #ffb000; padding: clamp(18px, 3vw, 34px); }
 .empty h2 { margin: 0 0 6px; color: #10243a; }
 .empty p { margin: 0 0 16px; }
 .sessions, .grid { margin: 0; padding: 0; list-style: none; }
@@ -33,7 +33,6 @@
 .day time { font-weight: 650; color: #10243a; }
 .day time span { font-size: .83rem; }
 .dayLink { display: flex; min-height: 44px; align-items: center; font-size: .82rem; line-height: 1.25; overflow-wrap: anywhere; color: #10243a; text-underline-offset: 3px; }
-.holidays { margin-top: 12px; }
 .contact { justify-content: end; margin-top: 25px; align-items: center; }
 .toolbar :focus-visible, .period :focus-visible, .gridScroll:focus-visible, .gridScroll :focus-visible, .empty :focus-visible, .contact :focus-visible { outline: 3px solid #10243a; outline-offset: 3px; }
 @media (max-width: 760px) { .hero { padding-top: calc(var(--w27-hdr-h) + 28px); } }

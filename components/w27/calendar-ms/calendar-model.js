@@ -2,7 +2,6 @@ import { findCourse } from "../../../data/courseCatalog";
 import { describeSession } from "../../../lib/session-display";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const HOLIDAY_EXCLUSIONS = new Set(["2027-01-01", "2027-02-09", "2027-05-02"]);
 const ZONE = "Asia/Kuala_Lumpur";
 const SESSION_STATUSES = new Set(["open", "full", "cancelled", "completed", "in_progress"]);
 const STATUS = {
@@ -65,7 +64,7 @@ export function calendarDays(anchor, view) {
   return Array.from({ length: count }, (_, index) => shiftDays(firstDay, index));
 }
 
-export function createCalendarModel(sessions = [], holidays = [], today = localToday()) {
+export function createCalendarModel(sessions = [], today = localToday()) {
   const selections = new Map();
   const sessionIds = new Map();
   const conflictingDates = new Set();
@@ -122,14 +121,8 @@ export function createCalendarModel(sessions = [], holidays = [], today = localT
     params.set("source", "calendar");
     return { ...row, forEnquiry: single, enquiryHref: `/ms/enquiry?${params}` };
   });
-  const holidayRows = Array.isArray(holidays) ? holidays : [];
-  const displayHolidays = holidayRows
-    .filter((row) => row && row.publicDisplay === true && row.confirmed === true
-      && typeof row.name === "string" && row.name.trim() && validDate(row.date) && !HOLIDAY_EXCLUSIONS.has(row.date))
-    .map(({ date, name }) => ({ date, name }));
   return {
     sessions: displaySessions,
-    holidays: displayHolidays,
     enquirySessions: displaySessions.filter((row) => row.forEnquiry)
       .map((row) => ({ course: row.course.slug, start_date: row.startDate })),
   };
@@ -139,6 +132,6 @@ export function getW27Calendar() {
   const today = localToday();
   // getUpcomingSchedules is capped and does not carry W27 display approval.
   // Until an approved source is available, all three routes share the empty model.
-  return { ...createCalendarModel([], [], today), today };
+  return { ...createCalendarModel([], today), today };
 }
 

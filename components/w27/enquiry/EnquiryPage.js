@@ -15,7 +15,7 @@ import styles from "./enquiry.module.css";
 const courses = courseCatalog.map(({ slug, title }) => ({ slug, title }));
 
 // GO D-1: the dates of the year calendar can be chosen in the form too (none until an approved schedule exists).
-const yearDates = () => getYearCalendar().sessions.filter((row) => row.slug && !row.past).map((row) => ({ course: row.slug, start_date: row.start }));
+const yearDates = () => getYearCalendar().sessions.filter((row) => row.slug && !row.past).map((row) => ({ course: row.slug, start_date: row.start, ...(row.note && { note: row.note }) }));
 
 export default function EnquiryPage({ copy, query, sessions: listed = [] }) {
   const sessions = [...listed, ...yearDates()];

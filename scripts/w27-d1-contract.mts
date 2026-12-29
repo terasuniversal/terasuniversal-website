@@ -6,6 +6,7 @@
  * Everything is rendered in memory with synthetic data: no network, database, browser or sending.
  * Run: node --experimental-transform-types scripts/w27-d1-contract.mts
  */
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -354,18 +355,24 @@ await checkAsync("certificate: only the public fields are shown, the participant
 
 const model = load("components/w27/calendar/year-model.js");
 const row = (over: object = {}) => ({ id: "U-1", programme: "BSS", start_date: "2027-03-02", end_date: "2027-03-03", publicDisplay: true, hold: false, ...over });
-const shown = (...rows: object[]) => model.createYearModel(rows, [], 2027, "2027-01-01").sessions.length;
+const shown = (...rows: object[]) => model.createYearModel(rows, 2027, "2027-01-01").sessions.length;
 check("calendar: only approved sessions that are not on hold and have the right number of days are shown", () => {
   assert.equal(shown(row()), 1);
   for (const over of [{ hold: true }, { hold: undefined }, { hold: "false" }, { publicDisplay: false }, { publicDisplay: "yes" }, { publicDisplay: undefined }, { end_date: "2027-03-04" }, { end_date: "2027-03-02" }, { programme: "XXX" }, { id: "" }, { start_date: "2027-02-30" }, { start_date: "2028-03-02", end_date: "2028-03-03" }]) assert.equal(shown(row(over)), 0, JSON.stringify(over));
   assert.equal(shown(row(), row()), 0, "a repeated id is not trusted");
   for (const code of ["BSS", "ISS", "ASS"]) assert.equal(model.PROGRAMMES[code].days, 2, code);
-  assert.deepEqual(Object.values(model.PROGRAMMES).map((p: any) => p.days), [10, 10, 10, 2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(Object.values(model.PROGRAMMES).map((p: any) => p.days), [10, 10, 10, 2, 2, 2, 2, 2, 2, 10], "GO D-4 (Owner, 29 Dec 2026), named change: BSEF, the Level 1 course for foreign participants, is added last");
 });
+// GO D-4 (Owner, 29 Dec 2026, P1-113), named change: the site now holds the schedule that the Owner approved. The checks of the empty state below keep
+// their words and run with nothing approved (EMPTY); next to each one stands the same check with the files of this repository.
+const EMPTY = { "data/training-calendar-2027.json": { year: 2027, approval: null, sessions: [] }, "components/w27/calendar/owner-approval.js": { OWNER_APPROVAL: null } };
 const HERE = { TERAS_W27_CALENDAR_SAMPLE: `local:${hostname()}` }; // the switch, naming this computer
-check("calendar: no real schedule is in the site; the invented sample appears only on a computer that names itself, never on Vercel", () => {
-  const { getYearCalendar } = load("components/w27/calendar/source.js");
-  const none = (env: object) => { const { sessions, sample } = getYearCalendar(env); assert.deepEqual([sessions.length, sample], [0, false], JSON.stringify(env)); };
+check("calendar: with nothing approved no schedule is in the site, else exactly the approved one; the invented sample appears only on a computer that names itself, never on Vercel", () => {
+  const { getYearCalendar } = loader(EMPTY)("components/w27/calendar/source.js"), current = load("components/w27/calendar/source.js").getYearCalendar, approvedIds = load("data/training-calendar-2027.json").sessions.map((s: { id: string }) => s.id).sort();
+  const none = (env: object) => {
+    const { sessions, sample } = getYearCalendar(env); assert.deepEqual([sessions.length, sample], [0, false], JSON.stringify(env));
+    const now = current(env); assert.deepEqual([now.sessions.map((s: { id: string }) => s.id).sort(), now.sample], [approvedIds, false], `${JSON.stringify(env)}: the approved schedule, nothing invented`);
+  };
   none({});
   for (const value of ["on", "true", "1", "local", "local:", `local:${hostname()}x`, "local:another-computer", ` local:${hostname()}`]) none({ TERAS_W27_CALENDAR_SAMPLE: value });
   for (const VERCEL_ENV of ["production", "preview", "development", "staging"]) none({ ...HERE, VERCEL_ENV });
@@ -381,29 +388,39 @@ await checkAsync("calendar: with the sample on, both pages wait for the request,
   try {
     for (const [value, asked] of [[HERE[name], true], ["", false], ["local:another-computer", false]] as const) for (const [path, file] of [["/calendar", "app/calendar/page.js"], ["/ms/calendar", "app/ms/calendar/page.js"]]) {
       let waited = 0; process.env[name] = value;
-      const page = loader({ "next/server": { connection: async () => { waited += 1; } }, "lib/public-content.ts": { ...load("lib/public-content.ts"), getPublishedSchedulesWithState: async () => ({ schedules: [], error: false }) } })(file).default;
+      const page = loader({ ...EMPTY, "next/server": { connection: async () => { waited += 1; } }, "lib/public-content.ts": { ...load("lib/public-content.ts"), getPublishedSchedulesWithState: async () => ({ schedules: [], error: false }) } })(file).default;
       const out = html(await page(open), path);
       assert.deepEqual([waited, out.includes(load("content/calendar-year.js").calendarYear?.[path === "/calendar" ? "en" : "ms"]?.sample ?? "role=\"note\"")], [asked ? 1 : 0, asked], `${path} ${value || "off"}`);
+      // GO D-4: with the approved schedule both pages wait whatever the switch says, and the sample note still follows the switch alone.
+      waited = 0; const now = html(await loader({ "next/server": { connection: async () => { waited += 1; } } })(file).default(open), path);
+      assert.deepEqual([waited, now.includes(load("content/calendar-year.js").calendarYear[path === "/calendar" ? "en" : "ms"].sample), now.includes("SAMPLE-")], [1, asked, false], `${path} ${value || "off"}: approved schedule`);
     }
   } finally { if (before === undefined) delete process.env[name]; else process.env[name] = before; }
   assert.match(code("components/w27/calendar/source.js"), /if \(sampleHere\(process\.env\) \|\| approved\.sessions\.length > 0\) await connection\(\);\n  return getYearCalendar\(\);/, "the switch is read again after the request arrives");
   for (const p of ["app/enquiry/page.js", "app/ms/enquiry/page.js"]) assert.match(code(p), /await searchParams/, `${p}: made for each request, so its dates follow the switch too`);
 });
 // ---- GO D-2: the approved schedule of the site ------------------------------------------------------------------------
+// GO D-4 (Owner directive "training calendar only", 29 Dec 2026), named change: the public calendar shows training sessions only. A schedule file has
+// no list of holidays any more (it had one, shown when confirmed); one that brings a holiday, right fingerprint or not, is refused as a whole.
+const HOLIDAY = { date: "2027-08-31", name: "Test holiday", publicDisplay: true, confirmed: true };
 const approval = load("components/w27/calendar/approved.js"), FILE = "data/training-calendar-2027.json", RECORD = "components/w27/calendar/owner-approval.js";
 const invented = (over: object = {}) => { // invented rows only: no draft session of TERAS may be in the repository
-  const file = { year: 2027, sessions: [["BSE", "2027-02-01", "2027-02-10"], ["BSI", "2027-03-02", "2027-03-03"], ["BSS", "2027-04-06", "2027-04-07"], ["ISE", "2027-05-03", "2027-05-12"], ["BSE", "2027-06-07", "2027-06-16"]].map(([programme, start_date, end_date], i) => ({ id: `TEST-${i + 1}`, programme, start_date, end_date, publicDisplay: true, hold: false })), holidays: [{ date: "2027-08-31", name: "Test holiday", publicDisplay: true, confirmed: true }], ...over };
+  const file = { year: 2027, sessions: [["BSE", "2027-02-01", "2027-02-10"], ["BSI", "2027-03-02", "2027-03-03"], ["BSS", "2027-04-06", "2027-04-07"], ["ISE", "2027-05-03", "2027-05-12"], ["BSE", "2027-06-07", "2027-06-16"]].map(([programme, start_date, end_date], i) => ({ id: `TEST-${i + 1}`, programme, start_date, end_date, publicDisplay: true, hold: false })), ...over };
   return { ...file, approval: { reference: "P1-999", date: "2026-12-27", sessions: file.sessions.length, sha256: approval.scheduleFingerprint(file) } };
 };
 const mute = <T,>(run: () => T): T => { const was = console.error; console.error = () => {}; try { return run(); } finally { console.error = was; } };
 const SOURCES_OF_RECORD = () => files("app", "components", "content", "data", "lib").filter((p) => /\.(js|tsx?)$/.test(p) && p !== RECORD && /OWNER_APPROVAL|owner-approval/.test(read(p)));
-check("approved schedule: the file in the repository is empty, claims nothing, and no draft session or draft reference is in any public source", () => {
-  assert.deepEqual(JSON.parse(read(FILE)), { year: 2027, approval: null, sessions: [], holidays: [] });
-  assert.deepEqual(files("app", "components", "content", "data", "lib", "public").filter((p) => /\.(js|tsx?|mts|json|csv|md|txt)$/.test(p) && /X27-\d/.test(read(p))), []);
-  assert.deepEqual(load("components/w27/calendar/source.js").approvedUpcoming(), [], "GO D-3 (K-35), named change: no approved schedule is an empty list; it was null, which opened the CRM list");
-  // GO D-2A (D2A-01): no approval is recorded either. A schedule can be shown only after the Owner's decision (register entry, date, number
-  // of sessions, fingerprint) is written in RECORD and, as a named change, here.
-  assert.equal(load(RECORD).OWNER_APPROVAL, null, "no schedule is approved");
+// GO D-4 (P1-113), named change: this check said that the file is empty and that nothing is approved, until the Owner's decision was written in RECORD
+// and here. The decision below is copied from the Owner's words. No date is repeated here: the fingerprint covers every session.
+const DECISION = { reference: "P1-113", date: "2026-12-29", sessions: 66, sha256: "9dccb954c8ad15da34f05ae90091c811a739a9ea09d9344b3adf391b1a54481f" };
+check("approved schedule: the file in the repository is exactly the 66 sessions of the Owner's decision P1-113, and a session reference is in no other public source", () => {
+  const file = JSON.parse(read(FILE));
+  assert.deepEqual(load(RECORD).OWNER_APPROVAL, DECISION, "the recorded decision"); assert.deepEqual(file.approval, DECISION, "the approval in the file");
+  assert.deepEqual(Object.keys(file), ["year", "approval", "sessions"]); assert.equal(file.year, 2027);
+  assert.equal(createHash("sha256").update(JSON.stringify([file.year, file.sessions])).digest("hex"), DECISION.sha256, "counted here, not by the site");
+  assert.equal(approval.scheduleProblem(file), ""); assert.deepEqual([load("components/w27/calendar/source.js").getYearCalendar({}).sessions.length, load("components/w27/calendar/source.js").scheduleRefused], [66, false]);
+  assert.deepEqual(files("app", "components", "content", "data", "lib", "public").filter((p) => /\.(js|tsx?|mts|json|csv|md|txt)$/.test(p) && /X27-\d/.test(read(p))), [FILE]);
+  assert.deepEqual(loader(EMPTY)("components/w27/calendar/source.js").approvedUpcoming(), [], "GO D-3 (K-35), named change: no approved schedule is an empty list; it was null, which opened the CRM list");
   assert.deepEqual(SOURCES_OF_RECORD(), ["components/w27/calendar/approved.js"], "one reader of the recorded approval");
 });
 check("approved schedule: it is shown only when it is exactly what was approved; one wrong row refuses the whole file", () => {
@@ -412,7 +429,7 @@ check("approved schedule: it is shown only when it is exactly what was approved;
   // changed after the approval
   for (const edit of [(f: any) => f.sessions.pop(), (f: any) => { f.sessions[0].start_date = "2027-02-02"; }, (f: any) => { f.sessions[1].programme = "ISI"; }, (f: any) => f.sessions.push({ ...f.sessions[0], id: "TEST-9" }), (f: any) => { f.holidays = []; }, (f: any) => f.sessions.reverse(), (f: any) => { f.approval = null; }, (f: any) => { delete f.approval; }, (f: any) => { f.approval.reference = "yes"; }, (f: any) => { f.approval.reference = ""; }, (f: any) => { f.approval.date = "2026-02-30"; }, (f: any) => { f.approval.sessions = 4; }, (f: any) => { f.approval.sha256 = "0".repeat(64); }, (f: any) => { f.sessions = null; }, (f: any) => { f.year = "2027"; }]) { const f = structuredClone(good); edit(f); assert.equal(shown(f, good.approval), 0, String(edit)); assert.equal(shown(f), 0, String(edit)); }
   // approved with a right fingerprint, but a row that must never be shown
-  for (const edit of [(f: any) => { f.sessions[2].hold = true; }, (f: any) => { delete f.sessions[2].hold; }, (f: any) => { f.sessions[2].publicDisplay = false; }, (f: any) => { f.sessions[2].end_date = "2027-04-08"; }, (f: any) => { f.sessions[2].id = "TEST-1"; }, (f: any) => { f.sessions[2].programme = "XXX"; }, (f: any) => { f.holidays[0].confirmed = false; }]) assert.equal(shown(again(good, edit)), 0, String(edit));
+  for (const edit of [(f: any) => { f.sessions[2].hold = true; }, (f: any) => { delete f.sessions[2].hold; }, (f: any) => { f.sessions[2].publicDisplay = false; }, (f: any) => { f.sessions[2].end_date = "2027-04-08"; }, (f: any) => { f.sessions[2].id = "TEST-1"; }, (f: any) => { f.sessions[2].programme = "XXX"; }, (f: any) => { f.holidays = [HOLIDAY]; }, (f: any) => { f.events = []; }]) assert.equal(shown(again(good, edit)), 0, String(edit));
   assert.equal(shown(again(good, () => {})), 5);
   for (const bad of [undefined, null, {}, [], { year: 2027, approval: null, sessions: good.sessions, holidays: [] }]) assert.equal(shown(bad), 0);
 });
@@ -420,10 +437,10 @@ check("approved schedule: it is shown only when it is exactly what was approved;
 check("approved schedule: a consistent file is refused unless the Owner's recorded decision names exactly that content", () => {
   const good = invented(), refused = (record: any, file: any = good) => mute(() => approval.approvedSchedule(file, record));
   assert.deepEqual([refused(good.approval).sessions.length, refused(good.approval).refused], [5, false]);
-  assert.deepEqual(mute(() => approval.approvedSchedule(good)), { sessions: [], holidays: [], refused: true }, "the record of this repository: nothing is approved");
-  for (const record of [null, {}, ...[{ reference: "P1-998" }, { date: "2026-12-28" }, { sessions: 4 }, { sha256: "0".repeat(64) }].map((over) => ({ ...good.approval, ...over }))]) assert.deepEqual(refused(record), { sessions: [], holidays: [], refused: true }, JSON.stringify(record));
-  const other = invented({ holidays: [] }); assert.equal(refused(good.approval, other).refused, true, "another consistent file under the same register entry");
-  const empty = { year: 2027, approval: null, sessions: [], holidays: [] };
+  assert.deepEqual(mute(() => approval.approvedSchedule(good)), { sessions: [], refused: true }, "the record of this repository: another schedule is approved");
+  for (const record of [null, {}, ...[{ reference: "P1-998" }, { date: "2026-12-28" }, { sessions: 4 }, { sha256: "0".repeat(64) }].map((over) => ({ ...good.approval, ...over }))]) assert.deepEqual(refused(record), { sessions: [], refused: true }, JSON.stringify(record));
+  const other = invented({ sessions: good.sessions.slice(1) }); assert.equal(refused(good.approval, other).refused, true, "another consistent file under the same register entry");
+  const empty = { year: 2027, approval: null, sessions: [] };
   assert.equal(refused(good.approval, empty).refused, true, "an approved schedule that has gone missing");
   assert.equal(refused(null, empty).refused, false, "nothing approved, nothing claimed: the normal empty state");
 });
@@ -469,7 +486,7 @@ await checkAsync("approved schedule: the calendar, homepages, course pages and f
   }
   for (const p of ["/calendar", "/ms/calendar"]) for (const seen of [early, later]) {
     assert.equal(seen.waited[p], 1, `${p}: made for each request`);
-    assert.ok(seen.html[p].includes("Basic (L1)") && seen.html[p].includes("Test holiday"), p); assert.ok(!seen.html[p].includes(load("content/calendar-year.js").calendarYear[p === "/calendar" ? "en" : "ms"].sample), p);
+    assert.ok(seen.html[p].includes("Basic (L1)"), p); assert.doesNotMatch(seen.html[p], /holiday|\bcuti\b/i, `${p}: training sessions only`); assert.ok(!seen.html[p].includes(load("content/calendar-year.js").calendarYear[p === "/calendar" ? "en" : "ms"].sample), p);
   }
   for (const seen of [early, later]) for (const [p] of PAGES) { assert.doesNotMatch(seen.html[p], /SAMPLE-|P1-999|\/registration\//, p); if (!/calendar$/.test(p)) assert.equal(seen.waited[p], 0, `${p}: no wait for the schedule`); }
   for (const p of ["app/page.js", "app/ms/page.js", "app/training/[slug]/page.js"]) assert.match(code(p), /^export const revalidate = 60;/m, p);
@@ -488,7 +505,7 @@ await checkAsync("approved schedule: the calendar, homepages, course pages and f
 await checkAsync("refused schedule: a corrupted, changed, unapproved or missing schedule shows no date on any page and never falls back to the CRM", async () => {
   const good = invented(), edit = (run: (f: any) => void) => { const f = structuredClone(good); run(f); return f; };
   const cases: [string, any, any][] = [["changed after approval", edit((f) => { f.sessions[0].start_date = "2027-02-02"; }), good.approval], ["no recorded decision", good, null], ["a decision about other content", good, { ...good.approval, sha256: "0".repeat(64) }],
-    ["one row removed", edit((f) => f.sessions.pop()), good.approval], ["incomplete file", {}, good.approval], ["incomplete file, nothing approved", { year: 2027, approval: null, sessions: null, holidays: [] }, null], ["sessions without an approval, nothing approved", { ...good, approval: null }, null], ["emptied after approval", { year: 2027, approval: null, sessions: [], holidays: [] }, good.approval]];
+    ["one row removed", edit((f) => f.sessions.pop()), good.approval], ["incomplete file", {}, good.approval], ["incomplete file, nothing approved", { year: 2027, approval: null, sessions: null }, null], ["sessions without an approval, nothing approved", { ...good, approval: null }, null], ["emptied after approval", { year: 2027, approval: null, sessions: [] }, good.approval], ["a holiday added to approved sessions", { ...good, holidays: [HOLIDAY] }, good.approval]];
   const unavailable = { "/calendar": load("content/en/calendar.js"), "/training/basic-scaffolder-level-1": load("content/en/course.js"), "/ms/calendar": null };
   for (const [name, file, record] of cases) {
     const seen = await pagesWith(file, record, "2027-01-15");
@@ -498,19 +515,51 @@ await checkAsync("refused schedule: a corrupted, changed, unapproved or missing 
   }
   // GO D-3 (K-35), named change: with nothing approved the CRM is not asked either (it was, once by each of four pages). No page shows a
   // date or says that something is wrong, and each page that would show dates offers a way to ask in its own language.
-  const none = await pagesWith({ year: 2027, approval: null, sessions: [], holidays: [] }, null, "2027-01-15");
+  const none = await pagesWith({ year: 2027, approval: null, sessions: [] }, null, "2027-01-15");
   assert.deepEqual(none.by, Object.fromEntries(PAGES.map(([p]) => [p, 0])), "nothing approved yet: the CRM is not asked");
   for (const [p] of PAGES) { assert.doesNotMatch(none.html[p], /2027-\d\d-\d\d|session=/, `${p}: no date`); assert.doesNotMatch(none.html[p], /live TERAS training calendar|TERAS training records|diambil terus daripada kalendar/, `${p}: no claim of a live source`); }
   for (const [p, id, href] of [["/", "upcoming-training", "/enquiry?source=direct"], ["/ms", "upcoming-training", "/ms/enquiry?source=direct"], ["/calendar", "calendar-sessions", "/enquiry?source=direct"]]) assert.ok(hrefs(none.html[p].split(`id="${id}"`)[1].split("</section>")[0]).includes(href), `${p}: a way to ask where the dates would be`);
   assert.ok(hrefs(none.html["/ms/calendar"]).some((h) => h.startsWith("/ms/enquiry")) && hrefs(none.html["/training/basic-scaffolder-level-1"]).some((h) => h.startsWith("/enquiry?")), "the Malay calendar and the course page: a way to ask");
   // The counter itself: with the page lists as they were before GO D-3, the same four pages are counted, once each.
-  const former = await pagesWith({ year: 2027, approval: null, sessions: [], holidays: [] }, null, "2027-01-15", true);
+  const former = await pagesWith({ year: 2027, approval: null, sessions: [] }, null, "2027-01-15", true);
   assert.deepEqual(former.by, { "/": 1, "/ms": 1, "/training/basic-scaffolder-level-1": 1, "/calendar": 1, "/ms/calendar": 0, "/enquiry": 0, "/ms/enquiry": 0 }, "control: the counter counts");
   for (const p of Object.keys(unavailable)) assert.doesNotMatch(none.html[p], /role="alert"|temporarily unavailable/, p);
 });
+check("GO D-4: no public calendar source names, styles or carries a holiday, festival or other event; every name on the calendar is a TERAS programme", () => {
+  const sources = files("components/w27/calendar", "components/w27/calendar-ms", "components/calendar", "app/calendar", "app/ms/calendar", "content/calendar-year.js", "content/en/calendar.js", "content/ms/calendar-w27.js", "data/training-calendar-2027.json").concat("components/TrainingCalendar.js");
+  assert.ok(sources.length >= 15);
+  assert.deepEqual(sources.filter((p) => /holiday|\bcuti\b|festiv|perayaan/i.test(read(p))), []);
+  assert.deepEqual(Object.keys(model.createYearModel(invented().sessions, 2027, "2027-01-01")).sort(), ["sessions", "year"]);
+  assert.ok(Object.values(model.PROGRAMMES).every((row: any) => /^Scaffolding Supervisor \((Basic|Intermediate|Advanced)\)$/.test(row.title ?? "") || load("data/courseCatalog.js").findCourse(row.slug)), "a title comes from the programme, never from the file");
+});
+await checkAsync("GO D-4: the session for foreign participants says so on every page, in the form and in the message; no other session does", async () => {
+  const file = invented({ sessions: [["BSEF", "2027-02-08", "2027-02-17"], ["BSE", "2027-06-07", "2027-06-16"]].map(([programme, start_date, end_date], i) => ({ id: `TEST-${i + 1}`, programme, start_date, end_date, publicDisplay: true, hold: false })) });
+  const seen = await pagesWith(file, file.approval, "2027-01-15"), text = (p: string) => seen.html[p].replaceAll("<!-- -->", ""), count = (s: string) => s.split("Foreigner").length - 1;
+  for (const p of ["/", "/ms"]) { const rows = text(p).split('id="upcoming-training"')[1].split("</section>")[0].split('role="row"').slice(2); assert.deepEqual([rows.length, /<b>Basic Scaffolder \(Level 1\), Foreigner<\/b>/.test(rows[0]), count(rows[1])], [2, true, 0], p); }
+  for (const p of ["/calendar", "/ms/calendar"]) { const [a, b] = text(p).split("<h3").slice(1); assert.match(a, /^[^>]*>Basic Scaffolder \(Level 1\), Foreigner<\/h3>/, p); assert.match(b, /^[^>]*>Basic Scaffolder \(Level 1\)<\/h3>/, p); }
+  const cards = text("/training/basic-scaffolder-level-1").split('id="course-sessions"')[1].split("<article").slice(1); assert.deepEqual([cards.length, /<span>[^<]*Feb[^<]*, Foreigner<\/span>/.test(cards[0]), count(cards[1])], [2, true, 0], "the course page, in the visible date");
+  for (const p of ["/enquiry", "/ms/enquiry"]) { const o = [...text(p).matchAll(/<option [^>]*value="(2027-[^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], /, Foreigner$/.test(m[2])]); assert.deepEqual(o, [["2027-02-08", true], ["2027-06-07", false]], p); }
+  const { sessionLabel } = load("components/w27/enquiry/enquiry.js"), list = [{ course: "a", start_date: "2027-02-08", note: "Foreigner" }, { course: "b", start_date: "2027-02-08" }];
+  assert.deepEqual(["a", "b"].map((c) => /, Foreigner$/.test(sessionLabel("2027-02-08", "en", list, c))), [true, false], "the message names it for its own course only");
+  const { prepareEnquiry } = load("components/w27/enquiry/enquiry.js"), { courseCatalog } = load("data/courseCatalog.js"), course = "basic-scaffolder-level-1";
+  for (const lang of ["en", "ms"]) for (const [session, foreign] of [["2027-02-08", true], ["2027-06-07", false]]) {
+    const r = prepareEnquiry({ draft: { name: "UJIAN", phone: "0123456789", course, session }, type: "individual", courses: courseCatalog, sessions: [{ course, start_date: "2027-02-08", note: "Foreigner" }, { course, start_date: "2027-06-07" }], copy: load(`content/${lang}/enquiry.js`).enquiry, privacyAvailable: true });
+    assert.deepEqual([r.errors, ...[new URL(r.href).searchParams.get("text"), r.email.text].map((m: string) => /2027, Foreigner(\r?\n|$)/.test(m))], [{}, foreign, foreign], `${lang}: the message to TERAS, ${session}`);
+  }
+});
+await checkAsync("GO D-4: a session that ends early in the next month keeps a label that fits there", async () => {
+  const file = invented({ sessions: [{ id: "TEST-1", programme: "ASE", start_date: "2027-04-24", end_date: "2027-05-03", publicDisplay: true, hold: false }] });
+  const seen = await pagesWith(file, file.approval, "2027-01-15");
+  for (const p of ["/calendar", "/ms/calendar"]) assert.deepEqual([...seen.html[p].matchAll(/<a class="[^"]*bar[^"]*"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]), ["Advanced (L3)", "L3"], p);
+});
+check("GO D-4 (KAL-01): wherever the headings of the homepage schedule are shown, the columns do not depend on what is in a row", () => {
+  const css = read("components/w27/w27.module.css"), widths = (from: string, to = "") => { const at = css.indexOf(from); assert.ok(at >= 0, from); const part = css.slice(at, to ? css.indexOf(to, at) : at + 600); return [...part.matchAll(/\.calRowFee \{ grid-template-columns: ([^;]+);/g)].map((m) => m[1])[0]; };
+  assert.match(css.slice(css.lastIndexOf("@media", css.indexOf(".calHead { display: none; }")), css.indexOf(".calHead { display: none; }")), /^@media \(max-width: 760px\)/, "below 761 px there are no headings");
+  for (const columns of [widths(".calRowFee {"), widths("@media (min-width: 761px) and (max-width: 900px) {\n  .calRowFee")]) { assert.equal(columns.match(/minmax\(0, [\d.]+fr\)/g)?.length, 5, columns); assert.match(columns, / \d+px$/, columns); assert.doesNotMatch(columns, /auto|content/, columns); }
+});
 check("calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; without one, the telephone number", () => {
   for (const published of [true, false]) for (const lang of ["en", "ms"]) {
-    const loadIn = loader({ "lib/privacy-publication.js": { ...load("lib/privacy-publication.js"), privacyPublished: published } });
+    const loadIn = loader({ ...EMPTY, "lib/privacy-publication.js": { ...load("lib/privacy-publication.js"), privacyPublished: published } });
     const out = render(loadIn("components/w27/calendar/YearCalendar.js").default, "/calendar", { lang, ...loadIn("components/w27/calendar/source.js").getYearCalendar(HERE) });
     const links = hrefs(out), wa = links.filter((h) => /wa\.me/.test(h)).length, tel = links.filter((h) => h.startsWith("tel:")).length;
     assert.ok(published ? wa > 0 && tel === 0 : wa === 0 && tel > 0, `${lang} notice ${published}: WhatsApp ${wa}, telephone ${tel}`);
@@ -518,14 +567,14 @@ check("calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; 
   }
 });
 check("calendar: the spoken name of every bar starts with its visible text (WCAG 2.5.3)", () => {
-  const { getYearCalendar } = load("components/w27/calendar/source.js");
+  const { getYearCalendar } = loader(EMPTY)("components/w27/calendar/source.js");
   const html = render(load("components/w27/calendar/YearCalendar.js").default, "/calendar", { lang: "en", ...getYearCalendar(HERE) });
   const bars = [...html.matchAll(/<a [^>]*aria-label="([^"]*)"[^>]*>([^<]*)<\/a>/g)].filter((m) => /class=/.test(m[0]));
   assert.ok(bars.length > 20, String(bars.length));
   for (const [, name, text] of bars) assert.ok(name.startsWith(`${text}, `), `${text}: ${name}`);
 });
 check("calendar: a session keeps to its month rows, across a month end, without overlapping bars", () => {
-  const { getYearCalendar } = load("components/w27/calendar/source.js");
+  const { getYearCalendar } = loader(EMPTY)("components/w27/calendar/source.js");
   const months = model.yearMonths(getYearCalendar(HERE));
   assert.equal(months.length, 12);
   assert.equal(months.reduce((n: number, m: any) => n + m.starting.length, 0), 31);
@@ -643,11 +692,11 @@ const EVERY: [string, string, object?, object?][] = [["/", "app/page.js"], ...["
 type Page = { path: string; out: string; whole: string; links: string[] };
 // The route segments that the root layout reads (HtmlLang).
 const tree = (path: string) => ["", { children: path.split("/").filter(Boolean).reduceRight((children: object, segment) => [segment, { children }] as any, ["__PAGE__", {}] as any) }];
-async function pages(published: boolean, schedules: object[] = [], only = EVERY) {
-  const loadIn = loader({
+async function pages(published: boolean, schedules: object[] | null = [], only = EVERY, over: object = {}) { // over: EMPTY for nothing approved. schedules null (GO D-4A): the lists of the site itself, unchanged
+  const loadIn = loader({ ...over,
     "lib/privacy-publication.js": { ...load("lib/privacy-publication.js"), privacyPublished: published },
-    "next/headers": { headers: async () => new Map(), cookies: async () => ({ get() {}, getAll: () => [] }) },
-    "components/w27/calendar/schedules.js": { getPublishedSchedulesWithState: async () => ({ schedules, error: false }), getUpcomingSchedules: async () => schedules }, // GO D-3: where the pages get their lists
+    "next/headers": { headers: async () => new Map(), cookies: async () => ({ get() {}, getAll: () => [] }) }, "next/server": { connection: async () => {} }, // GO D-4: the calendar pages wait for the request
+    ...(schedules && { "components/w27/calendar/schedules.js": { getPublishedSchedulesWithState: async () => ({ schedules, error: false }), getUpcomingSchedules: async () => schedules } }), // GO D-3: where the pages get their lists
   });
   const list: Page[] = [];
   for (const [path, file, params = {}, query = {}] of only) {
@@ -663,14 +712,18 @@ async function pages(published: boolean, schedules: object[] = [], only = EVERY)
   }
   return list;
 }
-const [withNotice, withoutNotice] = [await pages(true), await pages(false)];
+// GO D-4A (Astra D4A-01), named change: every page is made four times, with nothing approved (as before P1-113) and with the approved schedule, each with and
+// without a published Privacy Notice. both() runs a check, its words unchanged, on each state in turn; INFO names the state that failed.
+const STATES: [string, Page[], Page[]][] = [["nothing approved", await pages(true, [], EVERY, EMPTY), await pages(false, [], EVERY, EMPTY)], ["the approved schedule", await pages(true, null), await pages(false, null)]];
+const [[, withEmpty], [, withNotice, withoutNotice]] = STATES, ALL = STATES.flatMap(([, a, b]) => [...a, ...b]);
+const both = (name: string, run: (withNotice: Page[], withoutNotice: Page[]) => void) => check(name, () => { for (const [state, a, b] of STATES) try { run(a, b); } catch (error) { console.log(`INFO ${name}: ${state}`); throw error; } });
 const each = (list: Page[], test: (p: Page) => void) => { for (const p of list) test(p); };
 const outside = (out: string) => out.replace(/<main\b[\s\S]*<\/main>/, "<main></main>");
-check(`pages: all ${EVERY.length} public pages render; without a Privacy Notice only the notice itself is missing`, () => {
+both(`pages: all ${EVERY.length} public pages render; without a Privacy Notice only the notice itself is missing`, (withNotice, withoutNotice) => {
   assert.ok(withNotice.length === EVERY.length && EVERY.length > 45, String(withNotice.length));
   assert.deepEqual(EVERY.map(([p]) => p).filter((p) => !withoutNotice.some((x) => x.path === p)), ["/privacy", "/privacy/ms"]);
 });
-check("pages: one header before one <main>, one footer after it, one H1 in it, every image with an alt attribute, and a skip link to <main>", () => {
+both("pages: one header before one <main>, one footer after it, one H1 in it, every image with an alt attribute, and a skip link to <main>", (withNotice, withoutNotice) => {
   each([...withNotice, ...withoutNotice], ({ path, out }) => {
     const count = (re: RegExp, s = out) => (s.match(re) ?? []).length;
     assert.deepEqual([count(/<main\b/g), count(/<header\b/g, outside(out)), count(/<footer\b/g, outside(out)), count(/<h1\b/g)], [1, 1, 1, 1], `${path}: main, header, footer, H1`);
@@ -682,7 +735,7 @@ check("pages: one header before one <main>, one footer after it, one H1 in it, e
   assert.match(render(load("components/SkipLink.js").default, "/about"), /href="#main-content"[^>]*>Skip to main content</);
   assert.match(render(load("components/SkipLink.js").default, "/ms"), /lang="ms">Langkau ke kandungan utama</);
 });
-check("pages inside the real root layout: language, skip link first, the page in #main-content, the contact bar on exactly the pages that had it, no repeated id", () => {
+both("pages inside the real root layout: language, skip link first, the page in #main-content, the contact bar on exactly the pages that had it, no repeated id", (withNotice, withoutNotice) => {
   const noBar = ["/", "/enquiry", "/ms", "/ms/calendar", "/ms/enquiry", "/ms/training", "/verify"];
   each([...withNotice, ...withoutNotice], ({ path, out, whole }) => {
     assert.match(whole, new RegExp(`^<html lang="${/^\/ms(\/|$)/.test(path) || path === "/privacy/ms" ? "ms" : "en"}"`), path);
@@ -695,7 +748,7 @@ check("pages inside the real root layout: language, skip link first, the page in
     assert.deepEqual([...whole.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]).filter((id, i, all) => all.indexOf(id) !== i), [], `${path}: repeated id`);
   });
 });
-check("header and menu, current file: logo with a name, modal dialog, focus moves in, stays in, returns; Escape closes; no inline script", () => {
+both("header and menu, current file: logo with a name, modal dialog, focus moves in, stays in, returns; Escape closes; no inline script", (withNotice, withoutNotice) => {
   const header = read("components/w27/W27Header.js");
   for (const re of [/role="dialog" aria-modal="true" aria-label="Site menu"/, /aria-expanded=\{open\} aria-controls="w27-menu"/, /if \(event\.key === "Escape"\) \{ setOpen\(false\); return; \}/, /event\.shiftKey && document\.activeElement === first/,
     /if \(open\) closeBtn\.current\?\.focus\(\);\s*else if \(wasOpen\.current\) openBtn\.current\?\.focus\(\);/]) assert.match(header, re);
@@ -705,7 +758,7 @@ check("header and menu, current file: logo with a name, modal dialog, focus move
     assert.doesNotMatch(outside(out), /<script/, path);
   });
 });
-check("links: every internal link on every page opens an existing page or file, and every #anchor exists there", () => {
+both("links: every internal link on every page opens an existing page or file, and every #anchor exists there", (withNotice, withoutNotice) => {
   const routes = files("app").filter((p) => /(^app|\/)(page|route)\.(js|tsx?)$/.test(p)).map((p) => new RegExp(`^/${p.replace(/^app\/?/, "").replace(/\/?(page|route)\.\w+$/, "").replace(/\([^)]*\)\/?/g, "").replace(/\/?\[\[\.\.\.\w+\]\]/g, "(?:/.+)?").replace(/\[\w+\]/g, "[^/]+")}$`));
   const byPath = new Map(withNotice.map((p) => [p.path, p]));
   const moved = read("components/w27/W27LegacyAnchors.js"); // old homepage anchors that "/" itself sends on
@@ -720,13 +773,13 @@ check("links: every internal link on every page opens an existing page or file, 
     }
   });
 });
-check("footer: the same address, telephone and email in both languages; the Privacy Notice link only while the notice is published", () => {
+both("footer: the same address, telephone and email in both languages; the Privacy Notice link only while the notice is published", (withNotice, withoutNotice) => {
   const footer = (p: Page) => outside(p.out).match(/<footer\b[\s\S]*<\/footer>/)![0];
   each(withNotice, (p) => { const links = hrefs(footer(p)); assert.ok(links.includes("tel:+60195193834") && links.includes("mailto:admin@terasuniversal.com.my"), p.path); assert.ok(links.some((h) => /^\/privacy(\/ms)?$/.test(h)), `${p.path}: notice`); });
   each(withoutNotice, (p) => assert.ok(!hrefs(footer(p)).some((h) => h.startsWith("/privacy")), `${p.path}: no notice, no link`));
   assert.ok(hrefs(footer(withNotice.find((p) => p.path === "/ms")!)).includes("/privacy/ms"));
 });
-check("WhatsApp: every link goes through the one component that obeys the Privacy Notice; without a notice no public page has one", () => {
+both("WhatsApp: every link goes through the one component that obeys the Privacy Notice; without a notice no public page has one", (withNotice, withoutNotice) => {
   const sources = files("app", "components").filter((p) => /\.(js|tsx?)$/.test(p) && !/^(app\/(admin|api)|components\/admin)\//.test(p) && p !== "components/public/WhatsAppLink.js");
   // An <a> written directly, with WhatsApp anywhere in its attributes.
   const raw = (p: string) => [...code(p).matchAll(/<a\s(?:[^>{]|\{(?:[^{}]|\{[^{}]*\})*\})*>/g)].map((m) => m[0]).filter((tag) => /wa\.me|whats ?app|supportHref/i.test(tag));
@@ -737,7 +790,7 @@ check("WhatsApp: every link goes through the one component that obeys the Privac
   assert.ok(withNotice.every(({ out }) => /href="https:\/\/wa\.me\/60195193834/.test(out)), "with the notice every page has its WhatsApp link");
   each(withNotice, ({ path, links }) => { for (const h of links.filter((x) => /wa\.me/.test(x))) assert.match(h, /^https:\/\/wa\.me\/60195193834(\?text=|$)/, path); });
 });
-check("KV-5, rendered: no page links to the old enquiry forms except the language switch of those pages themselves; the other places are named", () => {
+both("KV-5, rendered: no page links to the old enquiry forms except the language switch of those pages themselves; the other places are named", (withNotice, withoutNotice) => {
   each(withNotice, ({ path, links }) => assert.deepEqual([...new Set(links.filter((h) => LEGACY.test(h)))], LEGACY.test(path) ? [path] : [], path));
   assert.match(renderToStaticMarkup(createElement(load("app/calendar/loading.js").default)), /<noscript>.*href="\/contact".*<\/noscript>/, "visitors without JavaScript");
   assert.match(read("app/program-tajaan-ypm/route.js"), /<a href="\/contact">/, "the 410 page of the retired programme (D1 Sponsorship file, unchanged)");
@@ -760,25 +813,28 @@ check("enquiry context: each page sends the form exactly the type, course, indus
     ...Object.fromEntries(["/faq", "/insights", "/insights/training-needs-analysis", "/search", "/services", "/services/scaffolding", "/stories", "/training/scaffolding-competency"].map((p) => [p, [direct]])), ...Object.fromEntries(slugs.map((c) => [`/training/${c}`, [`course=${c}&source=course-enquire`, `type=corporate&course=${c}&source=course-enquire`]])),
     ...Object.fromEntries(INDUSTRIES.map((i) => [`/industries/${i}`, [`type=corporate&industry=${i}&source=industry-page`]])) };
   const queries = (p: Page) => [...new Set(hrefs(p.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).map((h) => h.replace(/^(\/ms)?\/enquiry\??/, "")))];
-  each(withNotice, (p) => assert.deepEqual(queries(p).sort(), [...(expected[p.path] ?? [])].sort(), p.path));
+  const plain = (list: Page[]) => list.filter((p) => !p.links.some((h) => h.includes("session=")) && !/\/calendar$/.test(p.path)); // GO D-4A: the approved schedule changes nothing on a page without sessions
+  each([...withEmpty, ...plain(withNotice)], (p) => assert.deepEqual(queries(p).sort(), [...(expected[p.path] ?? [])].sort(), p.path));
   // Several buttons on a page can lead to the same address. How many is written here too, so that losing one of them is seen.
   const repeated: Record<string, Record<string, number>> = { "/about": { "": 2 }, "/ms/training": { [direct]: 2, "source=direct": 2 }, "/corporate-training": { "type=corporate&source=corporate-training": 2 }, "/industries": { "type=corporate&source=industries-hub": 2 },
     "/": { [direct]: 2, "source=direct": 2 }, "/ms": { [direct]: 2, "source=direct": 2 }, // GO D-3 (K-35), named change: "Ask about a date" where the dates would be
     ...Object.fromEntries(["/resources", "/search", "/stories", "/insights/training-needs-analysis"].map((p) => [p, { [direct]: 2 }])), "/contact": { [direct]: 3 }, "/request-proposal": { [direct]: 1 }, "/services": { [direct]: 6 }, "/services/scaffolding": { [direct]: 3 },
     ...Object.fromEntries(INDUSTRIES.map((i) => [`/industries/${i}`, { [`type=corporate&industry=${i}&source=industry-page`]: 2 }])) };
-  each(withNotice, (p) => { const all = hrefs(p.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).map((h) => h.replace(/^(\/ms)?\/enquiry\??/, ""));
+  each([...withEmpty, ...plain(withNotice)], (p) => { const all = hrefs(p.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).map((h) => h.replace(/^(\/ms)?\/enquiry\??/, ""));
     for (const query of new Set(all)) assert.equal(all.filter((x) => x === query).length, repeated[p.path]?.[query] ?? 1, `${p.path}: number of links to "${query}"`); });
   // Opening the form (also with Back or a reload: the address is the same) and changing the language keep every one of them.
   const kept = (query: string, sessions: object[] = []) => new URLSearchParams(enquirySearch(Object.fromEntries(new URLSearchParams(query)), courseCatalog, sessions));
   const sorted = (query: string | URLSearchParams) => [...new URLSearchParams(query)].sort();
   for (const [path, list] of Object.entries(expected)) for (const query of list) assert.deepEqual(sorted(kept(query)), sorted(query), `${path}: ${query}`);
-  each(withNotice, ({ path, whole }) => { for (const h of hrefs(whole).filter((x) => /^(\/ms)?\/enquiry\?/.test(x))) assert.deepEqual(sorted(kept(h.split("?")[1])), sorted(h.split("?")[1]), `${path}: ${h}`); });
+  each(withEmpty, ({ path, whole }) => { for (const h of hrefs(whole).filter((x) => /^(\/ms)?\/enquiry\?/.test(x))) assert.deepEqual(sorted(kept(h.split("?")[1])), sorted(h.split("?")[1]), `${path}: ${h}`); });
+  const listed = load("components/w27/calendar/source.js").getYearCalendar({}).sessions.map((r: any) => ({ course: r.slug, start_date: r.start })); // GO D-4: the same for the approved sessions, which the form lists
+  each(withNotice, ({ path, whole }) => { for (const h of hrefs(whole).filter((x) => /^(\/ms)?\/enquiry\?/.test(x))) assert.deepEqual(sorted(kept(h.split("?")[1], listed)), sorted(h.split("?")[1]), `${path}: ${h}`); });
   const dated = "course=working-at-height&session=2027-03-02&source=course-schedule", rows = [{ course: "working-at-height", start_date: "2027-03-02" }];
   assert.deepEqual(sorted(kept(dated, rows)), sorted(dated), "a listed date stays"); assert.equal(kept(dated).get("session"), null, "a date that is not listed is dropped");
   assert.equal(enquiryPrefill({ industry: "oil-gas" }, courseCatalog, []).industry, undefined, "an industry belongs to the company form");
   for (const bad of ["ujian@example.com", "Oil-Gas", ["oil-gas"], "../x"]) assert.equal(enquirySearch({ type: "corporate", industry: bad, source: bad, name: "UJIAN", phone: "0123" }, courseCatalog, []), "?type=corporate", String(bad));
 });
-check("industry pages: the button in the opening section and the button at the end each open the company form with the industry of that page", () => {
+both("industry pages: the button in the opening section and the button at the end each open the company form with the industry of that page", (withNotice, withoutNotice) => {
   for (const list of [withNotice, withoutNotice]) {
     const shown = list.filter((p) => p.path.startsWith("/industries/"));
     assert.deepEqual(shown.map((p) => p.path.slice(12)).sort(), [...INDUSTRIES].sort());
@@ -829,35 +885,80 @@ await checkAsync("session links: the header of the calendar and of a course with
   const { courseCatalog } = load("data/courseCatalog.js");
   const session = { id: "UJIAN-1", title: courseCatalog.find((c: { slug: string }) => c.slug === slug).title, slug, course_id: courseCatalog.find((c: { slug: string }) => c.slug === slug).crmCourseId, start_date: day(30), end_date: day(31), venue: "UJIAN", delivery_mode: "public", status: "open", registration_available: false };
   const header = (p: Page) => hrefs(outside(p.out).split("<main>")[0]);
-  const calendar = withNotice.find((p) => p.path === "/calendar")!;
+  const calendar = withEmpty.find((p) => p.path === "/calendar")!;
   assert.equal(header(calendar).filter((h) => h === "#calendar-sessions").length, 2, "top line and menu");
   assert.ok(calendar.out.includes('id="calendar-sessions"'));
-  for (const p of withNotice.filter((x) => !["/calendar", "/verify"].includes(x.path) && !x.path.startsWith("/training/"))) assert.ok(header(p).includes("/calendar"), `${p.path}: the menu opens the training calendar`);
-  const [course] = await pages(true, [session], EVERY.filter(([p]) => p === `/training/${slug}`));
+  for (const p of [...withEmpty, ...withNotice].filter((x) => !["/calendar", "/verify"].includes(x.path) && !x.path.startsWith("/training/"))) assert.ok(header(p).includes("/calendar"), `${p.path}: the menu opens the training calendar`);
+  for (const over of [EMPTY, {}]) { // GO D-4A: with nothing approved, as before, and with the approved schedule
+  const [course] = await pages(true, [session], EVERY.filter(([p]) => p === `/training/${slug}`), over);
   assert.equal(header(course).filter((h) => h === "#course-sessions").length, 2);
   assert.ok(course.out.includes('id="course-sessions"'), "the list is on the page");
   const date = session.start_date, dated = (p: Page) => p.links.filter((h) => h.includes("session="));
   assert.deepEqual([...new Set(dated(course))], [`/enquiry?course=${slug}&session=${date}&source=course-schedule`]);
-  for (const p of await pages(true, [session], EVERY.filter(([p]) => ["/", "/ms", "/calendar"].includes(p)))) assert.deepEqual([...new Set(dated(p))], [`${p.path === "/ms" ? "/ms" : ""}/enquiry?course=${slug}&session=${date}&source=calendar`], p.path);
-  each([...withNotice, course], ({ path, links, out }) => { assert.ok(!links.some((h) => /^\/registration\//.test(h)), path); assert.doesNotMatch(out, />\s*(Register Now|Register online|Daftar sekarang)\s*</i, path); });
+  for (const p of await pages(true, [session], EVERY.filter(([p]) => ["/", "/ms", "/calendar"].includes(p)), EMPTY)) assert.deepEqual([...new Set(dated(p))], [`${p.path === "/ms" ? "/ms" : ""}/enquiry?course=${slug}&session=${date}&source=calendar`], p.path);
+  each([...ALL, course], ({ path, links, out }) => { assert.ok(!links.some((h) => /^\/registration\//.test(h)), path); assert.doesNotMatch(out, />\s*(Register Now|Register online|Daftar sekarang)\s*</i, path); });
+  }
 });
-check("GO D-3: /training and /ms/training return the same hreflang set, each naming both pages, on the public host", () => {
+check("GO D-4 (P1-113): both calendar pages link every approved session that has not started to the form, once in the list and once in each month row, and nothing else; the header keeps the calendar link", () => {
+  const slug: Record<string, string> = { BSE: "basic-scaffolder-level-1", BSEF: "basic-scaffolder-level-1", ISE: "intermediate-scaffolder-level-2", ASE: "advanced-scaffolder-level-3", BSI: "scaffolding-inspector-basic", ISI: "scaffolding-inspector-intermediate", ASI: "scaffolding-inspector-advanced" };
+  const today = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10), rows = JSON.parse(read(FILE)).sessions as { programme: string; start_date: string; end_date: string }[], month = (d: string) => Number(d.slice(5, 7)); // the day in Malaysia
+  const open = rows.filter((r) => r.start_date > today && slug[r.programme]).flatMap((r) => Array(2 + month(r.end_date) - month(r.start_date)).fill(`course=${slug[r.programme]}&session=${r.start_date}&source=calendar`)) as string[];
+  for (const [path, pre] of [["/calendar", ""], ["/ms/calendar", "/ms"]]) for (const list of [withNotice, withoutNotice]) {
+    const page = list.find((p) => p.path === path)!, links = hrefs(page.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => h.includes("/enquiry"));
+    assert.deepEqual(links.filter((h) => h.includes("session=")).sort(), open.map((q) => `${pre}/enquiry?${q}`).sort(), `${path}: the sessions`);
+    assert.deepEqual([...new Set(links.filter((h) => !h.includes("session=")))], [], `${path}: other links to the form`);
+    assert.ok(hrefs(outside(page.out)).includes(path), `${path}: header`); assert.doesNotMatch(page.out, /X27-\d|P1-113/, `${path}: no internal reference on the page`);
+  }
+});
+// GO D-4A (Astra D4A-04): written by hand, from the names, tracks and months a visitor reads; nothing here comes from the calendar's own model.
+const NAMED: Record<string, [string, string | null, string]> = { BSE: ["Basic Scaffolder (Level 1)", "basic-scaffolder-level-1", "erector"], BSEF: ["Basic Scaffolder (Level 1), Foreigner", "basic-scaffolder-level-1", "erector"], ISE: ["Intermediate Scaffolder (Level 2)", "intermediate-scaffolder-level-2", "erector"],
+  ASE: ["Advanced Scaffolder (Level 3)", "advanced-scaffolder-level-3", "erector"], BSI: ["Scaffolding Inspector (Basic)", "scaffolding-inspector-basic", "inspector"], ISI: ["Scaffolding Inspector (Intermediate)", "scaffolding-inspector-intermediate", "inspector"], ASI: ["Scaffolding Inspector (Advanced)", "scaffolding-inspector-advanced", "inspector"],
+  BSS: ["Scaffolding Supervisor (Basic)", null, "supervisor"], ISS: ["Scaffolding Supervisor (Intermediate)", null, "supervisor"], ASS: ["Scaffolding Supervisor (Advanced)", null, "supervisor"] }; // no course page yet: WhatsApp, or the telephone without a notice
+const MONTHS = { "/calendar": "January February March April May June July August September October November December".split(" "), "/ms/calendar": "Januari Februari Mac April Mei Jun Julai Ogos September Oktober November Disember".split(" ") };
+const APPROVED = (JSON.parse(read(FILE)).sessions as { programme: string; start_date: string; end_date: string }[]).map((r) => { const [a, b] = [r.start_date, r.end_date].map((d) => [Number(d.slice(5, 7)), Number(d.slice(8))]); return { name: NAMED[r.programme], start: r.start_date, a, b, started: r.start_date <= new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) }; });
+check("GO D-4A (D4A-04): each of the 66 approved sessions has one bar on its own days in each month it runs (67 bars) and one row in the list, and each bar and each row has its own right link; the menu names the calendar", () => {
+  for (const [path, names] of Object.entries(MONTHS)) for (const [list, notice] of [[withNotice, true], [withoutNotice, false]] as [Page[], boolean][]) {
+    const out = list.find((p) => p.path === path)!.out.replace(/&amp;/g, "&"), at = `${path}, notice ${notice}`, year = out.match(/<section class="year"[\s\S]*?<\/section>/)![0], rows = out.slice(out.indexOf('<div class="list">'), out.indexOf("</main>"));
+    const dates = ({ a, b }: typeof APPROVED[0]) => a[0] === b[0] ? `${a[1]}–${b[1]} ${names[a[0] - 1]} 2027` : `${a[1]} ${names[a[0] - 1]} – ${b[1]} ${names[b[0] - 1]} 2027`;
+    const target = (s: typeof APPROVED[0]) => s.started ? "none" : s.name[1] ? `${path === "/calendar" ? "" : "/ms"}/enquiry?course=${s.name[1]}&session=${s.start}&source=calendar` : notice ? `WhatsApp about ${s.name[0]}, ${dates(s)}` : "tel:+60195193834";
+    // A WhatsApp draft is read as what it says: the number, the session and its dates.
+    const opens = (tag: string, title: string, when: string) => { const h = tag.match(/ href="([^"]*)"/)?.[1] ?? "none"; if (!/wa\.me/.test(h)) return h; const u = new URL(h), text = u.searchParams.get("text") ?? ""; return u.pathname === "/60195193834" && text.includes(title) && text.includes(when) ? `WhatsApp about ${title}, ${when}` : h; };
+    const months = year.split('<div class="month"').slice(1); assert.deepEqual(months.map((m) => m.match(/<h2[^>]*>([^<]*)</)![1]), names, `${at}: twelve months`); let bars = 0;
+    months.forEach((part, i) => {
+      const m = i + 1, last = new Date(Date.UTC(2027, m, 0)).getUTCDate(), shown = [...part.matchAll(/<(?:a|span) class="bar (\w+)" style="grid-column:(\d+) \/ (\d+);[^>]*? title="([^"]*)"[^>]*>/g)].map((x) => { const c = x[4].lastIndexOf(", "); return `day ${Number(x[2]) - 1} to ${Number(x[3]) - 2} | ${x[1]} | ${x[4]} | ${opens(x[0], x[4].slice(0, c), x[4].slice(c + 2))}`; });
+      assert.deepEqual(shown.sort(), APPROVED.filter((s) => s.a[0] <= m && s.b[0] >= m).map((s) => `day ${s.a[0] === m ? s.a[1] : 1} to ${s.b[0] === m ? s.b[1] : last} | ${s.name[2]} | ${s.name[0]}, ${dates(s)} | ${target(s)}`).sort(), `${at}: the bars of ${names[i]}`); bars += shown.length;
+    });
+    const seen = rows.split('<section aria-labelledby="year-m').slice(1).flatMap((part) => part.split("<li>").slice(1).map((li) => { const [, day, when] = li.match(/<time dateTime="([^"]*)">([^<]*)</)!, title = li.match(/<h3[^>]*>([^<]*)</)![1]; assert.equal((li.match(/<a\b/g) ?? []).length <= 1, true, `${at}: one link in a row`); return `${part.match(/>([^<]*)<\/h2>/)![1]} | ${day} | ${title}, ${when} | ${opens(li.match(/<a\b[^>]*>/)?.[0] ?? "", title, when)}`; }));
+    assert.deepEqual(seen.sort(), APPROVED.map((s) => `${names[s.a[0] - 1]} | ${s.start} | ${s.name[0]}, ${dates(s)} | ${target(s)}`).sort(), `${at}: the rows of the list`);
+    assert.deepEqual([bars, seen.length], [67, 66], `${at}: bars and rows`);
+    for (const nav of ["nav", "mnavList"]) { const all = [...out.matchAll(new RegExp(`<nav class="${nav}"[^>]*>([\\s\\S]*?)</nav>`, "g"))]; assert.equal(all.length, 1, `${at}: one ${nav}`); assert.equal(hrefs(all[0][1]).filter((h) => h === path).length, 1, `${at}: the calendar link in ${nav}`); }
+  }
+});
+check("GO D-4A (D4A-01): with the approved schedule the homepages link the next three sessions that have a course page, each course page its own, and every other link to the form is the one of the empty page", () => {
+  const forms = (p: Page) => p.links.filter((h) => /^(\/ms)?\/enquiry(\?|$)/.test(h)).sort(), next = APPROVED.filter((s) => !s.started && s.name[1]).sort((x, y) => x.start.localeCompare(y.start));
+  for (const [[, a, b], [, c, d]] of [STATES as [string, Page[], Page[]][]]) for (const [bare, full] of [[a, c], [b, d]]) for (const page of full.filter((p) => !/\/calendar$/.test(p.path))) {
+    const { path } = page, home = path === "/" || path === "/ms", mine = home ? next.slice(0, 3) : next.filter((s) => path === `/training/${s.name[1]}`), was = forms(bare.find((p) => p.path === path)!);
+    if (home && mine.length) was.splice(was.indexOf(`${path === "/ms" ? "/ms" : ""}/enquiry?source=direct`), 1); // "Ask about a date" stands where the dates would be
+    assert.deepEqual(forms(page), [...was, ...mine.map((s) => `${path === "/ms" ? "/ms" : ""}/enquiry?course=${s.name[1]}&session=${s.start}&source=${home ? "calendar" : "course-schedule"}`)].sort(), path);
+  }
+});
+both("GO D-3: /training and /ms/training return the same hreflang set, each naming both pages, on the public host", (withNotice, withoutNotice) => {
   const { CANONICAL_ORIGIN } = load("lib/canonical-origin.js"), set = (path: string) => [...withNotice.find((p) => p.path === path)!.whole.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]]);
   const wanted = [["en", `${CANONICAL_ORIGIN}/training`], ["ms", `${CANONICAL_ORIGIN}/ms/training`], ["x-default", `${CANONICAL_ORIGIN}/training`]];
   assert.deepEqual(set("/training"), wanted); assert.deepEqual(set("/ms/training"), wanted);
   assert.deepEqual(withNotice.filter((p) => p.path.startsWith("/training/") && set(p.path).length > 0).map((p) => p.path), [], "course pages have no Malay page of their own");
 });
-check("KV-4 and D1A-08: every certificate link on a Malay page opens the Malay certificate page", () => {
+both("KV-4 and D1A-08: every certificate link on a Malay page opens the Malay certificate page", (withNotice, withoutNotice) => {
   each(withNotice.filter((p) => /^\/ms(\/|$)/.test(p.path) || p.path === "/privacy/ms"), ({ path, links }) => { const v = links.filter((h) => h.startsWith("/verify")); assert.ok(v.length >= 2, path); assert.deepEqual(v.filter((h) => h !== "/verify?lang=ms"), [], path); });
   assert.equal(withNotice.find((p) => p.path === "/ms")!.links.filter((h) => h === "/verify?lang=ms").length >= 4, true, "top line, menu, recognition band, footer");
 });
-check("KV-1: the Malay homepage opens the same destinations as the English one, each in its own language where the page exists", () => {
+both("KV-1: the Malay homepage opens the same destinations as the English one, each in its own language where the page exists", (withNotice, withoutNotice) => {
   const own: Record<string, string> = { "/ms/training": "/training", "/ms/enquiry": "/enquiry", "/ms/calendar": "/calendar", "/verify?lang=ms": "/verify", "/privacy/ms": "/privacy", "/ms": "/" };
   const main = (path: string) => [...new Set(hrefs(withNotice.find((p) => p.path === path)!.out.match(/<main\b[\s\S]*<\/main>/)![0]).filter((h) => h.startsWith("/")).map((h) => h.split("#")[0])
     .map((h) => own[h] ?? h.replace(/^\/ms\/enquiry\?/, "/enquiry?")).map((h) => (h.startsWith("/training") ? "/training" : h)))].sort();
   assert.deepEqual(main("/ms"), main("/"));
 });
-check("catalogue, current files: one card for every course with its own photograph, also on the course page; the custom training card opens the company form", () => {
+both("catalogue, current files: one card for every course with its own photograph, also on the course page; the custom training card opens the company form", (withNotice, withoutNotice) => {
   const { COURSE_PHOTOS } = load("lib/course-photos.js"), slugs = slugsOf("data/courseCatalog.js", "courseCatalog");
   const cards = withNotice.find((p) => p.path === "/training")!.out.match(/<li class="card[^"]*">[\s\S]*?<\/li>/g)!;
   const card = (href: string) => { const found = cards.filter((c) => c.includes(`class="cardLink" href="${href}"`)); assert.equal(found.length, 1, href); return found[0]; };
@@ -870,7 +971,7 @@ check("catalogue, current files: one card for every course with its own photogra
   }
   assert.match(card("/enquiry?type=corporate&amp;source=training-catalogue"), /^<li class="card customCard">/, "custom training card");
 });
-check("KV-4: from either homepage, links lead to every public page; only the two older forms and an article without text are not linked", () => {
+both("KV-4: from either homepage, links lead to every public page; only the two older forms and an article without text are not linked", (withNotice, withoutNotice) => {
   const byPath = new Map(withNotice.map((p) => [p.path, p]));
   for (const start of ["/", "/ms"]) {
     const seen = new Set([start]), next = [start];

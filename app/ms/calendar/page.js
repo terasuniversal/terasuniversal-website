@@ -25,11 +25,11 @@ export const metadata = {
 export default async function CalendarPageMs() {
   const year = await yearCalendarForPage(); // GO D-1: empty until an approved schedule exists
   if (year.sessions.length > 0) return <YearPage lang="ms" calendar={year} />;
-  const { sessions, holidays, today } = getW27Calendar();
+  const { sessions, today } = getW27Calendar();
   return (
     <div className={`${s.w27} ${w27Body.variable}`} lang="ms">
       <W27Header t={header} enHref="/calendar" msHref="/ms/calendar" />
-      <CalendarMs model={{ sessions, holidays }} today={today} loadError={scheduleRefused} />
+      <CalendarMs model={{ sessions }} today={today} loadError={scheduleRefused} />
       <W27FooterMs />
     </div>
   );

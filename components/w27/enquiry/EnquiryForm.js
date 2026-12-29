@@ -129,7 +129,7 @@ export default function EnquiryForm({ copy, courses, sessions = [], initialType 
   const label = (channel) => (channel === "email" ? copy.openEmail : <>{copy.openWhatsApp}<span className={s.srOnly}>{copy.newTab}</span></>);
   const listedCourses = courses.map(({ slug, title }) => [slug, title]);
   const matchingDates = sessionDates(sessions, draft.course);
-  const dates = matchingDates.map((date) => [date, sessionLabel(date, copy.lang)]);
+  const dates = matchingDates.map((date) => [date, sessionLabel(date, copy.lang, sessions, draft.course)]);
   const privacyHref = copy.lang === "ms" ? "/privacy/ms" : "/privacy";
 
   return (

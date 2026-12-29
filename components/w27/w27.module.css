@@ -609,10 +609,11 @@
 /* GO A A-3: the testimonial placeholder grows with its text instead of clipping it */
 @media (max-width: 560px) { .vidSlot { aspect-ratio: auto; padding-block: 36px; } }
 
-/* GO C-1 (W27-02): between phone and small laptop the schedule row keeps its columns without pushing past the page edge */
+/* GO C-1 (W27-02): between phone and small laptop the schedule row keeps its columns without pushing past the page edge.
+   GO D-4 (KAL-01): the last column has one width in every row, so the headings stay above their columns; the heading row has no button. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .calRowFee { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.1fr) auto; gap: 12px; }
-  .calRowFee .btn { padding-inline: 14px; }
+  .calRowFee { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 96px; gap: 12px; }
+  .calRowFee .btn { width: 100%; padding-inline: 10px; }
   .calRowFee > * { min-width: 0; overflow-wrap: anywhere; }
 }
 

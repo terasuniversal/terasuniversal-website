@@ -36,9 +36,8 @@ function EmptyNotice({ title, text, error }) {
   );
 }
 
-function SessionList({ rows, holidays }) {
+function SessionList({ rows }) {
   return (
-    <>
       <ol className={styles.sessions} aria-label={copy.byCourse}>
         {rows.map((row) => (
           <li className={styles.session} key={row.id}>
@@ -54,32 +53,21 @@ function SessionList({ rows, holidays }) {
           </li>
         ))}
       </ol>
-      {holidays.length > 0 && (
-        <div className={styles.holidays}>
-          <h3>Cuti Kedah yang disahkan</h3>
-          <ul>{holidays.map((holiday) => (
-            <li key={`${holiday.date}/${holiday.name}`}>{formatDateMs(holiday.date)} · {holiday.name}</li>
-          ))}</ul>
-        </div>
-      )}
-    </>
   );
 }
 
-function DateGrid({ anchor, view, rows, holidays }) {
+function DateGrid({ anchor, view, rows }) {
   const days = calendarDays(anchor, view);
   return (
     <div className={styles.gridScroll} role="region" aria-label="Grid tarikh kalendar" tabIndex={0}>
       <ol className={styles.grid}>
         {days.map((date, index) => {
           const sessions = rows.filter((row) => row.startDate === date);
-          const dayHolidays = holidays.filter((holiday) => holiday.date === date);
           return (
             <li key={date} className={styles.day} data-outside={view === "month" && date.slice(0, 7) !== anchor.slice(0, 7)}>
               <time dateTime={date} aria-label={formatDateMs(date)}>
                 <span>{copy.weekdays[index % 7]}</span> {Number(date.slice(-2))}
               </time>
-              {dayHolidays.map((holiday) => <small key={holiday.name}>{holiday.name}</small>)}
               {sessions.map((row) => row.closed
                 ? <small key={row.id} lang="en">{row.course.title}</small>
                 : <SessionLink key={row.id} row={row} small />)}
@@ -91,9 +79,9 @@ function DateGrid({ anchor, view, rows, holidays }) {
   );
 }
 
-export default function CalendarMs({ model: suppliedModel, sessions = [], holidays = [], today = localToday(), loadError = false }) {
-  const model = useMemo(() => suppliedModel ?? createCalendarModel(sessions, holidays, today),
-    [suppliedModel, sessions, holidays, today]);
+export default function CalendarMs({ model: suppliedModel, sessions = [], today = localToday(), loadError = false }) {
+  const model = useMemo(() => suppliedModel ?? createCalendarModel(sessions, today),
+    [suppliedModel, sessions, today]);
   const firstDate = model.sessions.find((row) => !row.closed)?.startDate ?? today;
   const [anchor, setAnchor] = useState(firstDate);
   const [view, setView] = useState("list");
@@ -147,8 +135,8 @@ export default function CalendarMs({ model: suppliedModel, sessions = [], holida
                       </div>
                     )}
                   </div>
-                  {view === "list" ? <SessionList rows={filtered} holidays={model.holidays} /> :
-                    <DateGrid anchor={anchor} view={view} rows={filtered} holidays={model.holidays} />}
+                  {view === "list" ? <SessionList rows={filtered} /> :
+                    <DateGrid anchor={anchor} view={view} rows={filtered} />}
                 </>}
             </>}
 

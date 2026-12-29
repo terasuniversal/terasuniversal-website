@@ -15,13 +15,15 @@ export const PROGRAMMES = {
   BSS: { slug: null, title: "Scaffolding Supervisor (Basic)", track: "supervisor", days: 2, short: "Bas" },
   ISS: { slug: null, title: "Scaffolding Supervisor (Intermediate)", track: "supervisor", days: 2, short: "Int" },
   ASS: { slug: null, title: "Scaffolding Supervisor (Advanced)", track: "supervisor", days: 2, short: "Adv" },
+  // Owner decision, 29 Dec 2026: the same course, for foreign participants. The note is shown wherever the session is, so nobody takes it for an ordinary date.
+  BSEF: { slug: "basic-scaffolder-level-1", note: "Foreigner", track: "erector", days: 10, short: "Basic (L1), Foreigner" },
 };
 export const TRACKS = ["erector", "inspector", "supervisor"];
 
 const monthOf = (date) => Number(date.slice(5, 7));
 const dayOf = (date) => Number(date.slice(8));
 
-export function createYearModel(rows = [], holidays = [], year = 2027, today = localToday()) {
+export function createYearModel(rows = [], year = 2027, today = localToday()) {
   const ids = new Map();
   for (const row of rows) ids.set(row?.id, (ids.get(row?.id) ?? 0) + 1);
   const sessions = rows.flatMap((row) => {
@@ -29,24 +31,21 @@ export function createYearModel(rows = [], holidays = [], year = 2027, today = l
     if (!programme || !row.id || ids.get(row.id) !== 1 || row.publicDisplay !== true || row.hold !== false) return [];
     if (!validDate(row.start_date) || !validDate(row.end_date) || !row.start_date.startsWith(`${year}-`) || !row.end_date.startsWith(`${year}-`)) return [];
     if (shiftDays(row.start_date, programme.days - 1) !== row.end_date) return [];
-    const title = programme.slug ? findCourse(programme.slug)?.title : programme.title;
-    return title ? [{ id: row.id, slug: programme.slug, title, track: programme.track, days: programme.days, short: programme.short, start: row.start_date, end: row.end_date, past: row.start_date <= today }] : [];
+    const { note } = programme, name = programme.slug ? findCourse(programme.slug)?.title : programme.title, title = name && note ? `${name}, ${note}` : name;
+    return title ? [{ id: row.id, slug: programme.slug, title, ...(note && { note }), track: programme.track, days: programme.days, short: programme.short, start: row.start_date, end: row.end_date, past: row.start_date <= today }] : [];
   }).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  const confirmed = holidays.filter((day) => day?.publicDisplay === true && day.confirmed === true && validDate(day.date) && day.date.startsWith(`${year}-`) && day.name?.trim())
-    .map(({ date, name }) => ({ date, name }));
-  return { year, sessions, holidays: confirmed };
+  return { year, sessions };
 }
 
 /** One row per month: its days, and the bars of the sessions running in it, placed on as many lanes as they need. */
-export function yearMonths({ year, sessions, holidays }) {
+export function yearMonths({ year, sessions }) {
   return Array.from({ length: 12 }, (_, index) => {
     const month = index + 1;
     const prefix = `${year}-${String(month).padStart(2, "0")}`;
     const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const days = Array.from({ length: count }, (_, i) => {
-      const date = `${prefix}-${String(i + 1).padStart(2, "0")}`;
-      const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
-      return { day: i + 1, weekend: weekday === 5 || weekday === 6, holiday: holidays.find((item) => item.date === date)?.name };
+      const weekday = new Date(`${prefix}-${String(i + 1).padStart(2, "0")}T12:00:00Z`).getUTCDay();
+      return { day: i + 1, weekend: weekday === 5 || weekday === 6 };
     });
     const lanes = [];
     const bars = sessions.filter((row) => monthOf(row.start) <= month && monthOf(row.end) >= month).map((row) => {

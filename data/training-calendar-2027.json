@@ -1,6 +1,539 @@
 {
   "year": 2027,
-  "approval": null,
-  "sessions": [],
-  "holidays": []
+  "approval": {
+    "reference": "P1-113",
+    "date": "2026-12-29",
+    "sessions": 66,
+    "sha256": "9dccb954c8ad15da34f05ae90091c811a739a9ea09d9344b3adf391b1a54481f"
+  },
+  "sessions": [
+    {
+      "id": "X27-001",
+      "programme": "BSI",
+      "start_date": "2027-01-10",
+      "end_date": "2027-01-11",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-002",
+      "programme": "ISI",
+      "start_date": "2027-01-12",
+      "end_date": "2027-01-13",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-003",
+      "programme": "ASI",
+      "start_date": "2027-01-14",
+      "end_date": "2027-01-15",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-004",
+      "programme": "BSS",
+      "start_date": "2027-01-16",
+      "end_date": "2027-01-17",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-005",
+      "programme": "ISS",
+      "start_date": "2027-01-18",
+      "end_date": "2027-01-19",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-006",
+      "programme": "ASS",
+      "start_date": "2027-01-20",
+      "end_date": "2027-01-21",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-007",
+      "programme": "BSE",
+      "start_date": "2027-01-22",
+      "end_date": "2027-01-31",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-008",
+      "programme": "ISE",
+      "start_date": "2027-01-22",
+      "end_date": "2027-01-31",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-009",
+      "programme": "ASE",
+      "start_date": "2027-02-11",
+      "end_date": "2027-02-20",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-010",
+      "programme": "BSEF",
+      "start_date": "2027-02-11",
+      "end_date": "2027-02-20",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-011",
+      "programme": "BSI",
+      "start_date": "2027-02-21",
+      "end_date": "2027-02-22",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-012",
+      "programme": "ISI",
+      "start_date": "2027-02-23",
+      "end_date": "2027-02-24",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-013",
+      "programme": "ASI",
+      "start_date": "2027-02-25",
+      "end_date": "2027-02-26",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-014",
+      "programme": "BSE",
+      "start_date": "2027-03-15",
+      "end_date": "2027-03-24",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-015",
+      "programme": "ISE",
+      "start_date": "2027-03-15",
+      "end_date": "2027-03-24",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-016",
+      "programme": "BSI",
+      "start_date": "2027-03-26",
+      "end_date": "2027-03-27",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-017",
+      "programme": "ISI",
+      "start_date": "2027-03-28",
+      "end_date": "2027-03-29",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-018",
+      "programme": "ASI",
+      "start_date": "2027-03-30",
+      "end_date": "2027-03-31",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-019",
+      "programme": "BSS",
+      "start_date": "2027-04-04",
+      "end_date": "2027-04-05",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-020",
+      "programme": "ISS",
+      "start_date": "2027-04-06",
+      "end_date": "2027-04-07",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-021",
+      "programme": "ASS",
+      "start_date": "2027-04-08",
+      "end_date": "2027-04-09",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-022",
+      "programme": "BSE",
+      "start_date": "2027-04-13",
+      "end_date": "2027-04-22",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-023",
+      "programme": "ASE",
+      "start_date": "2027-04-23",
+      "end_date": "2027-05-02",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-024",
+      "programme": "ISE",
+      "start_date": "2027-05-03",
+      "end_date": "2027-05-12",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-025",
+      "programme": "BSI",
+      "start_date": "2027-05-10",
+      "end_date": "2027-05-11",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-026",
+      "programme": "ISI",
+      "start_date": "2027-05-12",
+      "end_date": "2027-05-13",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-027",
+      "programme": "ASI",
+      "start_date": "2027-05-14",
+      "end_date": "2027-05-15",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-028",
+      "programme": "BSE",
+      "start_date": "2027-05-22",
+      "end_date": "2027-05-31",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-029",
+      "programme": "BSI",
+      "start_date": "2027-06-01",
+      "end_date": "2027-06-02",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-030",
+      "programme": "ISI",
+      "start_date": "2027-06-03",
+      "end_date": "2027-06-04",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-031",
+      "programme": "ASI",
+      "start_date": "2027-06-05",
+      "end_date": "2027-06-06",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-032",
+      "programme": "ASE",
+      "start_date": "2027-06-09",
+      "end_date": "2027-06-18",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-033",
+      "programme": "BSE",
+      "start_date": "2027-06-21",
+      "end_date": "2027-06-30",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-034",
+      "programme": "ISE",
+      "start_date": "2027-07-04",
+      "end_date": "2027-07-13",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-035",
+      "programme": "BSI",
+      "start_date": "2027-07-12",
+      "end_date": "2027-07-13",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-036",
+      "programme": "ISI",
+      "start_date": "2027-07-14",
+      "end_date": "2027-07-15",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-037",
+      "programme": "ASI",
+      "start_date": "2027-07-16",
+      "end_date": "2027-07-17",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-038",
+      "programme": "BSE",
+      "start_date": "2027-07-20",
+      "end_date": "2027-07-29",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-039",
+      "programme": "BSI",
+      "start_date": "2027-08-01",
+      "end_date": "2027-08-02",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-040",
+      "programme": "ISI",
+      "start_date": "2027-08-03",
+      "end_date": "2027-08-04",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-041",
+      "programme": "ASI",
+      "start_date": "2027-08-05",
+      "end_date": "2027-08-06",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-042",
+      "programme": "ASE",
+      "start_date": "2027-08-08",
+      "end_date": "2027-08-17",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-043",
+      "programme": "BSE",
+      "start_date": "2027-08-20",
+      "end_date": "2027-08-29",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-044",
+      "programme": "BSS",
+      "start_date": "2027-08-24",
+      "end_date": "2027-08-25",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-045",
+      "programme": "ISS",
+      "start_date": "2027-08-26",
+      "end_date": "2027-08-27",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-046",
+      "programme": "ASS",
+      "start_date": "2027-08-28",
+      "end_date": "2027-08-29",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-047",
+      "programme": "ISE",
+      "start_date": "2027-09-02",
+      "end_date": "2027-09-11",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-048",
+      "programme": "BSI",
+      "start_date": "2027-09-13",
+      "end_date": "2027-09-14",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-049",
+      "programme": "ISI",
+      "start_date": "2027-09-15",
+      "end_date": "2027-09-16",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-050",
+      "programme": "ASI",
+      "start_date": "2027-09-17",
+      "end_date": "2027-09-18",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-051",
+      "programme": "BSE",
+      "start_date": "2027-09-20",
+      "end_date": "2027-09-29",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-052",
+      "programme": "ASE",
+      "start_date": "2027-10-03",
+      "end_date": "2027-10-12",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-053",
+      "programme": "BSE",
+      "start_date": "2027-10-17",
+      "end_date": "2027-10-26",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-054",
+      "programme": "BSI",
+      "start_date": "2027-10-22",
+      "end_date": "2027-10-23",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-055",
+      "programme": "ISI",
+      "start_date": "2027-10-24",
+      "end_date": "2027-10-25",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-056",
+      "programme": "ASI",
+      "start_date": "2027-10-26",
+      "end_date": "2027-10-27",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-057",
+      "programme": "BSI",
+      "start_date": "2027-11-01",
+      "end_date": "2027-11-02",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-058",
+      "programme": "ISI",
+      "start_date": "2027-11-03",
+      "end_date": "2027-11-04",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-059",
+      "programme": "ASI",
+      "start_date": "2027-11-05",
+      "end_date": "2027-11-06",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-060",
+      "programme": "ISE",
+      "start_date": "2027-11-08",
+      "end_date": "2027-11-17",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-061",
+      "programme": "BSE",
+      "start_date": "2027-11-21",
+      "end_date": "2027-11-30",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-062",
+      "programme": "ASE",
+      "start_date": "2027-12-01",
+      "end_date": "2027-12-10",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-063",
+      "programme": "BSE",
+      "start_date": "2027-12-11",
+      "end_date": "2027-12-20",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-064",
+      "programme": "BSS",
+      "start_date": "2027-12-19",
+      "end_date": "2027-12-20",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-065",
+      "programme": "ISS",
+      "start_date": "2027-12-21",
+      "end_date": "2027-12-22",
+      "publicDisplay": true,
+      "hold": false
+    },
+    {
+      "id": "X27-066",
+      "programme": "ASS",
+      "start_date": "2027-12-23",
+      "end_date": "2027-12-24",
+      "publicDisplay": true,
+      "hold": false
+    }
+  ]
 }

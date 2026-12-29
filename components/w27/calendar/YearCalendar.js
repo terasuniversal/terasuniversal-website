@@ -14,11 +14,11 @@ import styles from "./year.module.css";
 // Notice is published: WhatsApp links exist only with the notice, as in the form and in the list of components/w27/calendar-ms.
 const utc = (date) => new Date(`${date}T12:00:00Z`);
 
-export default function YearCalendar({ lang, year, sessions, holidays, sample }) {
+export default function YearCalendar({ lang, year, sessions, sample }) {
   const t = calendarYear[lang];
   const [track, setTrack] = useState("");
   const shown = track ? sessions.filter((row) => row.track === track) : sessions;
-  const months = yearMonths({ year, sessions: shown, holidays });
+  const months = yearMonths({ year, sessions: shown });
   const format = (date, options) => new Intl.DateTimeFormat(t.locale, { ...options, timeZone: "UTC" }).format(utc(date));
   const dates = (row) => {
     const [a, b] = [row.start, row.end];
@@ -46,7 +46,6 @@ export default function YearCalendar({ lang, year, sessions, holidays, sample })
         <p className={w27.srOnly} role="status">{t.count(shown.length)}</p>
         <ul className={styles.legend}>
           {TRACKS.map((key) => <li key={key}><i className={styles[key]} />{t.legend[key]}</li>)}
-          {holidays.length > 0 && <li><i className={styles.holidayKey} />{t.holiday}</li>}
           <li className={styles.wide}><i className={styles.weekendKey} />{t.weekend}</li>
         </ul>
 
@@ -55,20 +54,22 @@ export default function YearCalendar({ lang, year, sessions, holidays, sample })
           {months.map(({ month, first, days, bars, lanes }) => (
             <div className={styles.month} key={month} style={{ gridTemplateRows: `repeat(${lanes}, 26px)` }}>
               <h2 style={{ gridRow: `1 / span ${lanes}` }}>{format(first, { month: "long" })}</h2>
-              {days.filter((day) => day.weekend || day.holiday).map((day) => (
-                <span key={day.day} className={`${day.weekend ? styles.weekend : ""} ${day.holiday ? styles.holiday : ""}`} style={{ gridColumn: day.day + 1, gridRow: `1 / span ${lanes}` }} title={day.holiday} />
+              {days.filter((day) => day.weekend).map((day) => (
+                <span key={day.day} className={styles.weekend} style={{ gridColumn: day.day + 1, gridRow: `1 / span ${lanes}` }} />
               ))}
               {bars.map(({ row, from, to, lane, continued }) => {
+                // The part of a ten-day session that falls in the next month can be too narrow for its name: it then shows the level only.
+                const text = to - from < 4 ? row.short.match(/\((L\d)\)/)?.[1] ?? row.short : row.short;
                 const props = { className: `${styles.bar} ${styles[row.track]}`, style: { gridColumn: `${from + 1} / ${to + 2}`, gridRow: lane }, title: `${row.title}, ${dates(row)}` };
-                if (row.past) return <span key={row.id} {...props}>{row.short}</span>;
-                return <a key={row.id} {...props} {...link(row)} {...(continued ? { "aria-hidden": true, tabIndex: -1 } : { "aria-label": `${row.short}, ${name(row)}` })}>{row.short}</a>;
+                if (row.past) return <span key={row.id} {...props}>{text}</span>;
+                return <a key={row.id} {...props} {...link(row)} {...(continued ? { "aria-hidden": true, tabIndex: -1 } : { "aria-label": `${text}, ${name(row)}` })}>{text}</a>;
               })}
             </div>
           ))}
         </section>
 
         <div className={styles.list}>
-          {months.filter((item) => item.starting.length > 0).map(({ month, first, days, starting }) => (
+          {months.filter((item) => item.starting.length > 0).map(({ month, first, starting }) => (
             <section key={month} aria-labelledby={`year-m${month}`}>
               <h2 id={`year-m${month}`}>{format(first, { month: "long" })}</h2>
               <ul>
@@ -83,7 +84,6 @@ export default function YearCalendar({ lang, year, sessions, holidays, sample })
                   </li>
                 ))}
               </ul>
-              {days.filter((day) => day.holiday).map((day) => <p className={styles.dayOff} key={day.day}>{day.day} {format(first, { month: "long" })}: {day.holiday}</p>)}
             </section>
           ))}
         </div>

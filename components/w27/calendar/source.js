@@ -2,7 +2,7 @@ import { hostname } from "node:os";
 import { connection } from "next/server";
 import schedule from "../../../data/training-calendar-2027.json";
 import { approvedSchedule } from "./approved";
-import { sampleHolidays, sampleSessions } from "./sample-2027";
+import { sampleSessions } from "./sample-2027";
 import { createYearModel } from "./year-model";
 import { findCourse } from "../../../data/courseCatalog";
 
@@ -25,7 +25,7 @@ export async function yearCalendarForPage() {
 
 export function getYearCalendar(env = process.env) {
   const sample = sampleHere(env);
-  return { ...(sample ? createYearModel(sampleSessions, sampleHolidays) : createYearModel(approved.sessions, approved.holidays)), sample };
+  return { ...createYearModel(sample ? sampleSessions : approved.sessions), sample };
 }
 
 /** For the homepages and course pages: the approved sessions still to come, as records of the shared session policy
@@ -33,8 +33,8 @@ export function getYearCalendar(env = process.env) {
  *  yet, so it is listed in the calendar only. The course identity is the one the catalogue gives (lib/course-session-map.ts).
  *  Empty while no schedule is approved, and when the schedule is refused; scheduleRefused tells the two apart. */
 export function approvedUpcoming(rows = approved, today) {
-  return createYearModel(rows.sessions, [], undefined, today).sessions.filter((row) => row.slug && !row.past).map((row) => ({
-    id: row.id, course_id: findCourse(row.slug).crmCourseId ?? row.slug, title: row.title, slug: row.slug, start_date: row.start, end_date: row.end, start_time: null, end_time: null,
+  return createYearModel(rows.sessions, undefined, today).sessions.filter((row) => row.slug && !row.past).map((row) => ({
+    id: row.id, course_id: findCourse(row.slug).crmCourseId ?? row.slug, title: row.title, ...(row.note && { note: row.note }), slug: row.slug, start_date: row.start, end_date: row.end, start_time: null, end_time: null,
     venue: null, delivery_mode: null, status: "open", capacity: 0, available_seats: 0, fee: null, registration_available: false,
   }));
 }
