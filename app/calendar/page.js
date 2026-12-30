@@ -13,6 +13,7 @@ import { publicRegistrationEnabled } from "../../lib/public-registration-gate";
 import { catalogueCourseForSession, catalogueDurationText } from "../../lib/course-session-map";
 import { socialMetadata } from "../../lib/social-metadata";
 import WhatsAppLink from "../../components/public/WhatsAppLink";
+import LanguageAlternates from "../../components/public/LanguageAlternates";
 
 export const metadata = { title: calendarContent.meta.title, description: calendarContent.meta.description, alternates: { canonical: "/calendar" }, ...socialMetadata({ title: `${calendarContent.meta.title} | TERAS UNIVERSAL`, description: calendarContent.meta.description, path: "/calendar" }) };
 
@@ -32,6 +33,7 @@ export default async function CalendarPage({ searchParams }) {
   const { intro, cta } = calendarContent;
   return (
     <>
+      <LanguageAlternates en="/calendar" ms="/ms/calendar" />
       <PremiumHeader registerHref="#calendar-sessions" />
       <main className={publicBody.variable}>
         <section className={`${kit.px} ${kit.navyField} ${styles.intro}`} aria-labelledby="calendar-page-title">

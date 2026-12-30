@@ -557,7 +557,9 @@ check("GO D-4 (KAL-01): wherever the headings of the homepage schedule are shown
   assert.match(css.slice(css.lastIndexOf("@media", css.indexOf(".calHead { display: none; }")), css.indexOf(".calHead { display: none; }")), /^@media \(max-width: 760px\)/, "below 761 px there are no headings");
   for (const columns of [widths(".calRowFee {"), widths("@media (min-width: 761px) and (max-width: 900px) {\n  .calRowFee")]) { assert.equal(columns.match(/minmax\(0, [\d.]+fr\)/g)?.length, 5, columns); assert.match(columns, / \d+px$/, columns); assert.doesNotMatch(columns, /auto|content/, columns); }
 });
-check("calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; without one, the telephone number", () => {
+// GO D-5A (K-54): the invented sessions of 2027 are read on a fixed day, so these checks do not expire during 2027.
+const onDay = (day: string, run: () => void) => { mock.timers.enable({ apis: ["Date"], now: new Date(`${day}T04:00:00Z`) }); try { run(); } finally { mock.timers.reset(); } };
+check("calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; without one, the telephone number", () => onDay("2027-01-01", () => {
   for (const published of [true, false]) for (const lang of ["en", "ms"]) {
     const loadIn = loader({ ...EMPTY, "lib/privacy-publication.js": { ...load("lib/privacy-publication.js"), privacyPublished: published } });
     const out = render(loadIn("components/w27/calendar/YearCalendar.js").default, "/calendar", { lang, ...loadIn("components/w27/calendar/source.js").getYearCalendar(HERE) });
@@ -565,13 +567,23 @@ check("calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; 
     assert.ok(published ? wa > 0 && tel === 0 : wa === 0 && tel > 0, `${lang} notice ${published}: WhatsApp ${wa}, telephone ${tel}`);
     assert.equal(links.filter((h) => h.startsWith("mailto:")).length, 0);
   }
-});
-check("calendar: the spoken name of every bar starts with its visible text (WCAG 2.5.3)", () => {
+}));
+check("calendar: the spoken name of every bar starts with its visible text (WCAG 2.5.3)", () => onDay("2027-01-01", () => {
   const { getYearCalendar } = loader(EMPTY)("components/w27/calendar/source.js");
   const html = render(load("components/w27/calendar/YearCalendar.js").default, "/calendar", { lang: "en", ...getYearCalendar(HERE) });
   const bars = [...html.matchAll(/<a [^>]*aria-label="([^"]*)"[^>]*>([^<]*)<\/a>/g)].filter((m) => /class=/.test(m[0]));
   assert.ok(bars.length > 20, String(bars.length));
   for (const [, name, text] of bars) assert.ok(name.startsWith(`${text}, `), `${text}: ${name}`);
+}));
+check("GO D-5A (K-54): as the year passes, a session that has started keeps its bar and its row but offers no link; after the last one, no session link is left", () => {
+  const { getYearCalendar } = loader(EMPTY)("components/w27/calendar/source.js"), Year = load("components/w27/calendar/YearCalendar.js").default, open: number[] = [];
+  for (const day of ["2027-01-01", "2027-06-15", "2027-12-31", "2028-01-02"]) for (const lang of ["en", "ms"]) onDay(day, () => {
+    const { sessions } = getYearCalendar(HERE), left = sessions.filter((row: any) => row.start > day).length, out = render(Year, "/calendar", { lang, ...getYearCalendar(HERE) }), list = out.slice(out.indexOf('<div class="list">'));
+    const bars = out.match(/<(?:a|span) class="bar \w+"/g)?.length ?? 0, started = out.match(/<span class="bar \w+"/g)?.length ?? 0;
+    assert.deepEqual([(list.match(/<li>/g) ?? []).length, (list.match(/<a /g) ?? []).length], [31, left], `${day} ${lang}: every row stays; one link for each session still to come`);
+    assert.ok(bars >= 31 && (left > 0 ? started < bars : started === bars), `${day} ${lang}: ${started} of ${bars} bars without a link`); open.push(left);
+  });
+  assert.ok(open[0] === 31 && open[2] > 0 && open[2] < 31 && open[4] === 0 && open[6] === 0, open.join());
 });
 check("calendar: a session keeps to its month rows, across a month end, without overlapping bars", () => {
   const { getYearCalendar } = loader(EMPTY)("components/w27/calendar/source.js");
@@ -914,6 +926,8 @@ check("GO D-4 (P1-113): both calendar pages link every approved session that has
 const NAMED: Record<string, [string, string | null, string]> = { BSE: ["Basic Scaffolder (Level 1)", "basic-scaffolder-level-1", "erector"], BSEF: ["Basic Scaffolder (Level 1), Foreigner", "basic-scaffolder-level-1", "erector"], ISE: ["Intermediate Scaffolder (Level 2)", "intermediate-scaffolder-level-2", "erector"],
   ASE: ["Advanced Scaffolder (Level 3)", "advanced-scaffolder-level-3", "erector"], BSI: ["Scaffolding Inspector (Basic)", "scaffolding-inspector-basic", "inspector"], ISI: ["Scaffolding Inspector (Intermediate)", "scaffolding-inspector-intermediate", "inspector"], ASI: ["Scaffolding Inspector (Advanced)", "scaffolding-inspector-advanced", "inspector"],
   BSS: ["Scaffolding Supervisor (Basic)", null, "supervisor"], ISS: ["Scaffolding Supervisor (Intermediate)", null, "supervisor"], ASS: ["Scaffolding Supervisor (Advanced)", null, "supervisor"] }; // no course page yet: WhatsApp, or the telephone without a notice
+// GO D-5A (D4B-01): the words on the bar itself. A part of fewer than five days has room for the level only.
+const label = ([name]: [string, string | null, string], days: number) => { const [, level] = name.match(/\((?:Level )?([^)]+)\)/)!, erector = /^(\w+) Scaffolder/.exec(name)?.[1]; return !erector ? level.slice(0, 3) : days < 5 ? `L${level}` : `${erector} (L${level})${name.endsWith(", Foreigner") ? ", Foreigner" : ""}`; };
 const MONTHS = { "/calendar": "January February March April May June July August September October November December".split(" "), "/ms/calendar": "Januari Februari Mac April Mei Jun Julai Ogos September Oktober November Disember".split(" ") };
 const APPROVED = (JSON.parse(read(FILE)).sessions as { programme: string; start_date: string; end_date: string }[]).map((r) => { const [a, b] = [r.start_date, r.end_date].map((d) => [Number(d.slice(5, 7)), Number(d.slice(8))]); return { name: NAMED[r.programme], start: r.start_date, a, b, started: r.start_date <= new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) }; });
 check("GO D-4A (D4A-04): each of the 66 approved sessions has one bar on its own days in each month it runs (67 bars) and one row in the list, and each bar and each row has its own right link; the menu names the calendar", () => {
@@ -922,11 +936,13 @@ check("GO D-4A (D4A-04): each of the 66 approved sessions has one bar on its own
     const dates = ({ a, b }: typeof APPROVED[0]) => a[0] === b[0] ? `${a[1]}–${b[1]} ${names[a[0] - 1]} 2027` : `${a[1]} ${names[a[0] - 1]} – ${b[1]} ${names[b[0] - 1]} 2027`;
     const target = (s: typeof APPROVED[0]) => s.started ? "none" : s.name[1] ? `${path === "/calendar" ? "" : "/ms"}/enquiry?course=${s.name[1]}&session=${s.start}&source=calendar` : notice ? `WhatsApp about ${s.name[0]}, ${dates(s)}` : "tel:+60195193834";
     // A WhatsApp draft is read as what it says: the number, the session and its dates.
-    const opens = (tag: string, title: string, when: string) => { const h = tag.match(/ href="([^"]*)"/)?.[1] ?? "none"; if (!/wa\.me/.test(h)) return h; const u = new URL(h), text = u.searchParams.get("text") ?? ""; return u.pathname === "/60195193834" && text.includes(title) && text.includes(when) ? `WhatsApp about ${title}, ${when}` : h; };
+    // GO D-5A (D4B-06): the whole message, word for word, and nothing beside it; a draft that adds or contradicts something is not accepted.
+    const says = (title: string, when: string) => (path === "/calendar" ? `Hi TERAS, I would like to ask about ${title}, ${when}.` : `Hi TERAS, saya ingin bertanya tentang ${title}, ${when}.`);
+    const opens = (tag: string, title: string, when: string) => { const h = tag.match(/ href="([^"]*)"/)?.[1] ?? "none"; if (!/wa\.me/.test(h)) return h; const u = new URL(h), text = u.searchParams.get("text") ?? ""; return u.origin === "https://wa.me" && u.pathname === "/60195193834" && !u.hash && [...u.searchParams.keys()].join() === "text" && text.includes(title) && text.includes(when) && text === says(title, when) ? `WhatsApp about ${title}, ${when}` : h; };
     const months = year.split('<div class="month"').slice(1); assert.deepEqual(months.map((m) => m.match(/<h2[^>]*>([^<]*)</)![1]), names, `${at}: twelve months`); let bars = 0;
     months.forEach((part, i) => {
-      const m = i + 1, last = new Date(Date.UTC(2027, m, 0)).getUTCDate(), shown = [...part.matchAll(/<(?:a|span) class="bar (\w+)" style="grid-column:(\d+) \/ (\d+);[^>]*? title="([^"]*)"[^>]*>/g)].map((x) => { const c = x[4].lastIndexOf(", "); return `day ${Number(x[2]) - 1} to ${Number(x[3]) - 2} | ${x[1]} | ${x[4]} | ${opens(x[0], x[4].slice(0, c), x[4].slice(c + 2))}`; });
-      assert.deepEqual(shown.sort(), APPROVED.filter((s) => s.a[0] <= m && s.b[0] >= m).map((s) => `day ${s.a[0] === m ? s.a[1] : 1} to ${s.b[0] === m ? s.b[1] : last} | ${s.name[2]} | ${s.name[0]}, ${dates(s)} | ${target(s)}`).sort(), `${at}: the bars of ${names[i]}`); bars += shown.length;
+      const m = i + 1, last = new Date(Date.UTC(2027, m, 0)).getUTCDate(), shown = [...part.matchAll(/<(?:a|span) class="bar (\w+)" style="grid-column:(\d+) \/ (\d+);[^>]*? title="([^"]*)"[^>]*>([^<]*)</g)].map((x) => { const c = x[4].lastIndexOf(", "); return `day ${Number(x[2]) - 1} to ${Number(x[3]) - 2} | ${x[1]} | ${x[5]} | ${x[4]} | ${opens(x[0], x[4].slice(0, c), x[4].slice(c + 2))}`; });
+      assert.deepEqual(shown.sort(), APPROVED.filter((s) => s.a[0] <= m && s.b[0] >= m).map((s) => { const from = s.a[0] === m ? s.a[1] : 1, to = s.b[0] === m ? s.b[1] : last; return `day ${from} to ${to} | ${s.name[2]} | ${label(s.name, to - from + 1)} | ${s.name[0]}, ${dates(s)} | ${target(s)}`; }).sort(), `${at}: the bars of ${names[i]}`); bars += shown.length;
     });
     const seen = rows.split('<section aria-labelledby="year-m').slice(1).flatMap((part) => part.split("<li>").slice(1).map((li) => { const [, day, when] = li.match(/<time dateTime="([^"]*)">([^<]*)</)!, title = li.match(/<h3[^>]*>([^<]*)</)![1]; assert.equal((li.match(/<a\b/g) ?? []).length <= 1, true, `${at}: one link in a row`); return `${part.match(/>([^<]*)<\/h2>/)![1]} | ${day} | ${title}, ${when} | ${opens(li.match(/<a\b[^>]*>/)?.[0] ?? "", title, when)}`; }));
     assert.deepEqual(seen.sort(), APPROVED.map((s) => `${names[s.a[0] - 1]} | ${s.start} | ${s.name[0]}, ${dates(s)} | ${target(s)}`).sort(), `${at}: the rows of the list`);
@@ -947,6 +963,15 @@ both("GO D-3: /training and /ms/training return the same hreflang set, each nami
   const wanted = [["en", `${CANONICAL_ORIGIN}/training`], ["ms", `${CANONICAL_ORIGIN}/ms/training`], ["x-default", `${CANONICAL_ORIGIN}/training`]];
   assert.deepEqual(set("/training"), wanted); assert.deepEqual(set("/ms/training"), wanted);
   assert.deepEqual(withNotice.filter((p) => p.path.startsWith("/training/") && set(p.path).length > 0).map((p) => p.path), [], "course pages have no Malay page of their own");
+});
+both("GO D-5A (D5-01): /calendar and /ms/calendar are open to search engines, each with its own canonical, one hreflang set naming both, and both in the sitemap; a Vercel address stays out of search results", (withNotice, withoutNotice) => {
+  const { CANONICAL_ORIGIN } = load("lib/canonical-origin.js"), wanted = [["en", `${CANONICAL_ORIGIN}/calendar`], ["ms", `${CANONICAL_ORIGIN}/ms/calendar`], ["x-default", `${CANONICAL_ORIGIN}/calendar`]];
+  for (const list of [withNotice, withoutNotice]) for (const path of ["/calendar", "/ms/calendar"]) assert.deepEqual([...list.find((p) => p.path === path)!.whole.matchAll(/<link rel="alternate" hrefLang="([^"]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]]), wanted, path);
+  for (const [path, file] of [["/calendar", "app/calendar/page.js"], ["/ms/calendar", "app/ms/calendar/page.js"]]) { const { metadata } = load(file); assert.deepEqual([metadata.alternates, metadata.robots], [{ canonical: path }, undefined], path); }
+  assert.equal(load("app/layout.js").metadata.robots, undefined, "no rule for the whole site to inherit");
+  const map = load("app/sitemap.js").default().map((row: { url: string }) => row.url); for (const path of ["/calendar", "/ms/calendar"]) assert.equal(map.filter((url: string) => url === `${CANONICAL_ORIGIN}${path}`).length, 1, `sitemap ${path}`); assert.equal(new Set(map).size, map.length, "no address twice");
+  assert.deepEqual(load("app/robots.js").default().rules, [{ userAgent: "*", allow: "/" }]);
+  assert.deepEqual(JSON.parse(read("vercel.json")).headers, [{ source: "/(.*)", has: [{ type: "host", value: { suf: ".vercel.app" } }], headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }], "every Preview address");
 });
 both("KV-4 and D1A-08: every certificate link on a Malay page opens the Malay certificate page", (withNotice, withoutNotice) => {
   each(withNotice.filter((p) => /^\/ms(\/|$)/.test(p.path) || p.path === "/privacy/ms"), ({ path, links }) => { const v = links.filter((h) => h.startsWith("/verify")); assert.ok(v.length >= 2, path); assert.deepEqual(v.filter((h) => h !== "/verify?lang=ms"), [], path); });

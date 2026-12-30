@@ -273,9 +273,10 @@ check("sessions: the stored value \"public\" gets visitor wording in each langua
 });
 check("sitemap: exactly the four approved entries are added; the Malay calendar stays out and noindex", () => {
   const paths = (t: string) => [...t.matchAll(/\["([^"]*)", "(?:weekly|monthly)"/g)].map((m) => m[1]);
-  const now = read("app/sitemap.js"), before = paths(revertW27("app/sitemap.js", now));
+  // GO D-5A (D5-01): the Owner has since opened the Malay calendar to search engines. These assertions stay, on the files before D-1; the state now is proven in w27-d1-contract.mts.
+  const now = revertW27D1("app/sitemap.js", read("app/sitemap.js")), before = paths(revertW27("app/sitemap.js", now));
   assert.deepEqual(paths(now), [...before, "/ms", "/ms/training", "/enquiry", "/ms/enquiry"]);
-  assert.match(read("app/ms/calendar/page.js"), /robots: \{ index: false, follow: false \}/);
+  assert.match(revertW27D1("app/ms/calendar/page.js", read("app/ms/calendar/page.js")), /robots: \{ index: false, follow: false \}/);
   for (const p of ["app/enquiry/page.js", "app/ms/enquiry/page.js", "app/ms/page.js", "app/ms/training/page.js"]) assert.doesNotMatch(read(p), /index: false/, p);
 });
 check("the pin is the released main this phase is built on", () => assert.equal(W27_PIN, "10ba180c7e5ccfe0528c6fb188a064d372d67a8c"));
