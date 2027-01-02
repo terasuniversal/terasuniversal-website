@@ -6,8 +6,6 @@
 export const courseSeoDescriptions = {
   "working-at-height": "Working at Height training by TERAS UNIVERSAL: identify fall hazards, understand fall prevention and protection, and use access equipment and PPE safely.",
   "confined-space-safety": "Confined Space Safety training by TERAS UNIVERSAL: understand confined-space hazards, entry principles, control measures and emergency readiness.",
-  "safety-passport": "Safety Passport training by TERAS UNIVERSAL: strengthen essential safety responsibilities, hazard recognition and workplace control awareness.",
-  "lifting-awareness": "Lifting Awareness training by TERAS UNIVERSAL: build practical awareness of lifting operations, communication, signalling and risk controls.",
   "basic-scaffolder-level-1": "Basic Scaffolder (Level 1) training by TERAS UNIVERSAL: core knowledge and practical skills to safely erect, modify, inspect and dismantle scaffolding.",
   "intermediate-scaffolder-level-2": "Intermediate Scaffolder (Level 2) training by TERAS UNIVERSAL for scaffolders who have completed Level 1, building skills for greater responsibilities.",
   "advanced-scaffolder-level-3": "Advanced Scaffolder (Level 3) training by TERAS UNIVERSAL for experienced scaffolders: planning, supervision, structural stability and risk management.",

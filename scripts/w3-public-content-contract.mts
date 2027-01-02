@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * W3-a public-content reliability contract (owner-approved W3-G1, local only). Proves the named edits in
  * scripts/w3-approved.mts are exactly what was approved, that reverting them restores both files byte for byte to the
@@ -37,7 +38,7 @@ await check("scope: only the two approved files carry W3-a edits", () => {
 await check("integrity: reverting the named edits restores each file exactly (nothing else changed)", () => {
   // W7-a (owner-approved, scripts/w7-approved.mts) and W6-SEO-a1 (scripts/w6seo-approved.mts) are later than W3-a, so
   // they are undone first (latest change first).
-  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW3(p, revertW7(p, revertW6seo(p, revertW27D1(p, read(p)))))) === hash, p);
+  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW3(p, revertW7(p, revertW6seo(p, revertW27D1(p, p === "app/training/[slug]/page.js" ? d5(p, read(p)) : read(p)))))) === hash, p);
 });
 
 const source = read("lib/public-content.ts");
@@ -75,7 +76,7 @@ await check("course page: identity from loaded sessions, catalogue fallback and 
   assert(/const courseId = canonicalCourse\?\.id \|\| courseSchedules\[0\]\?\.course_id;/.test(page), "courseId fallback");
   assert(/`\/calendar\?course=\$\{encodeURIComponent\(course\.slug\)\}`/.test(page), "slug fallback link");
   assert(/export const dynamicParams = false;/.test(page) && /export const revalidate = 60;/.test(page), "route config");
-  assert(/export async function generateMetadata/.test(page) && /generateStaticParams\(\) \{ return courseCatalog\.map/.test(page), "metadata and params");
+  assert(/export async function generateMetadata/.test(page) && /generateStaticParams\(\)\s*\{\s*return \[\.\.\.courseCatalog, \.\.\.enquiryTopics\]\.map/.test(page), "metadata and params");
   assert(!/Promise\.all\(\[/.test(page), "no Promise.all left");
 });
 

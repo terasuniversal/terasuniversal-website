@@ -1,8 +1,9 @@
+import { courses8, d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { SCAFFOLDING_CATEGORY, coursesInCategory, scaffoldingPathways } from "../lib/training-categories.ts";
 import { scaffoldingContent } from "../content/en/scaffolding.js";
-import { importW27D1Before } from "./w27-d1-approved.mts"; // W27 D-1 is later: the one destination it changed is checked on the content before it; the new one in w27-d1-contract.mts
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: the one destination it changed is checked on the content before it; the new one in w27-d1-contract.mts
 
 // Phase S4C-1 (owner Option A): /training/scaffolding-competency is a category page for the courses the verified
 // catalogue classifies as "Scaffolding Competency". Proves the selection is exactly six catalogue entries (no invented,
@@ -23,15 +24,20 @@ const catalogue: Course[] = read("data/courseCatalog.js").split(/(?=\bslug: ")/)
 });
 const selected = coursesInCategory(catalogue, SCAFFOLDING_CATEGORY);
 
-check("catalogue: 10 entries, unique slugs", () => {
-  assert.equal(catalogue.length, 10);
-  assert.equal(new Set(catalogue.map((course) => course.slug)).size, 10);
+check("catalogue: 10 historical entries, 8 active entries, unique slugs", () => {
+  const old = d5("data/courseCatalog.js", read("data/courseCatalog.js"));
+  const historic = [...old.matchAll(/\bslug: "([^"]+)"/g)].map(m => m[1]);
+  assert.equal(historic.length, 10);
+  assert.deepEqual(historic.sort(), [...courses8, "safety-passport", "lifting-awareness"].sort());
+  assert.equal(catalogue.length, 8);
+  assert.deepEqual(catalogue.map(c => c.slug), courses8);
+  assert.equal(new Set(catalogue.map((course) => course.slug)).size, 8);
 });
 check("selection: exactly six courses carry the catalogue category 'Scaffolding Competency'", () => {
   assert.equal(SCAFFOLDING_CATEGORY, "Scaffolding Competency");
   assert.equal(selected.length, 6);
   for (const course of selected) assert.equal(course.category, SCAFFOLDING_CATEGORY, course.slug);
-  assert.equal(catalogue.filter((course) => course.category !== SCAFFOLDING_CATEGORY).length, 4);
+  assert.equal(catalogue.filter((course) => course.category !== SCAFFOLDING_CATEGORY).length, 2);
 });
 check("selection: the six are, in catalogue order, the entries recorded in the S4C-1 evidence", () => {
   assert.deepEqual(selected.map((course) => course.slug), ["basic-scaffolder-level-1", "intermediate-scaffolder-level-2", "advanced-scaffolder-level-3", "scaffolding-inspector-basic", "scaffolding-inspector-intermediate", "scaffolding-inspector-advanced"]);
@@ -67,15 +73,25 @@ check("page: courses come from the catalogue through the shared selection, one c
 check("links: each card links to its existing course route, named by the course title", () => {
   assert.match(card, /<h3><a className=\{styles\.cardLink\} href=\{`\/training\/\$\{course\.slug\}`\}>\{course\.title\}<\/a><\/h3>/);
   assert.ok(existsSync(new URL("app/training/[slug]/page.js", root)));
-  assert.match(read("app/training/[slug]/page.js"), /generateStaticParams\(\) \{ return courseCatalog\.map/);
+  assert.match(read("app/training/[slug]/page.js"), /generateStaticParams\(\)\s*\{\s*return \[\.\.\.courseCatalog, \.\.\.enquiryTopics\]\.map/);
 });
-const scaffoldingBefore = (await importW27D1Before("content/en/scaffolding.js")).scaffoldingContent;
+const priorScaffolding = await (async () => {
+  try {
+    const file = "content/en/scaffolding.js";
+    const old = revertW27D1(file, d5(file, read(file)));
+    assert.doesNotMatch(old, /^\s*import\b/m);
+    const value = (await import("data:text/javascript;base64," + Buffer.from(old).toString("base64"))).scaffoldingContent;
+    return () => value;
+  } catch (e) { return () => { throw e; }; }
+})();
 check("pathways and CTAs: course list, catalogue, calendar and corporate enquiry keep existing destinations", () => {
   assert.equal(scaffoldingContent.hero.toCourses.href, "#scaffolding-courses");
   assert.match(page, /id="scaffolding-courses"/);
   assert.equal(scaffoldingContent.hero.toCatalogue.href, "/training");
   assert.equal(scaffoldingContent.guidance.calendar.href, "/calendar");
+  const scaffoldingBefore = priorScaffolding();
   assert.equal(scaffoldingBefore.corporate.primary.href, "/request-proposal");
+  assert.equal(scaffoldingContent.corporate.primary.href, "/enquiry?type=corporate&source=direct");
   assert.equal(scaffoldingContent.corporate.corporate.href, "/corporate-training");
   assert.equal(scaffoldingContent.corporate.whatsapp.href, "https://wa.me/60195193834");
 });

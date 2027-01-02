@@ -15,7 +15,7 @@ export const privacyNoticeMs = {
     {
       title: "Siapa kami",
       blocks: [
-        { p: "Laman web ini (https://www.terasuniversal.com.my) dikendalikan oleh TERAS UNIVERSAL SDN. BHD., sebuah syarikat yang diperbadankan di Malaysia. Dalam notis ini, “TERAS” dan “kami” bermaksud TERAS UNIVERSAL SDN. BHD." },
+        { p: "Laman web ini (https://terasuniversal.com.my) dikendalikan oleh TERAS UNIVERSAL SDN. BHD., sebuah syarikat yang diperbadankan di Malaysia. Dalam notis ini, “TERAS” dan “kami” bermaksud TERAS UNIVERSAL SDN. BHD." },
         { rows: [
           ["No. Pendaftaran", "201201003207 (976732-P)"],
           ["Alamat berdaftar", "No. 1559 (Tingkat 2), Jalan Kota, P.O. Box 106, 05710 Alor Setar, Kedah, Malaysia"],

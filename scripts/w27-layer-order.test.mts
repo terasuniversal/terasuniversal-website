@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 // W27 P2-a (OWNER GO "W27 P2 LOCAL COMPLETION", D-1): proves that the seven older approval-layer readers changed for W27
 // carry ONLY the required ordering: one import of revertW27 and one revertW27(...) applied first, directly to the file
 // text, before the layer's own reverts. No assertion is added, removed or weakened. Positive, negative and LF/CRLF tests.
@@ -12,7 +13,10 @@ import { revertPublicFirst } from "./public-first-approved.mts";
 import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: the W27 ordering below is proven on the files before it
 
 const rootPath = fileURLToPath(new URL("../", import.meta.url));
-const read = (p: string) => revertW27D1(p, readFileSync(new URL(p, new URL("../", import.meta.url)), "utf8"));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["scripts/s6-content-contract.mts","scripts/w8h-homepage-contract.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/inv-a1-foundation.test.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/ft1r1-foundation.test.mts","scripts/sfft02-approved.test.mts","scripts/sfft02-w2-approved.test.mts","scripts/w27-layer-order.test.mts","scripts/sfft02-w3-approved.test.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts","scripts/w9lp-lc.test.mts","scripts/f1-s6.test.mts","scripts/sfux02-d1-approved.test.mts"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (p: string) => revertW27D1(p, d6HistoricalInput(p, readFileSync(new URL(p, new URL("../", import.meta.url)), "utf8")));
 const pinned = (p: string) => execFileSync("git", ["show", `${W27_PIN}:${p}`], { cwd: rootPath, encoding: "utf8" });
 const lf = (s: string) => s.replace(/\r\n/g, "\n");
 const crlf = (s: string) => lf(s).replace(/\n/g, "\r\n");

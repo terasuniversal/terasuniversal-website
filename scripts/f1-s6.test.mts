@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * S6-F1-R1 tests (OWNER-CRM-F1-S6-R1-20261129): the S6 protected-areas exception for exactly the four Sales Timeline F1
  * supabase/ files. Positive and negative cases run against the REAL s6-content-contract.mts; every temporary change is
@@ -151,7 +152,10 @@ test("S6-F1-R1 negative: wrong status line, an existing file at the baseline/con
 });
 
 test("S6-F1-R1 contract integrity: undoing the two named edits restores s6-content-contract.mts at the pin exactly", () => {
-  const read = (p: string) => revertFt1r1(p, revertSfft02(p, revertSfft02W2(p, revertSfux02D1(p, lf(readFileSync(join(rootPath, p), "utf8")))))); // F-T1-r1: undo T1 first (fails closed); SF-FT02 before it, W2 before that, D1 before W2
+  const restore = (p: string, input: string) => revertFt1r1(p, revertSfft02(p, revertSfft02W2(p, revertSfux02D1(p, lf(input)))));
+  const current = readFileSync(join(rootPath, S6), "utf8");
+  const verified = d5(S6, current);
+  const read = (p: string) => { assert.equal(p, S6); return restore(p, verified); };
   const before = lf(git(["show", `${F1_PIN}:${S6}`]) + "\n");
   assert.equal(revertF1S6(read(S6)), before);
   assert.equal(F1_S6_EDITS.length, 2);
@@ -160,9 +164,11 @@ test("S6-F1-R1 contract integrity: undoing the two named edits restores s6-conte
   assert.notEqual(revertF1S6(tampered), before, "extra change survives the revert");
   assert.throws(() => revertF1S6(read(S6).replace(F1_S6_EDITS[1][0], "")), /exactly once/, "missing edit");
   assert.throws(() => revertF1S6(read(S6) + F1_S6_EDITS[0][0]), /exactly once/, "doubled edit");
-  withChange(S6, (s) => s!.replace("!f1S6Approved(root, line, CONTRACT_BASE)", "true"), () => {
-    assert.throws(() => revertF1S6(read(S6)), /exactly once/, "a weakened exception is detected");
-  });
+  const weaken = (value: string) => value.replace("!f1S6Approved(root, line, CONTRACT_BASE)", "true");
+  assert.notEqual(weaken(verified), verified);
+  assert.notEqual(weaken(current), current);
+  assert.throws(() => d5(S6, weaken(current)), "changed live S6 is never projected");
+  assert.throws(() => revertF1S6(restore(S6, weaken(verified))), /exactly once/, "a weakened exception is detected");
 });
 
 test("S6-F1-R1: the worktree is unchanged after all probes", () => {

@@ -13,6 +13,7 @@
  * Synthetic visitor data only; nothing is sent: no network, database or page rendering (C4DA-01 renders the one bar component on its own).
  * Run: node --experimental-transform-types scripts/w27-c1-contract.mts
  */
+import { d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -242,7 +243,13 @@ const RELEASED: Record<string, string> = {
   "course-card-inspector-T234.webp": "data/trainingGallery.js",
 };
 check("imagery: /about, /training and /gallery show only released TERAS photographs, unchanged since the pin", () => {
-  for (const [file, page] of Object.entries(RELEASED)) assert.ok(revertW27D1(page, read(page)).includes(`/images/v2/${file}`), page);
+  for (const [file, page] of Object.entries(RELEASED)) {
+    const live = read(page);
+    const old = page === "app/about/page.js" || page === "content/en/training.js" ? d5(page, live) : live;
+    assert.ok(revertW27D1(page, old).includes("/images/v2/" + file), page);
+    const asset = /-(T[0-9]{3})[.]webp$/.exec(file);
+    assert.ok(asset && live.includes("/images/w27/card-" + asset[1] + "-960.webp"), page + " live photo");
+  }
   for (const p of ["app/about/page.js", "app/training/page.js", "app/gallery/page.js", "content/en/training.js", "data/trainingGallery.js", "components/premium/PremiumFooter.js"]) {
     assert.doesNotMatch(code(p), /male-branded|ai-classroom|hero-(?:v3r2|r1-3)|AI-generated|\baiNote\b/, p);
   }

@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * Public-First launch fixes (owner-approved, local only): static contract.
  *  - every edit to an existing file is exactly the named edit in scripts/public-first-approved.mts (reverting reproduces
@@ -26,7 +27,10 @@ import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const raw = (path: string) => readFileSync(new URL(path, root));
-const text = (path: string) => revertW27D1(path, raw(path).toString("utf8"));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["app/about/page.js","app/services/page.js","app/training/[slug]/page.js"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const text = (path: string) => revertW27D1(path, d6HistoricalInput(path, raw(path).toString("utf8")));
 const sha16 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex").slice(0, 16);
 // Content hash with line endings normalised (CRLF->LF), for text files.
 const norm16 = (value: string) => sha16(value.replace(/\r\n/g, "\n"));

@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * W9-G3 eBook flow contract (owner-approved, local only; W9-EBOOK-RPC-CONTRACT v1.0, frozen). Proves:
  *  - the named edits in scripts/w9g3-approved.mts are the only changes to the two pinned eBook files;
@@ -29,7 +30,10 @@ import { revertW27 } from "./w27-approved.mts"; // W27 P2-a is later than SF-FT0
 import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone first, in the one integrity reader below only
 
 const root = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const read = (p: string) => { const t = readFileSync(path.join(root, p), "utf8").replace(/\r\n/g, "\n"); return p === W10UX_FOUNDATION ? revertW10uxFoundation(revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(revertSfux02D1Foundation(revertW27(W10UX_FOUNDATION, t)))))))) : t; };
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["scripts/public-design-foundation-contract.mts"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (p: string) => { const t = d6HistoricalInput(p, readFileSync(path.join(root, p), "utf8")).replace(/\r\n/g, "\n"); return p === W10UX_FOUNDATION ? revertW10uxFoundation(revertFt1r1Foundation(revertInvA1Foundation(revertSfft02Foundation(revertSfft02W2Foundation(revertSfft02W3Foundation(revertSfux02D1Foundation(revertW27(W10UX_FOUNDATION, t)))))))) : t; };
 const sha256 = (text: string) => createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex");
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const f = path.join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
 const rel = (f: string) => path.relative(root, f).replace(/\\/g, "/");

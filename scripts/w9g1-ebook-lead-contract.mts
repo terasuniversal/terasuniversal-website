@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * W9-G1 eBook lead contract (owner-approved, local only). Proves the named edits in scripts/w9g1-approved.mts are the
  * only changes to the four edited files, that the public API is behind a fail-closed switch and uses no service role,
@@ -53,7 +54,7 @@ check("integrity: reverting the named edits restores each file exactly (nothing 
   for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW9g1(p, revertW9g3(p, revertFt1r1Schemas(new URL("../", import.meta.url), p, revertSfft02(p, revertSfft02W2(p, revertW27D1(p, read(p)))))))) === hash, p);
 });
 check("unchanged: preview gate, release facts, promo, Privacy Notice (EN/BM), sitemap, robots", () => {
-  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW27(p, read(p))) === hash, p);
+  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW27(p, ["content/en/privacy.js", "content/ms/privacy.js"].includes(p) ? d5(p, read(p)) : read(p))) === hash, p);
 });
 check("switch: TERAS_EBOOK_PUBLIC must be exactly \"on\"; POST answers 404 first; other methods always 404", () => {
   assert(/return env\.TERAS_EBOOK_PUBLIC === "on";/.test(read("lib/ebook-lead.js")), "flag");

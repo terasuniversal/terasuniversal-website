@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * F-T1-r1 (PROPOSAL, local only) tests: the content-gated foundation-contract exception for the 29 Training T1 admin
  * paths. Valid both without T1 (every path is then simply not exempt) and with the exact T1 content (every path exempt).
@@ -23,7 +24,10 @@ const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 // SF-FT02 W2 (R1-4): the W2 named edits are undone first, so every check below sees exactly the W1-release form
 // (identity for a file W2 does not edit); the W2 layer itself is tested in scripts/sfft02-w2-approved.test.mts.
-const read = (p: string) => revertSfft02W2(p, revertSfft02W3(p, revertSfux02D1(p, revertW27(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n")))));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["scripts/s6-content-contract.mts","scripts/w8h-homepage-contract.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/inv-a1-foundation.test.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/ft1r1-foundation.test.mts","scripts/sfft02-approved.test.mts","scripts/sfft02-w2-approved.test.mts","scripts/w27-layer-order.test.mts","scripts/sfft02-w3-approved.test.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts","scripts/w9lp-lc.test.mts","scripts/f1-s6.test.mts","scripts/sfux02-d1-approved.test.mts"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (p: string) => revertSfft02W2(p, revertSfft02W3(p, revertSfux02D1(p, revertW27(p, d6HistoricalInput(p, readFileSync(join(rootPath, p), "utf8")).replace(/\r\n/g, "\n")))));
 const atPin = (p: string) => execFileSync("git", ["-c", "core.autocrlf=false", "show", `${FT1R1_PIN}:${p}`], { cwd: rootPath, encoding: "utf8" }).replace(/\r\n/g, "\n");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 

@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * W27 P2-d contract (OWNER GO "W27 P2 LOCAL COMPLETION", B-5 decision 1): the legacy homepage is kept, unedited and
  * unreferenced, so rolling "/" back to it stays one revert.
@@ -127,12 +128,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (const file of importers) {
         const text = current(file);
         if (text === null) throw new Error(`${file}: missing`);
-        if (!specifiers(revertW27D1(file, text)).some((spec) => resolveSpecifier(file, spec, exists) === target)) throw new Error(`${file} no longer imports ${target}`);
+        if (!specifiers(revertW27D1(file, file === "app/page.js" ? d5(file, text) : text)).some((spec) => resolveSpecifier(file, spec, exists) === target)) throw new Error(`${file} no longer imports ${target}`);
       }
     }
   });
   check("rollback: undoing W27 restores the legacy homepage and every module it imports still exists", () => {
-    must(legacyRollbackViolations(current("app/page.js") as string, exists));
+    must(legacyRollbackViolations(d5("app/page.js", current("app/page.js") as string), exists));
   });
   console.log(failures ? `\n${failures} semakan GAGAL` : "\nSemua semakan LULUS");
   process.exit(failures ? 1 : 0);

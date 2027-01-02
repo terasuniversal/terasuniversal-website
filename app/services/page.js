@@ -5,13 +5,13 @@ import bridge from "../../components/premium/legacy-bridge.module.css";
 import WhatsAppLink from "../../components/public/WhatsAppLink";
 
 const pillars = [
-  ["01", "Industrial Safety", "Strengthen hazard recognition, procedural discipline and safe task execution across safety-critical work environments.", ["Working at Height", "Confined Space", "Scaffolding", "Safety Passport", "Lifting Awareness", "PPE"], "Safer execution and stronger workplace controls", "#safety"],
+  ["01", "Industrial Safety", "Strengthen hazard recognition, procedural discipline and safe task execution across safety-critical work environments.", ["Working at Height", "Confined Space", "Scaffolding", "PPE"], "Safer execution and stronger workplace controls", "#safety"],
   ["02", "Technical Competency", "Build job-relevant technical capability through structured understanding, guided practice and practical assessment.", ["Machinery", "Equipment", "Inspection", "Practical Skills", "Competency Development"], "More capable and dependable technical teams", "#technical"],
   ["03", "Industrial Consultancy", "Translate operational risks and compliance gaps into practical review, advisory and improvement priorities.", ["Risk Assessment", "Safety Audit", "Site Inspection", "Compliance Review", "HSE Consultancy"], "Clearer controls and improved audit readiness", "#consultancy"],
   ["04", "Workforce Development", "Align workforce capability with role requirements, project demands, organisational procedures and long-term development needs.", ["Corporate Training", "In-house Programme", "Competency Assessment", "Supervisor Development", "Foreign Worker Skills"], "A more prepared and adaptable workforce", "#workforce"],
 ];
 const serviceDetails = [
-  ["safety", "Industrial Safety", "Practical safety learning designed around real workplace hazards, controls and task execution.", ["Working at Height", "Confined Space", "Scaffolding", "Safety Passport", "Lifting Awareness", "PPE"]],
+  ["safety", "Industrial Safety", "Practical safety learning designed around real workplace hazards, controls and task execution.", ["Working at Height", "Confined Space", "Scaffolding", "PPE"]],
   ["technical", "Technical Competency", "Structured technical development that connects knowledge, equipment familiarity, practical skills and competency requirements.", ["Machinery", "Equipment", "Inspection", "Practical Skills", "Competency Development"]],
   ["consultancy", "Industrial Consultancy", "Practical advisory support to identify operational weaknesses, review controls and prioritise improvement actions.", ["Risk Assessment", "Safety Audit", "Site Inspection", "Compliance Review", "HSE Consultancy"]],
   ["workforce", "Workforce Development", "Role-focused programmes that help organisations build capability across teams, supervisors and workforce groups.", ["Corporate Training", "In-house Programme", "Competency Assessment", "Supervisor Development", "Foreign Worker Skills"]],
@@ -42,7 +42,7 @@ export default function ServicesPage() {
 
       <section className="services-process-section" aria-labelledby="services-process-title"><div className="container"><div className="section-heading"><span className="eyebrow">Service Delivery Process</span><h2 id="services-process-title">A disciplined route from need to improvement.</h2></div><div className="services-process-grid">{process.map((stage, index) => <article key={stage}><span>0{index + 1}</span><h3>{stage}</h3></article>)}</div></div></section>
 
-      <section className="services-industries-section" aria-labelledby="services-industries-title"><div className="container"><div className="section-heading"><span className="eyebrow">Industries Supported</span><h2 id="services-industries-title">Built for safety-critical environments.</h2></div><div className="services-industries-grid">{industries.map((industry, index) => <article key={industry}><span>0{index + 1}</span><h3>{industry}</h3></article>)}</div></div></section>
+      <section className="services-industries-section" aria-labelledby="services-industries-title"><div className="container"><div className="section-heading"><span className="eyebrow">Sectors</span><h2 id="services-industries-title">What does your team need?</h2></div><div className="services-industries-grid">{industries.map((industry, index) => <article key={industry}><span>0{index + 1}</span><h3>{industry}</h3></article>)}</div></div></section>
 
       <section className="services-cta"><div className="container"><div><span className="eyebrow">Corporate &amp; Custom Solutions</span><h2>Let&apos;s Build a Safer and More Competent Workforce</h2></div><div className="hero-actions"><a className="btn btn-gold" href="/enquiry?type=corporate&source=direct">Request Proposal</a><WhatsAppLink className="btn btn-light" href="https://wa.me/60195193834" target="_blank" rel="noreferrer">WhatsApp Us</WhatsAppLink></div></div></section>
     </main>

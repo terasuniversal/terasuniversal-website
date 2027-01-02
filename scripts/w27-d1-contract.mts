@@ -1,3 +1,4 @@
+import { d5, courses8, topics2 } from "./w27-d6-layer.mts";
 /**
  * W27 Phase D-1 contract (OWNER GO "W27 PHASE D-1 APPROVED", 24 Dec 2026; decisions KV-1 to KV-7). It proves what the public site
  * shows after D-1. Earlier contracts keep their own assertions on the files before D-1 (scripts/w27-d1-approved.mts).
@@ -49,7 +50,7 @@ const styles = new Proxy({}, { get: (_, key) => (key === "__esModule" ? false : 
 const EXT = ["js", "ts", "tsx"];
 // The repository path that an import opens: relative, or from the root through the tsconfig alias "@/". A package name stays as written.
 const local = (from: string, spec: string) => (spec.startsWith("@/") ? posix.normalize(spec.slice(2)) : spec.startsWith(".") ? posix.join(posix.dirname(from), spec) : spec);
-function loader(replace: Record<string, unknown> = {}) {
+function loader(replace: Record<string, unknown> = {}, previousHome = false) {
   const cache = new Map<string, { exports: any }>();
   const loadIn = (path: string): any => {
     if (path in replace) return replace[path];
@@ -57,7 +58,8 @@ function loader(replace: Record<string, unknown> = {}) {
     const mod = { exports: {} as any };
     cache.set(path, mod);
     if (path.endsWith(".json")) return (mod.exports = JSON.parse(read(path)));
-    const js = ts.transpileModule(read(path), { fileName: path, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+    const bytes = previousHome && ["app/about/page.js","app/corporate-training/page.js","app/industries/[slug]/page.js","app/industries/page.js","app/page.js","app/services/page.js","app/training/[slug]/page.js","components/TrainingFinder.js","components/w27/content.js","content/en/course-seo.js","content/en/enquiry.js","content/en/privacy.js","content/en/scaffolding.js","content/en/training.js","content/ms/enquiry.js","content/ms/privacy.js","content/ms/training.js","content/ms/w27.js","data/courseCatalog.js","data/industries.js"].includes(path) ? d5(path, read(path)) : read(path);
+    const js = ts.transpileModule(bytes, { fileName: path, compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
     new Function("require", "module", "exports", js)((spec: string) => {
       if (spec in replace) return replace[spec];
       if (spec === "server-only") return {};
@@ -83,8 +85,10 @@ const LEGACY = /^\/(?:request-proposal|contact)(?:[/?#]|$)/;
 
 check("layer: every D-1 file is exactly the approved content; undoing the named edits restores fc001756; any change is refused", () => {
   assert.ok(W27_D1_ENTRIES.length > 0);
+  const priorFiles = new Set(["app/about/page.js","app/corporate-training/page.js","app/industries/[slug]/page.js","app/industries/page.js","app/page.js","app/services/page.js","app/training/[slug]/page.js","components/TrainingFinder.js","components/w27/content.js","content/en/enquiry.js","content/en/scaffolding.js","content/en/training.js","content/ms/enquiry.js","content/ms/training.js","content/ms/w27.js","scripts/ft1a-course-page-contract.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/scaffolding-category-contract.mts","scripts/training-catalogue-contract.mts","scripts/w27-c1-contract.mts","scripts/w27-layer-order.test.mts","scripts/w27-legacy-unreferenced-contract.mts","scripts/w27-ms-contract.mts","scripts/w3-public-content-contract.mts","scripts/w6seo-a1-contract.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts"]);
+  assert.deepEqual(W27_D1_ENTRIES.filter(e => priorFiles.has(e.path)).map(e => e.path).sort(), [...priorFiles].sort());
   for (const e of W27_D1_ENTRIES) {
-    const now = read(e.path), before = git("show", `${W27_D1_BASE}:${e.path}`);
+    const now = priorFiles.has(e.path) ? d5(e.path, read(e.path)) : read(e.path), before = git("show", `${W27_D1_BASE}:${e.path}`);
     assert.ok(w27D1Approved(e.path, now) && now !== before, `${e.path}: not the approved content, or put back to before D-1`);
     assert.equal(revertW27D1(e.path, now), before, e.path);
     assert.equal(revertW27D1(e.path, now.replace(/\n/g, "\r\n")), before.replace(/\n/g, "\r\n"), `${e.path} (CRLF)`);
@@ -163,7 +167,7 @@ check("D-1A: course photographs, gallery, /training and /about use the graded ve
   const swap = (s: string) => s.replace(/\/images\/v2\/course-card-(?:scaffolding|inspector|wah)-(T\d{3})\.webp/g, "/images/w27/card-$1-960.webp");
   for (const p of ["data/trainingGallery.js", "content/en/training.js", "app/about/page.js", "lib/course-photos.js"]) {
     const urls = (s: string) => [...s.matchAll(/"(\/images\/[^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(urls(read(p)).filter((u) => u.includes("/w27/")), urls(swap(revertW27D1(p, read(p)))).filter((u) => u.includes("/w27/")), p);
+    assert.deepEqual(urls(read(p)).filter((u) => u.includes("/w27/")), urls(swap(revertW27D1(p, ["content/en/training.js", "app/about/page.js"].includes(p) ? d5(p, read(p)) : read(p)))).filter((u) => u.includes("/w27/")), p);
     assert.doesNotMatch(read(p), /images\/v2\/course-card-/, p);
   }
 });
@@ -178,8 +182,10 @@ check("D-1A: homepage photographs carry a description of T234 or T495 in both la
   assert.match(assistImage.src, /panel-T234-960/);
 });
 check("KV-3: the approved homepage text, in English and Malay", () => {
-  assert.match(read("components/w27/content.js"), /copy: "Hands-on scaffolding and industrial safety training at our own yard in Jitra, Kedah, for individuals and companies\."/);
-  assert.match(read("content/ms/w27.js"), /copy: "Latihan amali perancah dan keselamatan industri di kawasan latihan kami sendiri di Jitra, Kedah, untuk individu dan syarikat\."/);
+  assert.match(d5("components/w27/content.js", read("components/w27/content.js")), /copy: "Hands-on scaffolding and industrial safety training at our own yard in Jitra, Kedah, for individuals and companies\."/);
+  assert.ok(read("components/w27/content.js").includes("copy: \"Hands-on scaffolding and industrial safety training in Jitra, Kedah, for individuals and companies.\""));
+  assert.match(d5("content/ms/w27.js", read("content/ms/w27.js")), /copy: "Latihan amali perancah dan keselamatan industri di kawasan latihan kami sendiri di Jitra, Kedah, untuk individu dan syarikat\."/);
+  assert.ok(read("content/ms/w27.js").includes("copy: \"Latihan amali perancah dan keselamatan industri di Jitra, Kedah, untuk individu dan syarikat.\""));
 });
 check("Supervisor: two training days per level in both languages; entry requirements stay to be confirmed", () => {
   assert.match(read("components/w27/content.js"), /\["Basic", "2 days"\], \["Intermediate", "2 days"\], \["Advanced", "2 days"\]\], note: "Entry requirements to be confirmed\."/);
@@ -698,18 +704,18 @@ check("course photographs, current files: the seven approved courses and no othe
 const slugsOf = (file: string, name: string) => load(file)[name].map((x: { slug: string }) => x.slug) as string[];
 const EVERY: [string, string, object?, object?][] = [["/", "app/page.js"], ...["about", "calendar", "contact", "corporate-training", "enquiry", "faq", "gallery", "industries", "insights", "ms", "ms/calendar", "ms/enquiry", "ms/training", "request-proposal", "request-proposal/success", "resources", "search", "services", "services/scaffolding", "stories", "training", "training/scaffolding-competency"].map((p) => [`/${p}`, `app/${p}/page.js`] as [string, string]),
   ["/verify", "app/verify/page.tsx"], ["/privacy", "app/privacy/[[...lang]]/page.js"], ["/privacy/ms", "app/privacy/[[...lang]]/page.js", { lang: ["ms"] }], ["/tiada", "app/not-found.js"],
-  ...slugsOf("data/courseCatalog.js", "courseCatalog").map((slug) => [`/training/${slug}`, "app/training/[slug]/page.js", { slug }] as [string, string, object]),
+  ...[...slugsOf("data/courseCatalog.js", "courseCatalog"), ...topics2].map((slug) => [`/training/${slug}`, "app/training/[slug]/page.js", { slug }] as [string, string, object]),
   ...slugsOf("data/industries.js", "industries").map((slug) => [`/industries/${slug}`, "app/industries/[slug]/page.js", { slug }] as [string, string, object]),
   ...slugsOf("data/insights.js", "insights").map((slug) => [`/insights/${slug}`, "app/insights/[slug]/page.js", { slug }] as [string, string, object])];
 type Page = { path: string; out: string; whole: string; links: string[] };
 // The route segments that the root layout reads (HtmlLang).
 const tree = (path: string) => ["", { children: path.split("/").filter(Boolean).reduceRight((children: object, segment) => [segment, { children }] as any, ["__PAGE__", {}] as any) }];
-async function pages(published: boolean, schedules: object[] | null = [], only = EVERY, over: object = {}) { // over: EMPTY for nothing approved. schedules null (GO D-4A): the lists of the site itself, unchanged
+async function pages(published: boolean, schedules: object[] | null = [], only = EVERY, over: object = {}, previousHome = false) { // over: EMPTY for nothing approved. schedules null (GO D-4A): the lists of the site itself, unchanged
   const loadIn = loader({ ...over,
     "lib/privacy-publication.js": { ...load("lib/privacy-publication.js"), privacyPublished: published },
     "next/headers": { headers: async () => new Map(), cookies: async () => ({ get() {}, getAll: () => [] }) }, "next/server": { connection: async () => {} }, // GO D-4: the calendar pages wait for the request
     ...(schedules && { "components/w27/calendar/schedules.js": { getPublishedSchedulesWithState: async () => ({ schedules, error: false }), getUpcomingSchedules: async () => schedules } }), // GO D-3: where the pages get their lists
-  });
+  }, previousHome);
   const list: Page[] = [];
   for (const [path, file, params = {}, query = {}] of only) {
     let element;
@@ -727,12 +733,24 @@ async function pages(published: boolean, schedules: object[] | null = [], only =
 // GO D-4A (Astra D4A-01), named change: every page is made four times, with nothing approved (as before P1-113) and with the approved schedule, each with and
 // without a published Privacy Notice. both() runs a check, its words unchanged, on each state in turn; INFO names the state that failed.
 const STATES: [string, Page[], Page[]][] = [["nothing approved", await pages(true, [], EVERY, EMPTY), await pages(false, [], EVERY, EMPTY)], ["the approved schedule", await pages(true, null), await pages(false, null)]];
+const oldHomeLinks: string[][] = [];
+for (const empty of [true, false]) for (const published of [true, false]) {
+  const [oldHome] = await pages(published, empty ? [] : null, EVERY.filter(([p]) => p === "/"), empty ? EMPTY : {}, true);
+  oldHomeLinks.push(oldHome.links);
+}
 const [[, withEmpty], [, withNotice, withoutNotice]] = STATES, ALL = STATES.flatMap(([, a, b]) => [...a, ...b]);
 const both = (name: string, run: (withNotice: Page[], withoutNotice: Page[]) => void) => check(name, () => { for (const [state, a, b] of STATES) try { run(a, b); } catch (error) { console.log(`INFO ${name}: ${state}`); throw error; } });
 const each = (list: Page[], test: (p: Page) => void) => { for (const p of list) test(p); };
 const outside = (out: string) => out.replace(/<main\b[\s\S]*<\/main>/, "<main></main>");
 both(`pages: all ${EVERY.length} public pages render; without a Privacy Notice only the notice itself is missing`, (withNotice, withoutNotice) => {
-  assert.ok(withNotice.length === EVERY.length && EVERY.length > 45, String(withNotice.length));
+  assert.deepEqual(STATES.flatMap(([, on, off]) => [on, off].map(list => list.find(x => x.path === "/")!.links)), oldHomeLinks, "O-3: all rendered English homepage links in four states");
+  assert.deepEqual([EVERY.length, new Set(EVERY.map(x => x[0])).size, withNotice.length, withoutNotice.length], [51, 51, 51, 49]);
+  assert.deepEqual(slugsOf("data/courseCatalog.js", "courseCatalog"), courses8);
+  for (const list of [withNotice, withoutNotice]) for (const slug of topics2) {
+    const hits = list.filter(x => x.path === "/training/" + slug);
+    assert.equal(hits.length, 1);
+    assert.doesNotMatch(hits[0].out.match(/<main\b[\s\S]*?<\/main>/)![0], /course-sessions|\/registration\/|application\/ld\+json|toyyibpay/i);
+  }
   assert.deepEqual(EVERY.map(([p]) => p).filter((p) => !withoutNotice.some((x) => x.path === p)), ["/privacy", "/privacy/ms"]);
 });
 both("pages: one header before one <main>, one footer after it, one H1 in it, every image with an alt attribute, and a skip link to <main>", (withNotice, withoutNotice) => {
@@ -817,7 +835,7 @@ check("enquiry context: each page sends the form exactly the type, course, indus
   assert.match(code("components/w27/enquiry/EnquiryView.js"), /const searchFor = \(chosen\) => enquirySearch\(\{ \.\.\.chosen, source, industry \}, form\.courses, form\.sessions\);\n  const search = searchFor\(selection\);/, "the address and both language links are built from the same choices");
   // Written out by hand: what each page's own content must send to the form. The header and footer are checked with KV-4.
   const direct = "type=corporate&source=direct", slugs = courseCatalog.map((c: { slug: string }) => c.slug) as string[];
-  const expected: Record<string, string[]> = { "/": ["source=direct", direct], "/ms": ["source=direct", direct], "/ms/training": ["source=direct", direct, ...slugs.map((c) => `course=${c}&source=course-enquire`)],
+  const expected: Record<string, string[]> = { ...Object.fromEntries(topics2.map(s => ["/training/" + s, [direct]])), "/": ["source=direct", direct], "/ms": ["source=direct", direct], "/ms/training": ["source=direct", direct, ...slugs.map((c) => `course=${c}&source=course-enquire`)],
     "/training": [direct, "type=corporate&source=training-hero", "type=corporate&source=training-catalogue", "type=corporate&source=training-corporate"], "/corporate-training": ["type=corporate&source=corporate-training"], "/industries": ["type=corporate&source=industries-hub"],
     "/about": ["", direct], "/resources": ["", direct], "/ms/calendar": [""], "/tiada": [""], // "" is a plain link to the form
     "/contact": ["source=direct", direct], "/request-proposal": ["source=direct", direct], // GO D-2 (K-27): the panel that took the place of the two older forms
@@ -846,8 +864,43 @@ check("enquiry context: each page sends the form exactly the type, course, indus
   assert.equal(enquiryPrefill({ industry: "oil-gas" }, courseCatalog, []).industry, undefined, "an industry belongs to the company form");
   for (const bad of ["ujian@example.com", "Oil-Gas", ["oil-gas"], "../x"]) assert.equal(enquirySearch({ type: "corporate", industry: bad, source: bad, name: "UJIAN", phone: "0123" }, courseCatalog, []), "?type=corporate", String(bad));
 });
+type Sector = {slug: string; name: string; enquiryOnly?: boolean; relevantCourseSlugs: string[]; clients: string[]};
+const onlyTopics = ["government-glc", "heavy-industry", "power-utilities"];
+const sectorPins: Record<string, [string[], number, string]> = {"oil-gas":[["basic-scaffolder-level-1","intermediate-scaffolder-level-2","advanced-scaffolder-level-3","working-at-height","confined-space-safety"],6,"24f747faccaa0b315dbbfea082f6e21a5156b07a410011a97f9cde89c484e891"],"construction":[["basic-scaffolder-level-1","intermediate-scaffolder-level-2","advanced-scaffolder-level-3","scaffolding-inspector-basic","scaffolding-inspector-intermediate","scaffolding-inspector-advanced","working-at-height"],12,"2d7fe6934b08fa7623267630188bd07870481f197e78f5b1f28f5c245ac213fb"],"petrochemical":[["basic-scaffolder-level-1","intermediate-scaffolder-level-2","confined-space-safety","working-at-height"],0,"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],"power-utilities":[[],0,"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],"manufacturing":[["working-at-height","confined-space-safety","basic-scaffolder-level-1"],12,"5f3381a469c42f741bf65c65869d07d23f4a1d3149d0afa42332cbff1e7f9368"],"marine-offshore":[["basic-scaffolder-level-1","working-at-height","confined-space-safety"],0,"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],"heavy-industry":[[],0,"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"],"government-glc":[[],0,"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"]};
+const verifySectors = (rows: Sector[]) => {
+  assert.deepEqual(rows.map(r => r.slug).sort(), [...INDUSTRIES].sort());
+  assert.deepEqual(rows.filter(r => r.enquiryOnly === true).map(r => r.slug).sort(), onlyTopics);
+  for (const r of rows) {
+    const [courses, total, digest] = sectorPins[r.slug];
+    assert.equal(r.name, INDUSTRY_NAMES[r.slug][0]);
+    assert.equal(r.enquiryOnly, onlyTopics.includes(r.slug) ? true : undefined);
+    assert.deepEqual(r.relevantCourseSlugs, courses);
+    assert.equal(r.clients.length, total);
+    assert.equal(createHash("sha256").update(JSON.stringify(r.clients)).digest("hex"), digest);
+    if (r.enquiryOnly) assert.deepEqual([r.relevantCourseSlugs, r.clients], [[], []]);
+    else assert.ok(courses.length > 0 && courses.every(c => courses8.includes(c)));
+  }
+};
+const sectorOutput = (r: Sector, body: string) => {
+  const { parse } = require("next/dist/compiled/node-html-parser");
+  const doc = parse(body);
+  const all = (css: string): any[] => doc.querySelectorAll(css);
+  const text = (n: any) => n.text.trim();
+  assert.deepEqual(all("h1").map(text), [r.name + (r.enquiryOnly ? " training enquiries" : " Training & Competency Solutions")]);
+  assert.equal(all(".training-delivery-section").length, r.enquiryOnly ? 0 : 2);
+  assert.equal(all(".industry-programmes-section").length, r.enquiryOnly ? 0 : 1);
+  assert.deepEqual(all(".industry-programme-card").map(n => n.getAttribute("href")), r.relevantCourseSlugs.map(c => "/training/" + c));
+  assert.equal(all(".industry-clients-section").length, Number(r.clients.length > 0));
+  assert.deepEqual(all(".industry-clients-grid span").map(text), r.clients);
+  if (r.enquiryOnly) assert.doesNotMatch(body, /Relevant Programmes|Trusted across|Among Organisations|View Programme/);
+};
 both("industry pages: the button in the opening section and the button at the end each open the company form with the industry of that page", (withNotice, withoutNotice) => {
   for (const list of [withNotice, withoutNotice]) {
+    const sectors: Sector[] = load("data/industries.js").industries;
+    verifySectors(sectors);
+    for (const key of onlyTopics) for (const data of [{enquiryOnly:false}, {clients:["TEST"]}, {relevantCourseSlugs:[courses8[0]]}]) {
+      assert.throws(() => verifySectors(sectors.map(r => r.slug === key ? {...r, ...data} : r)));
+    }
     const shown = list.filter((p) => p.path.startsWith("/industries/"));
     assert.deepEqual(shown.map((p) => p.path.slice(12)).sort(), [...INDUSTRIES].sort());
     for (const { path, out } of shown) {
@@ -855,8 +908,12 @@ both("industry pages: the button in the opening section and the button at the en
       // Exactly the content of one section, up to its own closing tag. Neither section has another one inside it.
       const section = (name: string) => { const all = [...main.matchAll(new RegExp(`<section class="${name}"[^>]*>([\\s\\S]*?)</section>`, "g"))]; assert.equal(all.length, 1, `${path}: one section ${name}`); assert.doesNotMatch(all[0][1], /<section\b/, path); return all[0]; };
       const links = (part: string) => [...part.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[1], m[2]].map((x) => x.replace(/&amp;/g, "&"))).filter(([h]) => h.startsWith("/enquiry"));
+      const r = sectors.find(row => row.slug === slug)!;
+      sectorOutput(r, main);
+      assert.throws(() => sectorOutput(r, main.replace("<h1>", "<h1>TEST ")));
+      assert.throws(() => sectorOutput(r, main + '<section class="industry-programmes-section"></section>'));
       const opening = section("industry-hero"), end = section("corporateCta");
-      assert.deepEqual(links(opening[1]), [[target, `Request ${INDUSTRY_NAMES[slug][0]} Training`]], `${path}: opening button`);
+      assert.deepEqual(links(opening[1]), [[target, onlyTopics.includes(slug) ? "Discuss your requirements" : `Request ${INDUSTRY_NAMES[slug][0]} Training`]], `${path}: opening button`);
       assert.deepEqual(links(end[1]), [[target, "Request Corporate Training"]], `${path}: closing button`);
       assert.ok(end.index! > opening.index! && !main.slice(end.index! + end[0].length).includes("<section"), `${path}: the second one closes the page`);
       assert.equal(links(main).length, 2, `${path}: no such button anywhere else`);
@@ -996,13 +1053,13 @@ both("catalogue, current files: one card for every course with its own photograp
   }
   assert.match(card("/enquiry?type=corporate&amp;source=training-catalogue"), /^<li class="card customCard">/, "custom training card");
 });
-both("KV-4: from either homepage, links lead to every public page; only the two older forms and an article without text are not linked", (withNotice, withoutNotice) => {
+both("KV-4: from either homepage, links lead to every public page; legacy exceptions and the two bookmark-only topics are not linked", (withNotice, withoutNotice) => {
   const byPath = new Map(withNotice.map((p) => [p.path, p]));
   for (const start of ["/", "/ms"]) {
     const seen = new Set([start]), next = [start];
     while (next.length) { const from = next.pop()!; for (const h of byPath.get(from)?.links ?? []) { const url = new URL(h, `https://x.invalid${from}`); if (url.host === "x.invalid" && !seen.has(url.pathname)) { seen.add(url.pathname); next.push(url.pathname); } } }
     const empty = load("data/insights.js").insights.filter((a: { body?: unknown }) => !Array.isArray(a.body)).map((a: { slug: string }) => `/insights/${a.slug}`);
-    assert.deepEqual(EVERY.map(([p]) => p).filter((p) => !seen.has(p) && !empty.includes(p)).sort(), ["/contact", "/request-proposal", "/request-proposal/success", "/tiada"], start);
+    assert.deepEqual(EVERY.map(([p]) => p).filter((p) => !seen.has(p) && !empty.includes(p)).sort(), ["/contact", "/request-proposal", "/request-proposal/success", "/tiada", "/training/lifting-awareness", "/training/safety-passport"], start);
   }
   assert.ok(withNotice.find((p) => p.path === "/training")!.links.includes("/training/scaffolding-competency"), "/training: scaffolding category page linked (the W27 footers link catalogue courses only)");
 });

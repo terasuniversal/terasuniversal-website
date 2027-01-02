@@ -5,8 +5,8 @@ import kit from "./premium/premium.module.css";
 import styles from "./training/training.module.css";
 
 const recommendations = {
-  "Oil & Gas": ["Working at Height", "Confined Space Safety", "Safety Passport"],
-  Construction: ["Scaffolding Competency", "Working at Height", "Lifting Awareness"],
+  "Oil & Gas": ["Working at Height", "Confined Space Safety"],
+  Construction: ["Scaffolding Competency", "Working at Height"],
   Manufacturing: ["Machinery Safety", "PPE & Workplace Safety", "Competency Assessment"],
   Marine: ["Working at Height", "Confined Space Safety", "Competency Assessment"],
 };

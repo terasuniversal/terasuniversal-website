@@ -24,7 +24,7 @@ export const nav = [
 export const hero = {
   label: "Industrial Safety & Technical Competency",
   lines: [["Building", false], ["competence.", false], ["Creating", true], ["opportunities.", true]],
-  copy: "Hands-on scaffolding and industrial safety training at our own yard in Jitra, Kedah, for individuals and companies.",
+  copy: "Hands-on scaffolding and industrial safety training in Jitra, Kedah, for individuals and companies.",
   routes: [
     { tag: "For individuals", title: "Train for your next role", text: "Find a course, check entry requirements, pick a date.", href: "#journey-individual" },
     { tag: "For companies", title: "Train your workforce", text: "Request a proposal scoped to your team, site and schedule.", href: "#journey-corporate" },
@@ -40,7 +40,7 @@ export const programmes = [
   { cat: "Scaffolding · Track 3", name: "Scaffolding Supervisor", href: "/training", image: null, open: true,
     rows: [["Basic", "2 days"], ["Intermediate", "2 days"], ["Advanced", "2 days"]], note: "Entry requirements to be confirmed." },
   { cat: "Separate category", name: "Industrial Safety Training", href: "/training/working-at-height", image: "wah",
-    rows: [["Working at Height", "2 days"], ["Confined Space Safety", "By scope"], ["Safety Passport", "By scope"], ["Lifting Awareness", "By scope"]], note: "Not part of the scaffolding tracks." },
+    rows: [["Working at Height", "2 days"], ["Confined Space Safety", "By scope"]], note: "Separate from scaffolding. Safety Passport and Lifting Awareness are enquiry topics only." },
 ];
 
 export const tracks = [
@@ -53,18 +53,18 @@ export const industries = [
   ["Oil & Gas", "Maintenance, construction and offshore work", "oil-gas"],
   ["Construction", "Scaffolding, working at height and site safety", "construction"],
   ["Petrochemical", "Scaffolding, confined space and working at height", "petrochemical"],
-  ["Power & Utilities", "Working at height, confined space, safety passport", "power-utilities"],
+  ["Power & Utilities", "Ask about your site requirements", "power-utilities"],
   ["Manufacturing", "Practical safety and technical training", "manufacturing"],
   ["Marine & Offshore", "Scaffolding, working at height, confined space", "marine-offshore"],
-  ["Heavy Industry", "Scaffolding, lifting awareness, safety passport", "heavy-industry"],
-  ["Government & GLC", "HRD Corp claimable training", "government-glc"],
+  ["Heavy Industry", "Tell us about your team’s work", "heavy-industry"],
+  ["Government & GLC", "Discuss your organisation’s training needs", "government-glc"],
 ];
 
 export const why = [
   ["Recognised for tube scaffolding", "A JKKP (DOSH) Recognised Training Centre for tube scaffold erectors, inspectors and supervisors."],
-  ["A practical yard of our own", "Full-size tube scaffold structures in Jitra, Kedah, used for every practical session."],
+  ["Practical training in Jitra", "Participants practise with equipment suited to their programme."],
   ["HRD Corp claimable", "Eligible programmes can be funded through HRD Corp schemes."],
-  ["Certificates you can check", "Every TERAS certificate can be verified online by employers and clients."],
+  ["Certificate checks", "Use the certificate number to look for an online record."],
 ];
 
 export const corporateSteps = [
@@ -72,7 +72,7 @@ export const corporateSteps = [
   ["Receive a tailored proposal", "Scope, schedule and HRD Corp claim guidance where eligible."],
   ["Confirm dates and venue", "At your site or at the TERAS yard in Jitra."],
   ["Training and assessment", "Practical sessions under instructor supervision."],
-  ["Certificates you can verify", "Your clients can check every certificate online."],
+  ["Check a certificate", "Contact TERAS if you cannot find a record online."],
 ];
 
 export const individualSteps = [
@@ -80,7 +80,7 @@ export const individualSteps = [
   ["Check the entry requirements", "Each level lists its own requirements."],
   ["Pick a date", "See upcoming classes in the training calendar."],
   ["Register your interest", "Send an enquiry online or message us on WhatsApp."],
-  ["Attend and get assessed", "A certificate is awarded on successful completion and can be verified online."],
+  ["Attendance and assessment", "Certification depends on the programme, attendance and assessment requirements."],
 ];
 
 // Three of the existing published articles (data/insights.js), same as the C2.1 prototype.

@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * SF-FT02 W3 contract layer (scripts/sfft02-w3-approved.mts): the six exact W3 admin paths are exempt from the
  * foundation contract's changed-files assertion only with their exact approved content on the W2 release (1b0460f1),
@@ -25,7 +26,10 @@ const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const env = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.autocrlf", GIT_CONFIG_VALUE_0: "false" };
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8", env });
-const read = (p: string) => revertSfux02D1(p, revertW27(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n")));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["scripts/s6-content-contract.mts","scripts/w8h-homepage-contract.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/inv-a1-foundation.test.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/ft1r1-foundation.test.mts","scripts/sfft02-approved.test.mts","scripts/sfft02-w2-approved.test.mts","scripts/w27-layer-order.test.mts","scripts/sfft02-w3-approved.test.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts","scripts/w9lp-lc.test.mts","scripts/f1-s6.test.mts","scripts/sfux02-d1-approved.test.mts"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (p: string) => revertSfux02D1(p, revertW27(p, d6HistoricalInput(p, readFileSync(join(rootPath, p), "utf8")).replace(/\r\n/g, "\n")));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const blobAt = (rev: string, p: string) => sh(["rev-parse", `${rev}:${p}`]).trim();
 

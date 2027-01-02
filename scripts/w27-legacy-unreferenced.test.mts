@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 // W27 P2-d: positive and negative tests for scripts/w27-legacy-unreferenced-contract.mts (the legacy homepage stays unedited,
 // unreferenced and restorable). Run: node --experimental-transform-types --test scripts/w27-legacy-unreferenced.test.mts
 import assert from "node:assert/strict";
@@ -69,7 +70,7 @@ test("P2-d imports: the current tree passes; every way of importing a legacy fil
 });
 
 test("P2-d rollback: revertW27 restores the legacy page and its modules; a missing module or an unapproved page fails", () => {
-  const page = read("app/page.js");
+  const page = d5("app/page.js", read("app/page.js"));
   assert.deepEqual(legacyRollbackViolations(page, exists), []);
   assert.deepEqual(legacyRollbackViolations(crlf(page), exists), [], "CRLF page");
   assert.deepEqual(legacyRollbackViolations(page, (p) => p !== "components/home/HomeHero.js" && exists(p)), ["components/home/HomeHero.js: imported by the legacy homepage but missing"]);

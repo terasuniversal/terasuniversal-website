@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * SF-FT02 W2 (R1-4, local) tests: the content-gated W2 exception layer on the W1 release, its named edits and the
  * revert chain W2 -> SF-FT02 -> INV-A1. Mutation tests: scripts/sfft02-w2-mutations.mjs.
@@ -27,7 +28,10 @@ const env = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.aut
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8", env });
 // SF-FT02 W3: the W3 named edits are undone first, so every check below sees exactly the W2-release form (identity for
 // a file W3 does not edit); the W3 layer itself is tested in scripts/sfft02-w3-approved.test.mts.
-const read = (p: string) => revertSfft02W3(p, revertSfux02D1(p, revertW27(p, readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n"))));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["scripts/s6-content-contract.mts","scripts/w8h-homepage-contract.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/inv-a1-foundation.test.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/ft1r1-foundation.test.mts","scripts/sfft02-approved.test.mts","scripts/sfft02-w2-approved.test.mts","scripts/w27-layer-order.test.mts","scripts/sfft02-w3-approved.test.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts","scripts/w9lp-lc.test.mts","scripts/f1-s6.test.mts","scripts/sfux02-d1-approved.test.mts"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (p: string) => revertSfft02W3(p, revertSfux02D1(p, revertW27(p, d6HistoricalInput(p, readFileSync(join(rootPath, p), "utf8")).replace(/\r\n/g, "\n"))));
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]).replace(/\r\n/g, "\n");
 const blobAt = (rev: string, p: string) => { try { return sh(["rev-parse", "--verify", "--quiet", `${rev}:${p}`]).trim(); } catch { return ""; } };
 const S6 = "scripts/s6-content-contract.mts";

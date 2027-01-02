@@ -23,20 +23,86 @@ import { socialMetadata } from "../../../lib/social-metadata";
 import { courseSeoDescriptions } from "../../../content/en/course-seo";
 import { CANONICAL_ORIGIN } from "../../../lib/canonical-origin";
 import WhatsAppLink from "../../../components/public/WhatsAppLink";
+import { privacyPublished } from "../../../lib/privacy-publication";
+import { enquiry } from "../../../content/en/enquiry";
+import { publicContact } from "../../../data/publicContact";
 
-export function generateStaticParams() { return courseCatalog.map(({ slug }) => ({ slug })); }
-// Only catalogue slugs exist. Rejecting others at routing time is what makes
-// them a real HTTP 404: app/loading.js streams the page, so a notFound() thrown
-// during render arrives after a 200 status has already been sent.
+// Keep old bookmarks reachable without treating enquiry topics as catalogue courses.
+const enquiryTopics = [
+  {
+    slug: "safety-passport",
+    title: "Safety Passport enquiries",
+    description: "Tell TERAS what your site requires for access. We will let you know whether we can help.",
+  },
+  {
+    slug: "lifting-awareness",
+    title: "Lifting Awareness enquiries",
+    description: "Describe the lifting tasks and the skills your team needs. Ask TERAS what options are available.",
+  },
+];
+const findTopic = (slug) => enquiryTopics.find((topic) => topic.slug === slug);
+
+export function generateStaticParams() {
+  return [...courseCatalog, ...enquiryTopics].map(({ slug }) => ({ slug }));
+}
+// Reject all other slugs at routing time so streaming cannot turn a 404 into a 200.
 export const dynamicParams = false;
 export const revalidate = 60;
 // W6-SEO-a1 (owner-approved): an absolute title, because app/training/layout.js sets its own absolute title and so the
 // root "%s | TERAS UNIVERSAL" template never reached this page (the title was the bare course name). The description is
 // the course's search description (content/en/course-seo.js), falling back to the catalogue summary.
-export async function generateMetadata({ params }) { const { slug } = await params; const course = findCourse(slug); if (!course) return { title: "Training Programme | TERAS UNIVERSAL" }; const pageTitle = `${course.title} Training | TERAS UNIVERSAL`; const description = courseSeoDescriptions[course.slug] || course.summary; return { title: { absolute: pageTitle }, description, alternates: { canonical: `/training/${course.slug}` }, ...socialMetadata({ title: pageTitle, description, path: `/training/${course.slug}` }) }; }
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const topic = findTopic(slug);
+  const course = topic ? null : findCourse(slug);
+  if (!topic && !course) return { title: "Training Programme | TERAS UNIVERSAL" };
+
+  const title = topic ? `${topic.title} | TERAS UNIVERSAL` : `${course.title} Training | TERAS UNIVERSAL`;
+  const description = topic ? topic.description : courseSeoDescriptions[course.slug] || course.summary;
+  const path = `/training/${slug}`;
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: path },
+    ...(topic ? { robots: { index: false, follow: true } } : {}),
+    ...socialMetadata({ title, description, path }),
+  };
+}
+
+function EnquiryTopicPage({ topic }) {
+  return (
+    <>
+      <PremiumHeader />
+      <main className={publicBody.variable}>
+        <section className={`${kit.px} ${kit.navyField} ${styles.hero}`} aria-labelledby="topic-title">
+          <div className={kit.wrap}>
+            <h1 id="topic-title" className={styles.title}>{topic.title}</h1>
+            <p className={styles.summary}>{topic.description}</p>
+            <p className={styles.summary}>Enquiry topic only. No course or registration is offered on this page.</p>
+            {privacyPublished ? (
+              <div className={styles.acts}>
+                <WhatsAppLink className={kit.btn} href="https://wa.me/60195193834" target="_blank" rel="noreferrer">
+                  Contact TERAS on WhatsApp
+                </WhatsAppLink>
+                <a className={`${kit.btn} ${kit.btnLight}`} href={`mailto:${publicContact.email}`}>Email {publicContact.email}</a>
+                <a className={`${kit.btn} ${kit.btnLight}`} href={enquiryHref({ type: "corporate", source: "direct" })}>Corporate enquiry</a>
+              </div>
+            ) : (
+              <p className={styles.summary} role="status">{enquiry.privacyUnavailable}</p>
+            )}
+            <div className={styles.acts}>
+              <a className={`${kit.btn} ${kit.btnLight}`} href="/training">View courses</a>
+            </div>
+          </div>
+        </section>
+      </main>
+      <PremiumFooter />
+    </>
+  );
+}
 
 function toIsoDuration(duration) { const match = /^(\d+)\s*Days?$/i.exec((duration || "").trim()); return match ? `P${match[1]}D` : undefined; }
-function courseSchema(course) { const isoDuration = toIsoDuration(course.duration); return { "@context": "https://schema.org", "@type": "Course", name: course.title, description: course.summary, url: `${CANONICAL_ORIGIN}/training/${course.slug}`, provider: { "@type": "Organization", name: "TERAS UNIVERSAL SDN. BHD.", sameAs: "https://www.terasuniversal.com.my" }, ...(isoDuration ? { hasCourseInstance: { "@type": "CourseInstance", courseMode: ["Blended", "onsite"], courseWorkload: isoDuration } } : {}) }; }
+function courseSchema(course) { const isoDuration = toIsoDuration(course.duration); return { "@context": "https://schema.org", "@type": "Course", name: course.title, description: course.summary, url: `${CANONICAL_ORIGIN}/training/${course.slug}`, provider: { "@type": "Organization", name: "TERAS UNIVERSAL SDN. BHD.", sameAs: "https://terasuniversal.com.my" }, ...(isoDuration ? { hasCourseInstance: { "@type": "CourseInstance", courseMode: ["Blended", "onsite"], courseWorkload: isoDuration } } : {}) }; }
 
 // A catalogue fact is shown only when it is stated; "to be confirmed" wording is left out (the pre-S4B CourseFactList rule).
 const verifiedFacts = (course, keys) => courseContent.facts.filter(([, key]) => keys.includes(key) && Boolean(course[key]) && !String(course[key]).toLowerCase().includes("to be confirmed"));
@@ -46,6 +112,9 @@ const verifiedFacts = (course, keys) => courseContent.facts.filter(([, key]) => 
 // catalogue's own wording; nothing about qualifications, accreditation or certification eligibility is added here.
 export default async function CoursePage({ params }) {
   const { slug } = await params;
+  const topic = findTopic(slug);
+  if (topic) return <EnquiryTopicPage topic={topic} />;
+
   const course = findCourse(slug);
   if (!course) notFound();
 

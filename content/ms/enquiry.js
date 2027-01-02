@@ -31,7 +31,7 @@ export const enquiry = {
   privacyNotice: "Notis Privasi",
   newTab: " (dibuka dalam tab baharu)",
   privacyShort: "Laman ini tidak menyimpan butiran borang baharu ini. Apabila anda membuka WhatsApp, mesej yang disediakan dibawa ke WhatsApp (Meta). Anda boleh menyemak mesej sebelum menghantarnya.",
-  privacyEmail: "Jika anda memilih e-mel, draf dibuka dalam aplikasi e-mel anda sendiri dan dihantar daripada akaun anda sendiri.",
+  privacyEmail: "Untuk e-mel, semak draf dalam aplikasi e-mel anda atau salin mesej dan hantarkannya daripada akaun anda sendiri.",
   privacyUnavailable: "Notis Privasi belum tersedia, jadi borang ini tidak boleh menyediakan mesej.",
   whatsappUnavailable: "Nombor WhatsApp rasmi tidak dapat disahkan buat masa ini.",
   // GO D-1: panel bantuan di sisi borang. Langkahnya sama seperti yang sudah diterbitkan di laman utama.
@@ -47,7 +47,7 @@ export const enquiry = {
       individual: [
         ["Semak syarat kemasukan", "Setiap tahap menyenaraikan syaratnya sendiri."],
         ["Pilih tarikh", "Lihat kelas akan datang dalam kalendar latihan."],
-        ["Hadir dan jalani penilaian", "Sijil dianugerahkan selepas tamat dengan jayanya."],
+        ["Kehadiran dan penilaian", "Penganugerahan sijil bergantung pada program, kehadiran dan syarat penilaian."],
       ],
       corporate: [
         ["Terima cadangan yang disesuaikan", "Skop, jadual dan panduan tuntutan HRD Corp jika layak."],

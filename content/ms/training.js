@@ -40,7 +40,7 @@ export const groups = [
   { id: "pemasang", official: "Scaffold Erector · Laluan 1", title: "Pemasang Perancah", text: "Tiga tahap. Setiap tahap mempunyai syarat kemasukannya sendiri.", slugs: ["basic-scaffolder-level-1", "intermediate-scaffolder-level-2", "advanced-scaffolder-level-3"] },
   { id: "pemeriksa", official: "Scaffolding Inspector · Laluan 2", title: "Pemeriksa Perancah", text: "Program berasingan, bukan langkah selepas Advanced Erector.", slugs: ["scaffolding-inspector-basic", "scaffolding-inspector-intermediate", "scaffolding-inspector-advanced"] },
   { id: "penyelia", official: "Scaffolding Supervisor · Laluan 3", title: "Penyelia Perancah", text: "Laluan berasingan dengan tiga tahap.", slugs: [] },
-  { id: "keselamatan", official: "Industrial Safety Training", title: "Latihan Keselamatan Industri", text: "Kategori berasingan, bukan sebahagian daripada laluan perancah.", slugs: ["working-at-height", "confined-space-safety", "safety-passport", "lifting-awareness"] },
+  { id: "keselamatan", official: "Industrial Safety Training", title: "Latihan Keselamatan Industri", text: "Kategori ini berasingan daripada laluan perancah. Safety Passport dan Lifting Awareness ialah topik pertanyaan sahaja. Untuk kedua-dua topik ini, hubungi TERAS melalui WhatsApp di +60 19-519 3834 atau e-mel admin@terasuniversal.com.my.", slugs: ["working-at-height", "confined-space-safety"] },
 ];
 
 const LEVEL_1 = [
@@ -171,15 +171,5 @@ export const courses = {
     summary: "Memahami bahaya ruang terkurung, prinsip kemasukan, langkah kawalan dan kesiapsiagaan kecemasan.",
     duration: BY_SCOPE, audience: ["Pasukan kemasukan", "Kakitangan siap sedia", "Penyelia"],
     modules: ["Bahaya ruang terkurung", "Peranan dan tanggungjawab", "Kawalan kemasukan dan permit", "Kesedaran tentang keadaan atmosfera", "Kesediaan menghadapi kecemasan"],
-  },
-  "safety-passport": {
-    summary: "Memperkukuh tanggungjawab keselamatan yang penting, pengecaman bahaya dan kesedaran tentang kawalan di tempat kerja.",
-    duration: BY_SCOPE, audience: ["Pekerja baharu", "Kontraktor", "Kakitangan industri"],
-    modules: ["Tanggungjawab keselamatan", "Pengecaman bahaya", "Kawalan di tempat kerja", "Pencegahan kejadian", "Ulang kaji pengetahuan"],
-  },
-  "lifting-awareness": {
-    summary: "Membina kesedaran amali tentang operasi mengangkat, komunikasi, isyarat dan kawalan risiko.",
-    duration: BY_SCOPE, audience: ["Pasukan mengangkat", "Pemberi isyarat (banksman)", "Penyelia"],
-    modules: ["Bahaya operasi mengangkat", "Peranan dan komunikasi", "Kesedaran tentang isyarat", "Zon larangan", "Ulang kaji kawalan risiko"],
   },
 };

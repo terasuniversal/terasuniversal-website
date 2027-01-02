@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * SF-UX02 D1 contract layer (scripts/sfux02-d1-approved.mts, OWNER GO N-5): the 38 exact D1 paths are exempt from the
  * s6 and foundation gates only under their pinned status line and exact approved content on the accepted base e45dd30a;
@@ -32,7 +33,10 @@ const env = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.aut
 const raw = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8", env, maxBuffer: 1 << 28 });
 const sh = (args: string[]) => raw(args).trim();
 const lf = (s: string) => s.replace(/\r\n/g, "\n");
-const read = (p: string) => lf(readFileSync(join(rootPath, p), "utf8"));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["scripts/s6-content-contract.mts","scripts/w8h-homepage-contract.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/inv-a1-foundation.test.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/ft1r1-foundation.test.mts","scripts/sfft02-approved.test.mts","scripts/sfft02-w2-approved.test.mts","scripts/w27-layer-order.test.mts","scripts/sfft02-w3-approved.test.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts","scripts/w9lp-lc.test.mts","scripts/f1-s6.test.mts","scripts/sfux02-d1-approved.test.mts"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (p: string) => lf(d6HistoricalInput(p, readFileSync(join(rootPath, p), "utf8")));
 const at = (rev: string, p: string) => lf(raw(["show", `${rev}:${p}`]));
 const blobAt = (rev: string, p: string) => { try { return sh(["rev-parse", "--verify", "--quiet", `${rev}:${p}`]) || null; } catch { return null; } };
 const gitBlob = (s: string) => createHash("sha1").update(`blob ${Buffer.byteLength(s)}\0`).update(s).digest("hex");

@@ -27,7 +27,7 @@ export const enquiry = {
   privacyNotice: "Privacy Notice",
   newTab: " (opens in a new tab)",
   privacyShort: "This website does not store details from this form. When you open WhatsApp, the draft message is passed to WhatsApp (Meta). You can review it before sending.",
-  privacyEmail: "When you choose email, the draft opens in your own email app and is sent from your own account.",
+  privacyEmail: "For email, review the draft in your email app or copy the message and send it from your own account.",
   privacyUnavailable: "The Privacy Notice is currently unavailable, so this form cannot prepare a message.",
   whatsappUnavailable: "The official WhatsApp number cannot be verified at the moment.",
   // GO D-1: the help panel beside the form. The steps are the ones already published on the homepage.
@@ -43,7 +43,7 @@ export const enquiry = {
       individual: [
         ["Check the entry requirements", "Each level lists its own requirements."],
         ["Pick a date", "See upcoming classes in the training calendar."],
-        ["Attend and get assessed", "A certificate is awarded on successful completion."],
+        ["Attendance and assessment", "Certification depends on the programme, attendance and assessment requirements."],
       ],
       corporate: [
         ["Receive a tailored proposal", "Scope, schedule and HRD Corp claim guidance where eligible."],

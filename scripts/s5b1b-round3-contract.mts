@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -44,7 +45,7 @@ const SOCIAL = {
 };
 check("social metadata: each page's share URL is its own canonical path (no inherited homepage og:url)", () => {
   for (const [path, [canonical, share]] of Object.entries(SOCIAL)) {
-    const source = read(path);
+    const source = ["app/training/[slug]/page.js", "app/industries/[slug]/page.js"].includes(path) ? d5(path, read(path)) : read(path);
     assert.ok(source.includes(`canonical: ${canonical}`), `${path}: canonical`);
     assert.ok(source.includes(`path: ${share}`), `${path}: social path`);
     assert.match(source, /\.\.\.socialMetadata\(\{ title: /, path);
@@ -83,7 +84,7 @@ check("visual bridge: scoped to .page, approved palette only, no admin/certifica
 
 const NOTE = "AI-generated illustration for visual representation.";
 check("AI disclosure: /about hero and the homepage delivery image are captioned and their alt text says so", () => {
-  const about = revertW27("app/about/page.js", read("app/about/page.js"));
+  const about = revertW27("app/about/page.js", d5("app/about/page.js", read("app/about/page.js")));
   assert.ok(about.includes(`<figcaption className={bridge.aiNote}>${NOTE}</figcaption>`));
   assert.match(about, /alt="AI-generated illustration: an instructor briefing six trainees/);
   const delivery = read("components/home/DeliveryOptions.js");
@@ -99,7 +100,7 @@ check("AI disclosure: /about hero and the homepage delivery image are captioned 
 // it is never labelled AI, and neither are the photographs. The file itself is kept byte-identical for the record.
 check("AI disclosure: the scaffolding poster (provenance unknown) is not labelled as AI", () => {
   for (const path of ["app/services/page.js", "app/services/scaffolding/page.js"]) {
-    const source = revertPublicFirst(path, revertW27D1(path, read(path))); // Public-First F-2 panels reverted to the S5C figures
+    const source = revertPublicFirst(path, revertW27D1(path, path === "app/services/page.js" ? d5(path, read(path)) : read(path))); // Public-First F-2 panels reverted to the S5C figures
     assert.doesNotMatch(read(path), /scaffolding-rental-poster-en\.webp/, `${path}: poster withdrawn in S5C`);
     assert.match(source, /\/images\/authentic\/teras-yard-/, `${path}: authentic photograph`);
     assert.doesNotMatch(source, /AI-generated/, path);

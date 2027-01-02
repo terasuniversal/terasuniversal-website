@@ -1,7 +1,7 @@
 import Image from "next/image";
 import PremiumHeader from "../../components/premium/PremiumHeader";
 import PremiumFooter from "../../components/premium/PremiumFooter";
-import { coreValues, leadership, accreditations, timeline, trainingFacilities, partners } from "../../data/companyProfile";
+import { coreValues, leadership, accreditations, timeline, trainingFacilities } from "../../data/companyProfile";
 import { publicBody } from "../../components/premium/fonts";
 import bridge from "../../components/premium/legacy-bridge.module.css";
 
@@ -137,21 +137,17 @@ export default function AboutPage() {
       </section>
 
       <section className="about-industries-section" aria-labelledby="about-industries-title">
-        <div className="container"><div className="section-heading about-section-heading"><span className="eyebrow">Industries We Support</span><h2 id="about-industries-title">Built for safety-critical environments.</h2></div><div className="about-industries-grid">{industries.map((industry, index) => <article key={industry}><span>{String(index + 1).padStart(2, "0")}</span><h3>{industry}</h3></article>)}</div></div>
+        <div className="container"><div className="section-heading about-section-heading"><span className="eyebrow">Sectors</span><h2 id="about-industries-title">What does your team need?</h2></div><div className="about-industries-grid">{industries.map((industry, index) => <article key={industry}><span>{String(index + 1).padStart(2, "0")}</span><h3>{industry}</h3></article>)}</div></div>
       </section>
 
       <section className="about-partners-section" aria-labelledby="about-partners-title">
         <div className="container">
-          <div className="section-heading about-section-heading"><span className="eyebrow">Strategic Partners</span><h2 id="about-partners-title">Organisations we collaborate with.</h2></div>
+          <div className="section-heading about-section-heading"><span className="eyebrow">Collaboration enquiries</span><h2 id="about-partners-title">Talk to TERAS about working together.</h2></div>
           <div className="about-partners-grid">
-            {partners.map((partner) => (
-              <article key={partner.name}>
-                <h3>{partner.name}</h3>
-                <p>{partner.text}</p>
-              </article>
-            ))}
+            <article><h3>Training enquiries</h3><p>Tell us what your team needs to learn.</p></article>
+            <article><h3>Other enquiries</h3><p>Describe the collaboration you have in mind.</p></article>
           </div>
-          <p className="about-partners-note">We also work with a wide range of corporate clients across Oil &amp; Gas, Construction, Manufacturing and other sectors. <a href="/industries">View industries we serve &rarr;</a></p>
+          <p className="about-partners-note"><a href="/industries">View sectors &rarr;</a></p>
         </div>
       </section>
 

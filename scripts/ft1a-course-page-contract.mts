@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * FT-1A-2 course-page enhancement (owner-approved, 21 Nov 2026): guard contract. Reads repository files only.
  *  - photographs: only the three R2 S2-2 frozen assets (SHA-256 pinned), only for the seven courses they depict;
@@ -132,7 +133,7 @@ check("page: the five FT-1A-2 named edits are each present exactly once", () => 
   assert.match(read("scripts/public-first-approved.mts"), /const text = revertW2aAddress\(path, revertFt1a\(path, input\)\);/);
 });
 check("page: unmapped courses keep the existing abstract panel exactly as before", () => {
-  assert.match(revertW27D1("app/training/[slug]/page.js", read("app/training/[slug]/page.js")), /<Image src=\{course\.image\} alt="" unoptimized width=\{1200\} height=\{800\} priority sizes="\(max-width: 960px\) 100vw, 40vw" \/>/);
+  assert.match(revertW27D1("app/training/[slug]/page.js", d5("app/training/[slug]/page.js", read("app/training/[slug]/page.js"))), /<Image src=\{course\.image\} alt="" unoptimized width=\{1200\} height=\{800\} priority sizes="\(max-width: 960px\) 100vw, 40vw" \/>/);
 });
 
 console.log(failures ? `\n${failures} semakan GAGAL` : "\nSemua semakan LULUS");

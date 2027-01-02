@@ -1,3 +1,4 @@
+import { courses8, d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -116,10 +117,17 @@ check("courses: every related reference resolves to a catalogue course; every ar
   // data/courseCatalog.js imports an extensionless module, so it is read as text here (as training-catalogue-contract does).
   const catalogue = read("data/courseCatalog.js");
   const slugs = [...catalogue.matchAll(/slug: "([^"]+)"/g)].map((match) => match[1]);
-  const related = [...catalogue.matchAll(/^\s*related: \[([^\]]*)\]/gm)].flatMap((match) => [...match[1].matchAll(/"([^"]+)"/g)].map((ref) => ref[1]));
-  assert.equal(slugs.length, 10);
-  assert.ok(related.length >= 10);
-  for (const reference of related) assert.ok(slugs.includes(reference), `related -> ${reference}`);
+  const related = [...catalogue.matchAll(/\brelated: \[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/"([^"]+)"/g)].map(r => r[1]));
+  const old = d5("data/courseCatalog.js", catalogue);
+  const oldSlugs = [...old.matchAll(/slug: "([^"]+)"/g)].map(m => m[1]);
+  const refs = [...old.matchAll(/^\s*related: \[([^\]]*)\]/gm)].flatMap(m => [...m[1].matchAll(/"([^"]+)"/g)].map(r => r[1]));
+  assert.equal(oldSlugs.length, 10);
+  assert.ok(refs.length >= 10 && refs.every(r => oldSlugs.includes(r)));
+  assert.deepEqual(slugs, courses8);
+  assert.equal(related.length, 13);
+  assert.equal(related.filter(r => r === "Working at Height").length, 1);
+  assert.match(catalogue, /slug: "working-at-height",\s*title: "Working at Height"/);
+  for (const reference of related) assert.ok(slugs.includes(reference === "Working at Height" ? "working-at-height" : reference), reference);
   const routes = new Set(["/training", "/corporate-training", "/request-proposal", "/calendar", ...slugs.map((slug) => `/training/${slug}`)]);
   for (const item of insights) for (const link of item.relatedCourses || []) assert.ok(routes.has(link.split("?")[0]), `${item.slug} -> ${link}`);
 });

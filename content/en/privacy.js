@@ -15,7 +15,7 @@ export const privacyNoticeEn = {
     {
       title: "Who we are",
       blocks: [
-        { p: "This website (https://www.terasuniversal.com.my) is operated by TERAS UNIVERSAL SDN. BHD., a company incorporated in Malaysia. In this notice, “TERAS”, “we” and “us” mean TERAS UNIVERSAL SDN. BHD." },
+        { p: "This website (https://terasuniversal.com.my) is operated by TERAS UNIVERSAL SDN. BHD., a company incorporated in Malaysia. In this notice, “TERAS”, “we” and “us” mean TERAS UNIVERSAL SDN. BHD." },
         { rows: [
           ["Registration No.", "201201003207 (976732-P)"],
           ["Registered address", "No. 1559 (2nd Floor), Jalan Kota, P.O. Box 106, 05710 Alor Setar, Kedah, Malaysia"],

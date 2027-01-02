@@ -1,3 +1,4 @@
+import { courses8, d5 } from "./w27-d6-layer.mts";
 /**
  * W8-H homepage contract (owner-approved W8-H G1, local only). Proves the named edits in scripts/w8h-approved.mts are the
  * only changes to the homepage and hero stylesheet, that the course list is rendered once (programme cards) while
@@ -45,14 +46,15 @@ check("scope: exactly app/page.js and hero.module.css carry W8-H named edits", (
   assert(JSON.stringify(W8H_CHANGED) === JSON.stringify(Object.keys(BEFORE).sort()), W8H_CHANGED.join(", "));
 });
 check("integrity: reverting the named edits restores each file exactly (nothing else changed)", () => {
-  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW8h(p, revertW27(p, read(p)))) === hash, p);
+  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW8h(p, revertW27(p, p === "app/page.js" ? d5(p, read(p)) : read(p)))) === hash, p);
 });
 check("unchanged: CourseTable, DeliveryOptions, programme cards, homepage copy and styles", () => {
   for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(read(p)) === hash, p);
 });
 // W27 P2-a: the legacy homepage as the rollback restores it (revertW27 throws unless app/page.js is the approved W27 page).
-const page = revertW27("app/page.js", read("app/page.js"));
+const restored = () => revertW27("app/page.js", d5("app/page.js", read("app/page.js")));
 check("homepage: the course list is rendered once; CourseTable kept in the repository but not rendered", () => {
+  const page = restored();
   assert(!/import CourseTable|<CourseTable/.test(page), "CourseTable still imported or rendered");
   assert(!/>All courses</.test(page), "All courses heading still rendered");
   assert(existsSync(path.join(root, "components/home/CourseTable.js")), "CourseTable.js removed");
@@ -60,6 +62,7 @@ check("homepage: the course list is rendered once; CourseTable kept in the repos
   assert(/<DeliveryOptions \/>/.test(page) && /<Recognition \/>/.test(page) && /<HomeFaq \/>/.test(page) && /<HomeContact \/>/.test(page), "other sections kept");
 });
 check("homepage: #courses keeps its id, a visually hidden h2, and one line naming every course without a card", () => {
+  const page = restored();
   assert(/<section id="courses" className=\{styles\.courses\} aria-labelledby="courses-title">\s*<h2 id="courses-title" className="sr-only">More courses and training delivery<\/h2>/.test(page), "section heading");
   assert(page.includes("const coveredByCards = new Set(homeContent.courses.items.flatMap((item) => item.catalogSlugs));"), "cards coverage from content");
   assert(page.includes("const moreCourses = courseCatalog.filter((course) => !coveredByCards.has(course.slug));"), "remaining courses from the catalogue");
@@ -75,7 +78,8 @@ check("W27 homepage: no course table rendered; CourseTable and the legacy homepa
   for (const p of ["CourseTable", "CoreProgrammes", "UpcomingDates", "HomeHero", "Recognition", "HomeFaq", "HomeContact", "DeliveryOptions"]) assert(existsSync(path.join(root, `components/home/${p}.js`)), `${p}.js removed`);
 });
 check("W27 homepage: every catalogue course is named or linked from / or /training", () => {
-  const slugs = [...catalogSource.matchAll(/^\s*slug: "([a-z0-9-]+)"/gm)].map((m) => m[1]);
+  const slugs = [...catalogSource.matchAll(/\bslug: "([a-z0-9-]+)"/gm)].map((m) => m[1]);
+  assert(JSON.stringify(slugs) === JSON.stringify(courses8), "8 active catalogue slugs");
   assert(slugs.length > 0 && new Set(slugs).size === slugs.length, `catalogue slugs found: ${slugs.length}`);
   // every course page linked from the W27 homepage is a real catalogue course (no broken course link)
   const linked = [...w27Sources.matchAll(/\/training\/([a-z0-9-]+)/g)].map((m) => m[1]);

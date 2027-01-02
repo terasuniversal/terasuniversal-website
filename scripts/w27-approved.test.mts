@@ -1,3 +1,4 @@
+import { d5, verifyD6Scope } from "./w27-d6-layer.mts";
 /**
  * W27 P2-a tests: the content-gated named edits of the Website 2027 homepage replacement (scripts/w27-approved.mts).
  * Positive: the approved files revert exactly to released main. Negative (mutation): any change to the content, the
@@ -18,7 +19,10 @@ import { revertW8h } from "./w8h-approved.mts";
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 const sh = (args: string[]) => execFileSync("git", ["-c", "core.autocrlf=false", ...args], { cwd: rootPath, encoding: "utf8" });
-const read = (p: string) => readFileSync(join(rootPath, p), "utf8").replace(/\r\n/g, "\n");
+const read = (p: string) => {
+  const raw = readFileSync(join(rootPath, p), "utf8");
+  return (["app/page.js","app/about/page.js","content/en/training.js","scripts/s6-content-contract.mts","scripts/w8h-homepage-contract.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/inv-a1-foundation.test.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/ft1r1-foundation.test.mts","scripts/sfft02-approved.test.mts","scripts/sfft02-w2-approved.test.mts","scripts/w27-layer-order.test.mts","scripts/sfft02-w3-approved.test.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts","scripts/w9lp-lc.test.mts","scripts/f1-s6.test.mts","scripts/sfux02-d1-approved.test.mts"].includes(p) ? d5(p, raw) : raw).replace(/\r\n/g, "\n");
+};
 const at = (rev: string, p: string) => sh(["show", `${rev}:${p}`]);
 const PAGE = "app/page.js";
 const STICKY = "components/StickyCta.js";
@@ -133,11 +137,25 @@ const committed = () => sh(["rev-parse", "HEAD"]).trim() !== W27_PIN;
 const names = (lines: readonly string[]) => lines.map((l) => l.split("\t")[1]);
 
 test("W27 range (v4 3a): the working tree against 10ba180c is exactly the W27 manifest, every path content-checked", () => {
-  assert.deepEqual(w27WorktreeProblems(root), []);
+  verifyD6Scope(process.env.W27_D6_ANCHOR ?? "");
+  // Preserve both ranges. Derive the exact expected set from the checked D-5 tree and the D-6 manifest.
+  const prior = "821c74af98876957d2d4d47dd84cc5d9d30e2438";
+  assert.deepEqual(w27CommittedProblems(root, prior), []);
+  const all = new Map(sh(["diff","--no-renames","--name-status",W27_PIN,prior]).trimEnd().split("\n").map(s => {
+    const [mode,p] = s.split("\t"); return [p,mode] as const;
+  }));
+  for (const p of ["app/about/page.js","app/corporate-training/page.js","app/industries/[slug]/page.js","app/industries/page.js","app/page.js","app/services/page.js","app/training/[slug]/page.js","components/TrainingFinder.js","components/w27/content.js","content/en/course-seo.js","content/en/enquiry.js","content/en/privacy.js","content/en/scaffolding.js","content/en/training.js","content/ms/enquiry.js","content/ms/privacy.js","content/ms/training.js","content/ms/w27.js","data/courseCatalog.js","data/faq.js","data/industries.js","scripts/w27-ms-contract.mts","scripts/w27-c1-contract.mts","scripts/training-catalogue-contract.mts","scripts/course-session-map-contract.mts","scripts/w27-d6-layer.mts","scripts/w27-d6-batch.mts","scripts/w27-d6-suite.mts","scripts/w27-d6-pins.json","scripts/w27-d1-contract.mts","scripts/w3-public-content-contract.mts","scripts/scaffolding-category-contract.mts","scripts/s6-content-contract.mts","scripts/w6seo-a1-contract.mts","scripts/ft1a-course-page-contract.mts","scripts/w8h-homepage-contract.mts","scripts/w27-legacy-unreferenced-contract.mts","scripts/w27-approved.test.mts","scripts/w27-legacy-unreferenced.test.mts","scripts/premium-footer-contract.mts","scripts/premium-header-pilot-contract.mts","scripts/inv-a1-foundation.test.mts","scripts/public-design-foundation-contract.mts","scripts/public-first-launch-contract.mts","scripts/r2-s2-0-recognition-contract.mts","scripts/s5b1b-round3-contract.mts","scripts/s5c-visual-contract.mts","scripts/ft1r1-foundation.test.mts","scripts/sfft02-approved.test.mts","scripts/sfft02-w2-approved.test.mts","scripts/w27-layer-order.test.mts","scripts/sfft02-w3-approved.test.mts","scripts/w9g1-ebook-lead-contract.mts","scripts/w9g3-ebook-contract.mts","scripts/w9lp-lc.test.mts","scripts/f1-s6.test.mts","scripts/sfux02-d1-approved.test.mts"]) all.set(p, all.get(p) ?? (sh(["ls-tree",W27_PIN,"--",":(literal)" + p]).trim() ? "M" : "A"));
+  assert.deepEqual([...w27WorktreeNameStatus(root,W27_PIN)].sort(), [...all].map(([p,m]) => m+"\t"+p).sort());
+  assert.ok(w27WorktreeProblems(root).length > 0, "unprojected D-6 must never pass a D-5-only guard");
 });
 
 test("W27 range (v4 3a): committed 10ba180c..HEAD is exactly the W27 manifest, content-checked (before a commit: nothing committed)", () => {
-  if (committed()) assert.deepEqual(w27CommittedProblems(root), []);
+  if (committed()) {
+    verifyD6Scope(process.env.W27_D6_ANCHOR ?? "");
+    assert.deepEqual(w27CommittedProblems(root, "821c74af98876957d2d4d47dd84cc5d9d30e2438"), []);
+    if (sh(["rev-parse","HEAD"]).trim() === "821c74af98876957d2d4d47dd84cc5d9d30e2438") assert.deepEqual(w27CommittedProblems(root), []);
+    else assert.ok(w27CommittedProblems(root).length > 0, "raw D-6 rejected by D-5");
+  }
   else assert.equal(sh(["diff", "--no-renames", "--name-status", W27_PIN, "HEAD"]), "", "HEAD is 10ba180c: the committed W27 range is empty");
 });
 

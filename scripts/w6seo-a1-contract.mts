@@ -1,3 +1,4 @@
+import { courses8, d5 } from "./w27-d6-layer.mts";
 /**
  * W6-SEO-a1 public SEO metadata contract (owner-approved W6-SEO-a1 G1, local only). Proves the named edits in
  * scripts/w6seo-approved.mts are the only changes to the four edited files, that the new course search descriptions stay
@@ -46,11 +47,11 @@ check("scope: exactly the four approved files carry W6-SEO-a1 named edits", () =
   assert(JSON.stringify(W6SEO_CHANGED) === JSON.stringify(Object.keys(BEFORE).sort()), W6SEO_CHANGED.join(", "));
 });
 check("integrity: reverting the named edits restores each file exactly (nothing else changed)", () => {
-  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW6seo(p, revertW27(p, read(p)) /* W27 D-1 */)) === hash, p);
+  for (const [p, hash] of Object.entries(BEFORE)) assert(sha256(revertW6seo(p, revertW27(p, p === "app/training/[slug]/page.js" ? d5(p, read(p)) : read(p)) /* W27 D-1 */)) === hash, p);
 });
 check("unchanged: article data and routes, sitemap, robots, gallery and course catalogue", () => {
   // W6-SEO-a2 (owner-approved) later edited data/insights.js; its named edits are undone before hashing.
-  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW6a2(p, revertW27(p, read(p)))) === hash, p);
+  for (const [p, hash] of Object.entries(UNCHANGED)) assert(sha256(revertW6a2(p, revertW27(p, p === "data/courseCatalog.js" ? d5(p, read(p)) : read(p)))) === hash, p);
 });
 
 // The catalogue imports an extensionless module, so it is read as text (as training-catalogue-contract does).
@@ -59,7 +60,7 @@ const catalogue = read("data/courseCatalog.js");
 const courses = [...catalogue.matchAll(/slug: "([^"]+)"/g)].map((m) => ({ slug: m[1], title: (/title: "([^"]+)"/.exec(catalogue.slice(m.index)) ?? [])[1] ?? "" }));
 const CLAIMS = /accredit|certif|recogni[sz]|internationa|HRD|DOSH|NIOSH|CIDB|guarantee|approved|licen[cs]|award|world-class|leading|best/i;
 check("course descriptions: one per catalogue course, 120-155 characters, names TERAS UNIVERSAL and the course, no claims", () => {
-  assert(courses.length === 10, `catalogue courses parsed: ${courses.length}`);
+  assert(JSON.stringify(courses.map(c => c.slug)) === JSON.stringify(courses8), `catalogue courses parsed: ${courses.length}`);
   assert(JSON.stringify(Object.keys(courseSeoDescriptions).sort()) === JSON.stringify(courses.map((c) => c.slug).sort()), "slug set");
   for (const { slug, title } of courses) {
     const text = (courseSeoDescriptions as Record<string, string>)[slug];
@@ -70,10 +71,17 @@ check("course descriptions: one per catalogue course, 120-155 characters, names 
 });
 const coursePage = read("app/training/[slug]/page.js");
 check("course titles: absolute '<Course> Training | TERAS UNIVERSAL' (at most 63 characters); canonical and share path kept", () => {
-  assert(coursePage.includes("const pageTitle = `${course.title} Training | TERAS UNIVERSAL`;"), "title format");
-  assert(coursePage.includes("title: { absolute: pageTitle }") && coursePage.includes("...socialMetadata({ title: pageTitle, description"), "absolute title");
-  assert(coursePage.includes("const description = courseSeoDescriptions[course.slug] || course.summary;"), "description fallback");
-  assert(coursePage.includes("canonical: `/training/${course.slug}`") && coursePage.includes("path: `/training/${course.slug}`"), "canonical/share");
+  const historical = d5("app/training/[slug]/page.js", coursePage);
+  assert(historical.includes("const pageTitle = `${course.title} Training | TERAS UNIVERSAL`;"), "title format");
+  assert(historical.includes("title: { absolute: pageTitle }") && historical.includes("...socialMetadata({ title: pageTitle, description"), "absolute title");
+  assert(historical.includes("const description = courseSeoDescriptions[course.slug] || course.summary;"), "description fallback");
+  assert(historical.includes("canonical: `/training/${course.slug}`") && historical.includes("path: `/training/${course.slug}`"), "canonical/share");
+  assert(coursePage.includes("const title = topic ? `${topic.title} | TERAS UNIVERSAL` : `${course.title} Training | TERAS UNIVERSAL`;"), "D6 metadata");
+  assert(coursePage.includes("const description = topic ? topic.description : courseSeoDescriptions[course.slug] || course.summary;"), "D6 metadata");
+  assert(coursePage.includes("const path = `/training/${slug}`;"), "D6 metadata");
+  assert(coursePage.includes("title: { absolute: title },"), "D6 metadata");
+  assert(coursePage.includes("alternates: { canonical: path },"), "D6 metadata");
+  assert(coursePage.includes("...socialMetadata({ title, description, path }),"), "D6 metadata");
   for (const { title } of courses) assert(`${title} Training | TERAS UNIVERSAL`.length <= 63, title);
 });
 check("calendar: search title and description only; the page heading is unchanged", () => {

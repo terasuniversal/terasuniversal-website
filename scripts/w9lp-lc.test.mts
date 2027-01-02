@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 /**
  * W9-LAUNCH-PREP Lane L-C (W10-UX-01 Option B) tests, local only: the root loading boundary is MOVED (not copied) to
  * /calendar with exactly its two named edits, no other route gains a loading boundary, and the calendar fallback carries
@@ -22,7 +23,10 @@ import { revertW27 } from "./w27-approved.mts"; // W27 P2-a is later than SF-FT0
 
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
-const read = (p: string) => revertW27(p, readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n"));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["scripts/public-design-foundation-contract.mts"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (p: string) => revertW27(p, d6HistoricalInput(p, readFileSync(new URL(p, root), "utf8")).replace(/\r\n/g, "\n"));
 // The tree W10-UX-01 was built on: main before L-C, pinned like the W9-G3 contract pins main 45672429, so the test
 // holds before commit, after commit and after merge (once committed, HEAD is the change itself). Fails closed: the
 // pin must resolve to exactly this commit; there is no fallback to HEAD or to a merge base.

@@ -9,6 +9,7 @@
  *  - no unreleased media path, transcript or environment switch appears in the Malay files.
  * Run: node --experimental-transform-types scripts/w27-ms-contract.mts
  */
+import { assertC4, d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as ms from "../content/ms/w27.js";
@@ -17,6 +18,7 @@ import { malayDuration, malaySessionLabels } from "../components/w27/sessionsMs.
 import { describeSession } from "../lib/session-display.ts";
 import { workingAtHeightProgrammes } from "../lib/working-at-height-programme.ts";
 import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later; the current header and links are proven in w27-d1-contract.mts
+import { publicContact } from "../data/publicContact.js";
 
 const root = new URL("../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root), "utf8").replace(/\r\n/g, "\n");
@@ -35,7 +37,7 @@ const { courseCatalog } = load("data/courseCatalog.js", { workingAtHeightProgram
 const enPage = read("app/page.js");
 const msPage = read("app/ms/page.js");
 const header = read("components/w27/W27Header.js");
-const before = (p: string) => revertW27D1(p, read(p)); // the file before W27 D-1, for the named checks below only
+const before = (p: string) => revertW27D1(p, p === "app/page.js" ? d5(p, read(p)) : read(p));
 
 check("English is the default: \"/\" passes no language props; the switch is two links, without script, cookie or redirect", () => {
   for (const tag of ["<W27Header />", "<W27Hero />", "<W27Testimonial />", "<W27Footer />", "<W27StickyCta />"]) assert.ok(enPage.includes(tag), tag);
@@ -70,6 +72,8 @@ check("/ms has the sections of \"/\" in the same order", () => {
 check("/ms links to the same destinations as \"/\" (programme information goes to /ms/training)", () => {
   const enPage = before("app/page.js"), msPage = before("app/ms/page.js");
   const hrefs = (source: string) => [...source.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]);
+  const currentEn = read("app/page.js");
+  assert.deepEqual(hrefs(currentEn), hrefs(d5("app/page.js", currentEn)), "MS05: every English literal route in order, including duplicates");
   // CTA-A: the enquiry buttons keep the page's own language; both exact links are required, and only these pairs are mapped.
   // C-1A adds the company button (the same form, opened for companies) and the Contact link.
   const enquiries = ["/enquiry?source=direct", "/enquiry?type=corporate&source=direct"];
@@ -115,7 +119,8 @@ check("official names and the exact JKKP scope; no suspended or unsupported clai
   assert.equal(ms.OFFICIAL_SLOGAN, "Building Competence. Creating Opportunities.");
   assert.equal(ms.credentials.jkkpText.scope, "Perancah tiub: pemasang, pemeriksa dan penyelia.");
   assert.doesNotMatch(all, /CIDB|MOF\b|ISO ?\d|terbaik di|No\. ?1|dijamin|jaminan|100% lulus/i);
-  assert.doesNotMatch(all, /RM ?\d|\b20\d\d-\d\d-\d\d\b|@terasuniversal/);
+  assert.doesNotMatch(all, /RM ?\d|\b20\d\d-\d\d-\d\d\b/);
+  assertC4(groups, [...strings(ms), ...strings(courses), ...strings(page)], publicContact);
 });
 check("/ms/training covers every catalogue course once, with the same durations and list lengths", () => {
   const slugs = courseCatalog.map((course: { slug: string }) => course.slug);

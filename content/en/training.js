@@ -17,7 +17,7 @@ export const trainingContent = {
   catalogue: {
     eyebrow: "Course Catalogue",
     title: "Find a verified public course page.",
-    text: "Each course below has its own public detail page. Other workforce requirements can be discussed directly with TERAS.",
+    text: "Each course below has its own page. Safety Passport and Lifting Awareness are enquiry topics only. For either topic, contact TERAS on WhatsApp at +60 19-519 3834 or email admin@terasuniversal.com.my.",
     allCategories: "All Programmes",
     filterLabel: "Filter training courses",
     count: (n) => `${n} public course${n === 1 ? "" : "s"} available`,

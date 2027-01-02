@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -17,7 +18,10 @@ import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone
 // link is introduced.
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
-const read = (path: string) => revertW27D1(path, readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n"));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["app/about/page.js","app/corporate-training/page.js","app/industries/[slug]/page.js","app/industries/page.js","app/page.js","app/services/page.js","app/training/[slug]/page.js","components/TrainingFinder.js","components/w27/content.js","content/en/course-seo.js","content/en/enquiry.js","content/en/privacy.js","content/en/scaffolding.js","content/en/training.js","content/ms/enquiry.js","content/ms/privacy.js","content/ms/training.js","content/ms/w27.js"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (path: string) => revertW27D1(path, d6HistoricalInput(path, readFileSync(new URL(path, root), "utf8")).replace(/\r\n/g, "\n"));
 const atHead = (path: string) => execFileSync("git", ["show", `${CONTRACT_BASE}:${path}`], { cwd: rootPath, encoding: "utf8" }).replace(/\r\n/g, "\n");
 let failures = 0;
 const check = (name: string, fn: () => void) => {

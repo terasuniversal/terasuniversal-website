@@ -1,0 +1,2885 @@
+{
+  "version": 3,
+  "parent": "821c74af98876957d2d4d47dd84cc5d9d30e2438",
+  "baseline": "10ba180c7e5ccfe0528c6fb188a064d372d67a8c",
+  "applicationPatch": "0ae35b550cbd8507a467cddb0d015eeb93f23951de8028e0be3ff9acca2d2c73",
+  "app": [
+    {
+      "path": "app/about/page.js",
+      "slot": 4,
+      "d5": true,
+      "before": {
+        "blob": "ca18b75a5b4d6dec5db3a7d1417ebf68349e8fc1",
+        "sha256": "b072b66552936322c8cf62b4d6144b7836f2acfd09fc925e0e9a3515765a68ba"
+      },
+      "after": {
+        "blob": "1509b810c4abeab53101968ba2cc3d5f0d543058",
+        "sha256": "fb1ab35cf776282cbf0f6c3e7d7eb979de9cda761175424310074cead4710a0a"
+      },
+      "lines": [
+        6,
+        10
+      ]
+    },
+    {
+      "path": "app/corporate-training/page.js",
+      "slot": 15,
+      "d5": true,
+      "before": {
+        "blob": "f3e59ff743daa997a194f01dc5244f5c8e24da04",
+        "sha256": "5e86f8ec4960b864e33f5d4f68a7e0af3df879a95c80a27695ac97d56e3346b0"
+      },
+      "after": {
+        "blob": "dfe89c03465bbbcb372af47dfab2a5c1af727363",
+        "sha256": "7f47f65a828a79079b3412b953b9f21a38ee7be5e8003bc507c19775b78f46ab"
+      },
+      "lines": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "app/industries/[slug]/page.js",
+      "slot": 14,
+      "d5": true,
+      "before": {
+        "blob": "4d848cdb8b65438af10894244dfc1b38e8f69b3b",
+        "sha256": "384c5b029d819e570f800ba9c05eb19e604161a11eda22b110ec152aa5b96584"
+      },
+      "after": {
+        "blob": "52341123509a05ada5be58b16bd3ad4c93d1e1a7",
+        "sha256": "eeccf2b87571c3f1a47ac44efeb5b1f489dcd3304b43591ef77bd3f4d1175654"
+      },
+      "lines": [
+        56,
+        8
+      ]
+    },
+    {
+      "path": "app/industries/page.js",
+      "slot": 13,
+      "d5": true,
+      "before": {
+        "blob": "2b44c98dd7e5ebddbece55e1277f0e249dd10cbe",
+        "sha256": "ea26083b1f071960a68d7e49474c8d3c4eda461678ee929190b035bbff03877c"
+      },
+      "after": {
+        "blob": "55c30f64c20fb5134f583681d3d67658fd645c0d",
+        "sha256": "7dc70ba697743d6e14d39b78d5bb97f11833caf4a8bbc518cb55b39bfa1d064c"
+      },
+      "lines": [
+        3,
+        3
+      ]
+    },
+    {
+      "path": "app/page.js",
+      "slot": 2,
+      "d5": true,
+      "before": {
+        "blob": "641fba557c8c00482c4490ef3a5e47c7b13c3151",
+        "sha256": "11830263ab411b4fc2f3f99ed62040b8df12baf6a2273bd381534d3f1925b446"
+      },
+      "after": {
+        "blob": "e10028f273fde49a00c31407c46181c0f9f88887",
+        "sha256": "5d507cbad0e75265e9156914924cb95884f8b65e8f47fb5a171c13fa9c109b97"
+      },
+      "lines": [
+        5,
+        5
+      ]
+    },
+    {
+      "path": "app/services/page.js",
+      "slot": 9,
+      "d5": true,
+      "before": {
+        "blob": "fd117d5bbde5b52cefa0fd6e59e286c35995e5c8",
+        "sha256": "66f251a00fa45c621367719af9f0e052b38e4e604faf74e145fbfdf30a0c0d48"
+      },
+      "after": {
+        "blob": "64810b1bf339a41fed9283f38eef286fb3c6dc60",
+        "sha256": "df2690cd6db2d3dab8f7c2b204dc25f43feccc9e1574005827caabadccc48269"
+      },
+      "lines": [
+        3,
+        3
+      ]
+    },
+    {
+      "path": "app/training/[slug]/page.js",
+      "slot": 11,
+      "d5": true,
+      "before": {
+        "blob": "551bb93dbf925a6cd81bc1cbf0776299414baa48",
+        "sha256": "977e9e69200d362c5328af6fdd2c8eb565a7246e11a6e0e00b97b5f677282fed"
+      },
+      "after": {
+        "blob": "a19068cfbf80a3ed98c0e8edafe2c1f683f109bb",
+        "sha256": "689730acd8c3419a38ffaa4e0cd600427eef3bd8d6f1fc92280a8ffe6c072e87"
+      },
+      "lines": [
+        75,
+        6
+      ]
+    },
+    {
+      "path": "components/TrainingFinder.js",
+      "slot": 7,
+      "d5": true,
+      "before": {
+        "blob": "f472753d392967b9899a8e1662027678111b3124",
+        "sha256": "02fef02db84f506fcd803a63d70de9abeba938d850b8988414467e1ee058a10b"
+      },
+      "after": {
+        "blob": "e42dd3f701a4ae3b321e000e80ec420de6e3efb7",
+        "sha256": "9dfdec378b2c092f84d6e544c7cf201d6880e7b3a03fd97c56d32a9261785a21"
+      },
+      "lines": [
+        2,
+        2
+      ]
+    },
+    {
+      "path": "components/w27/content.js",
+      "slot": 1,
+      "d5": true,
+      "before": {
+        "blob": "02641679313bd5a5f391ed32ca85f57e05cfd858",
+        "sha256": "4412a0d92b667fc2bd11dcec73549732053b044327547d3046b3395d24fca052"
+      },
+      "after": {
+        "blob": "fada74c865d94beae2f750a37dd130c062862b32",
+        "sha256": "73844fc8018b93f8acf048d6cec472e4c4c276d8d25f6fed1db6231252a65b4f"
+      },
+      "lines": [
+        9,
+        9
+      ]
+    },
+    {
+      "path": "content/en/course-seo.js",
+      "slot": 10,
+      "d5": false,
+      "before": {
+        "blob": "e2eebd227647807e100d95289269e9a6f55717ea",
+        "sha256": "ba13df21c0a8b1daba932b10a1a3a7f041efd8268991404c05c8c6e1ade818e7"
+      },
+      "after": {
+        "blob": "980359fce2d32717be37e164e262c638e93170b4",
+        "sha256": "7bd044b31d10bd37f6b070014149dd38372c6ae0640777f4a76db5facc9e0807"
+      },
+      "lines": [
+        0,
+        2
+      ]
+    },
+    {
+      "path": "content/en/enquiry.js",
+      "slot": 16,
+      "d5": true,
+      "before": {
+        "blob": "995f20655472c4473543c424b6ff774fec28fbfb",
+        "sha256": "1e14cdac730cf4366337e2dd09c30d7fcd4a7622f80037e657430c0925d2af6f"
+      },
+      "after": {
+        "blob": "9515f3f0e51f7dcef62aa8952c451f6666bf8b01",
+        "sha256": "dbc1411632dfb6555603ca2e33bf9716c569419b232dfc813b455f624f728f99"
+      },
+      "lines": [
+        2,
+        2
+      ]
+    },
+    {
+      "path": "content/en/privacy.js",
+      "slot": 18,
+      "d5": false,
+      "before": {
+        "blob": "0ac5f6b2247c58737d7d29c14bcdcd04ee1fdea4",
+        "sha256": "533b82b95b5305e915800af469330272f516fa9753ff48a6482125239951017a"
+      },
+      "after": {
+        "blob": "68ba959b223710b8666b2ee39e634782227444f2",
+        "sha256": "d1341c847148dd2c45a6307555152f35ed519c57486b44eb4e2ff800a5d53d9a"
+      },
+      "lines": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "content/en/scaffolding.js",
+      "slot": 22,
+      "d5": true,
+      "before": {
+        "blob": "772ec7bf1fadaad0dce0dec86191e3d639617d9a",
+        "sha256": "fa182853f9e6e4fa426654820434deeb29c22846e3c471eecbc333b861f8a8f0"
+      },
+      "after": {
+        "blob": "ea879dc4ee14642136b74697c9a7c0a9c2289b3d",
+        "sha256": "8bcecdbc936d006020b10330f3b6cc2e4d602cafde2a2e846180db3a4d3df472"
+      },
+      "lines": [
+        2,
+        2
+      ]
+    },
+    {
+      "path": "content/en/training.js",
+      "slot": 8,
+      "d5": true,
+      "before": {
+        "blob": "fdfe0a5ac2d058f8613151371560ff2c409c0d1b",
+        "sha256": "06fde9bd4f20ca5ca428fd543ee02fe30b6c1a33cc8691fc622d50aff2d65510"
+      },
+      "after": {
+        "blob": "194050e479068d284bcd2c545dca7b45a70628ea",
+        "sha256": "f5101f6fb92639aab2eca8f8b3abec996e3627380a91104bce91ce5e82a3bb08"
+      },
+      "lines": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "content/ms/enquiry.js",
+      "slot": 17,
+      "d5": true,
+      "before": {
+        "blob": "5ff93468c7205e615d4ad4e24db2306725e0a753",
+        "sha256": "1132929f8bd6b7eb1b82ebc09e0fddb7ce66f5ffbcbb4b60bc0025b269db63b2"
+      },
+      "after": {
+        "blob": "f88937d92e0c77bbc297351172b8bca9f8a328e0",
+        "sha256": "5b494ddf5ebf163fbec7f94bdf95d10dffb4bda8575f0c66c5374643a541640b"
+      },
+      "lines": [
+        2,
+        2
+      ]
+    },
+    {
+      "path": "content/ms/privacy.js",
+      "slot": 19,
+      "d5": false,
+      "before": {
+        "blob": "82e7545f78628b592450bf1a9efde4f9ff1c69a0",
+        "sha256": "e1d17ff3775ed590259f5683ef049cc7578159aacd51b7e7dabfe44b01de9476"
+      },
+      "after": {
+        "blob": "d8b35064d1a13ae7133b9bd31f0c672f1b22f88d",
+        "sha256": "34cf4ab7e537fb3a8bd535b35817826cf3038c036d3a56709349eaaf49671644"
+      },
+      "lines": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "content/ms/training.js",
+      "slot": 6,
+      "d5": true,
+      "before": {
+        "blob": "b70c397cdb5001879e3610b0f9c3bab88f765b11",
+        "sha256": "ac46b246742b37a52b9814f92f7741b30dfb3b7db3af4b5cbceec736496eef45"
+      },
+      "after": {
+        "blob": "42cac014f035869820e93294b4d1cd48fb4276fa",
+        "sha256": "a3f0e9cb3840a91d7b4e0f6c4ceed41e60ceaa949e6f5ae2f9beb4821bec5725"
+      },
+      "lines": [
+        1,
+        11
+      ]
+    },
+    {
+      "path": "content/ms/w27.js",
+      "slot": 3,
+      "d5": true,
+      "before": {
+        "blob": "9301c1f22dd1c235ada917199fab04a153e45b3d",
+        "sha256": "a6d0c9bc623f1e52ecdb5aa29702fa27dd01d4f225df08ae3ab09a23b3615cbf"
+      },
+      "after": {
+        "blob": "1e40fa668925cd0e74d6645b34f24c4338b4e89c",
+        "sha256": "ed088631e78e04e29c5a03569d6ea500c5e3c6b36207b600078527bcbcd04f09"
+      },
+      "lines": [
+        15,
+        15
+      ]
+    },
+    {
+      "path": "data/courseCatalog.js",
+      "slot": 5,
+      "d5": false,
+      "before": {
+        "blob": "c6d9811cc21a742c423fe3cbc409a59bb430df6b",
+        "sha256": "e7ac59deacd0767b345a320c59e4ed723844fbff21302d52a06c78bbdd270b16"
+      },
+      "after": {
+        "blob": "2631db9e7be6346fc52c2b1be55b1922c4279152",
+        "sha256": "8af7eb806b20c7b0032649687d097fbcec7e1ac138d73501b20a9bfd44c702cf"
+      },
+      "lines": [
+        2,
+        4
+      ]
+    },
+    {
+      "path": "data/faq.js",
+      "slot": 20,
+      "d5": false,
+      "before": {
+        "blob": "29f617ea9f515b4ebb04b10387412e90b3fe4584",
+        "sha256": "41c3b5e7dfefcfa2f9c0ef1f1a6ff6e9f96c3a71ea68433813fa7ffe8cd4dfc9"
+      },
+      "after": {
+        "blob": "ad377d4ab8689552543a04072f773e1c49a84cb3",
+        "sha256": "4e0fc917eaabc4f6d6fe5facc9168a4af1cf0006a4fb242d6670cbc4271d60f2"
+      },
+      "lines": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "data/industries.js",
+      "slot": 12,
+      "d5": false,
+      "before": {
+        "blob": "783e754a90816d4e481ebd3163389957a23a559a",
+        "sha256": "6cf70086c7497b6047327a1b1ab246f796176c23d736d62f1698c2f331e50c84"
+      },
+      "after": {
+        "blob": "5a372d8b8fc8db0a4c4efe28e18dc7a15dd4f8ad",
+        "sha256": "90b82a8b42aa577c8e6f0050e862685b2bc95c269c3c9c6d6cb9023f631cde18"
+      },
+      "lines": [
+        19,
+        23
+      ]
+    }
+  ],
+  "qa": [
+    {
+      "path": "scripts/w27-ms-contract.mts",
+      "before": {
+        "sha256": "6d1c067e1820e9a2a669777bb45344fdeb7ec381a740971689ea2e3e3748b4dd",
+        "blob": "c0320c11fa7a06623857cd863d830d6c8cad1ac8"
+      },
+      "after": {
+        "sha256": "14ec936b646f03275cf646e70721ef50df2d0da639bc8779f988f41b8172dd59",
+        "blob": "f5ec36bdf9998a8e14342ecdb910ec69bbcd923e"
+      }
+    },
+    {
+      "path": "scripts/w27-c1-contract.mts",
+      "before": {
+        "sha256": "ca4bcf3dc860209e2203b5d5fbef536e3898a7832ab29acd6e63ebf36ef3316b",
+        "blob": "e8cf5c0b99b8e3194aef4aff21f57d1caa3e492b"
+      },
+      "after": {
+        "sha256": "50cab764270a2f1f4662b1da371e816980bd3d61aebfba066397225254fb022f",
+        "blob": "24f53194c989f5742392f8dd35d28d7407f59fa7"
+      }
+    },
+    {
+      "path": "scripts/training-catalogue-contract.mts",
+      "before": {
+        "sha256": "779b190b53a1294d8ff5ee6aa3c566d4323010eccaf26d3b193845fd0c99c6fc",
+        "blob": "4d40bc9385a11932b495e7ffc840454bdd64a594"
+      },
+      "after": {
+        "sha256": "3e607044110f2e1cc55fe328ca75a77022ce35fd31959cd5235c0e7a66e98e59",
+        "blob": "b60764808ec3fffce4fdc4ab0e979ed3788a33cd"
+      }
+    },
+    {
+      "path": "scripts/course-session-map-contract.mts",
+      "before": {
+        "sha256": "c70084eae0d627337f6dfa895f1ff9bcd44ef208724049ac5855248b6d05d7ad",
+        "blob": "1b16e244c351a7eb50d7f5d78ce67d444b5b1ac4"
+      },
+      "after": {
+        "sha256": "2e149f3bc563bf50a60739ccd54e0ad412a041e3d07b74de9e5071b17451bac9",
+        "blob": "49ec781f3cb20e24f0e84b24c4866558a9242a14"
+      }
+    },
+    {
+      "path": "scripts/w27-d6-layer.mts",
+      "before": null,
+      "after": {
+        "sha256": "a97b30545b84e94db4360d784b7413cd7e34a27e7a308c16cfe7642e9537d393",
+        "blob": "d7735d3c09f1015f617ccd16861454d359181daf"
+      }
+    },
+    {
+      "path": "scripts/w27-d6-batch.mts",
+      "before": null,
+      "after": {
+        "sha256": "e7189d461b909f760d1909405af9c8b3106498434c1648a8991e5755ec241a27",
+        "blob": "4225dace948c5b8471e6f89cbbd1d954038c9aa8"
+      }
+    },
+    {
+      "path": "scripts/w27-d6-suite.mts",
+      "before": null,
+      "after": {
+        "sha256": "a5d4a5975ca6cead858f891b07d20f409cd4e72b88287d5d8631dc275f318d62",
+        "blob": "c134e47c38c54972e77de34088a475c656e93b23"
+      }
+    },
+    {
+      "path": "scripts/w27-d1-contract.mts",
+      "before": {
+        "sha256": "443529cf64ea565c3d8745db44af6d6757454454d7247591de53af91fe023f08",
+        "blob": "75cea17880fc445f984f0cc0ce12c310c1c9fd54"
+      },
+      "after": {
+        "sha256": "d572c9e6cee2e50b32d0af2a8e78727414596c30b8ee8c3cad5b909141d6702d",
+        "blob": "05d409eff0622d8c56a95b5d99ab8977f3a6ef06"
+      }
+    },
+    {
+      "path": "scripts/w3-public-content-contract.mts",
+      "before": {
+        "sha256": "3c84af40630b98319def8a8b0716f1ebb4a223fc801b740ae0a3d26ba672dc33",
+        "blob": "0453beeb1d86014671a82c76c93b07a702accc17"
+      },
+      "after": {
+        "sha256": "5436552e8f53d630de907003bc545b1a9147aef6ae048ec253c5bbb75071c775",
+        "blob": "529fbd193db472917e80ba2a7af691f27c6e5d2c"
+      }
+    },
+    {
+      "path": "scripts/scaffolding-category-contract.mts",
+      "before": {
+        "sha256": "d5e7ed88577b196a21551644c665880d0c93f11c1b3953e0db87cf94271f8955",
+        "blob": "b5e2953bf29eaa93044e122b715dd5d8601c7a79"
+      },
+      "after": {
+        "sha256": "aecbc163de2b9a6157fb6cde79a33b2536dd3f062da63209c9aa5bf4e41030de",
+        "blob": "5edc84c40263e5be8fbdca629bafaff26676a40a"
+      }
+    },
+    {
+      "path": "scripts/s6-content-contract.mts",
+      "before": {
+        "sha256": "21f383267ad164e7641095834d97bc1f7a63ebe14d905c343038b93056292461",
+        "blob": "e350fcf93c4878b835b95d39500aad8526c03bf9"
+      },
+      "after": {
+        "sha256": "a4bc876427f18eccdc8bf44bb076bd1bf2baf7ca5a97f52f5bcf4fa79de32567",
+        "blob": "4933fc578346a2ad452120817a71edbc2c681a6b"
+      }
+    },
+    {
+      "path": "scripts/w6seo-a1-contract.mts",
+      "before": {
+        "sha256": "4c66bfe00a40ded547d280bb17e907e9ad4a6bf5987444e39239403844dd4151",
+        "blob": "bd8988ea77adb7c36ab64742bc8d27bd48ad9647"
+      },
+      "after": {
+        "sha256": "47ecd3c9420b731fa051391f58bf06225fe6fc9c94051e515afaefa6f374049c",
+        "blob": "adc16bca5af4a2310308f4bc474d104b5c28a3f4"
+      }
+    },
+    {
+      "path": "scripts/ft1a-course-page-contract.mts",
+      "before": {
+        "sha256": "9d6def7c5d3303772e6cdb8e351f5bcfe591b3ee3a0fd5e1fda8ce351e2f2a9a",
+        "blob": "ae208e11b86dc2103e1e8600a603a612aafb596e"
+      },
+      "after": {
+        "sha256": "524ca8a23b83451771ce5864d7f6ce566d0dae6dda9becb51dd6aa057755395d",
+        "blob": "8ef66af3530e29c6e7d0a978b76bb87a57b09de4"
+      }
+    },
+    {
+      "path": "scripts/w8h-homepage-contract.mts",
+      "before": {
+        "sha256": "4322df2473dab89823cbbe4f0abc7e411db0acad0a7fccbb7f79fe8a64908df3",
+        "blob": "804f5b4ddd58d21d1f3cd8ce1cf27dcb6ccf510e"
+      },
+      "after": {
+        "sha256": "726dd10d3cdf22d7528d80ab286729b6bb99f567c4a6f5cdf1be845fd3739392",
+        "blob": "e5b572506c8109cb14a4f7355836ea99a79e7474"
+      }
+    },
+    {
+      "path": "scripts/w27-legacy-unreferenced-contract.mts",
+      "before": {
+        "sha256": "7851ccea035702271611330a408c0148a1e752d81ee9d59aeddc548a133808e9",
+        "blob": "3d1e33d732af98a663c22a60bbe8946ec23a139d"
+      },
+      "after": {
+        "sha256": "b64adfa10710992fa00ae4294afcf2fd12236d9aa4963e43d0e143f4e4e2e5ff",
+        "blob": "d0ae8a8f65731975c449317135bee35c67ee5155"
+      }
+    },
+    {
+      "path": "scripts/w27-approved.test.mts",
+      "before": {
+        "sha256": "7549b8e23eb9e1a936e175016eb6d3a23a794e4f2ab25df5b764875a3f0ef68c",
+        "blob": "265d323a51c12d8175196f7aa8255c75be7f9036"
+      },
+      "after": {
+        "sha256": "54d6547aafe9ebd058183d80d7aafc1df5c3b552a2caba33380d274f8bbbdf0a",
+        "blob": "c93edd0b56f044957b6a8bbd2b6b2fcaca046e62"
+      }
+    },
+    {
+      "path": "scripts/w27-legacy-unreferenced.test.mts",
+      "before": {
+        "sha256": "3265f346caf1a181604360d43cad384e14845a3e187e93cc54924619abdbabaa",
+        "blob": "8a7582d10aa08e3e2ef3860cc6c0baa94fb6b0f7"
+      },
+      "after": {
+        "sha256": "6aa4c6d4a93632a0d01c7e2601d5ae3c9c96946bfb75ae66426a35d486ae6d04",
+        "blob": "b1126b679407c577aa912e95549e89ce98d37890"
+      }
+    },
+    {
+      "path": "scripts/premium-footer-contract.mts",
+      "before": {
+        "sha256": "3d5835b4c67ddf234329bad5c33d03a673f98df0d6f754f9337594533e66b0b7",
+        "blob": "f12ca1be672df7b291437954ad59051544a0ec39"
+      },
+      "after": {
+        "sha256": "753d918924b0d05c610e589898df555c115169140107e9bf75b757fe6b7dd92f",
+        "blob": "88fec63b66c0d280c15ce6ee037b9ede60b808f3"
+      }
+    },
+    {
+      "path": "scripts/premium-header-pilot-contract.mts",
+      "before": {
+        "sha256": "9f45b97d806c3527538edf0bec36c45eee6ebe69f0cb3dc2922c0f1254bfa8af",
+        "blob": "8aaacd23ae6f7f222d997ac9dcf79c025b504d52"
+      },
+      "after": {
+        "sha256": "c3687262673d133f0d27f28595739ac295609a11e18f9a470cee54e855b4c8f9",
+        "blob": "d9739a9f52a8cd362bbb20a2d5b0f8f74237059d"
+      }
+    },
+    {
+      "path": "scripts/inv-a1-foundation.test.mts",
+      "before": {
+        "sha256": "e0c3ab10738665426aa85e8f1a9e67f3572de901382ecb0c2a4afeb12ee9a66c",
+        "blob": "e829f50bd3de831579b37ab674255f7706d45a13"
+      },
+      "after": {
+        "sha256": "9a3a1cb0d36a53c1d671300d42e90e432fed5b99eef323985f1ed9b855dc73d7",
+        "blob": "80ff35c5968634755f789b4c31f2c6bcdaf3b41a"
+      }
+    },
+    {
+      "path": "scripts/public-design-foundation-contract.mts",
+      "before": {
+        "sha256": "c4d64c185bc45890cbf5208ff29981f58af50506008a38a28341ead21a34c287",
+        "blob": "bd79edc47293b1a868daab9b165447e423542c92"
+      },
+      "after": {
+        "sha256": "5c38eaa3052493e51973b8b4a7ee93b70afcca3058fbba8baf3383fcd727c2a9",
+        "blob": "02285783ef29e9dc3210af82feda23a330192fbc"
+      }
+    },
+    {
+      "path": "scripts/public-first-launch-contract.mts",
+      "before": {
+        "sha256": "1dcfe91eb5dc538933b71ba61f15d92c8885da4f86a62e7881022f945b15943e",
+        "blob": "dfc5b640e152014ff2b8c42a23ed519bca59ed9d"
+      },
+      "after": {
+        "sha256": "cb5632f2f34f5cd5104a0d54104dd503ebec62c9a99e658f7aecf58b6431db45",
+        "blob": "3fe09e412577a528055a577103d382eb1694bbbe"
+      }
+    },
+    {
+      "path": "scripts/r2-s2-0-recognition-contract.mts",
+      "before": {
+        "sha256": "74b59e8b7a9eca18ba8a4db23b4d6e0a6b3177cf1c8e43459dfd8a5b788385c5",
+        "blob": "78b280195ad0e80168c7c06c27ca0d59d7e3b0bf"
+      },
+      "after": {
+        "sha256": "a40352f754358552ace85e1520a046827f36f039947211fef8950d53716baaaf",
+        "blob": "73890b3d12c2436500eed0461e3594f6fb8b3582"
+      }
+    },
+    {
+      "path": "scripts/s5b1b-round3-contract.mts",
+      "before": {
+        "sha256": "b9925162df1e6c53f696113c4e16493b55ba3c514998e8b5aa796e2b59dedefe",
+        "blob": "ab67415b46688a01a15e231396378b22a06360af"
+      },
+      "after": {
+        "sha256": "79a91f8407e23ec2e8568e8145661267bbf32657a6153a3498ade3506f0ab39e",
+        "blob": "ff4bc10dcd96dee4928be03e96e6344dec543ffc"
+      }
+    },
+    {
+      "path": "scripts/s5c-visual-contract.mts",
+      "before": {
+        "sha256": "69eb9aeee964d9662ba3b9075424a5bf0a6562e93f0b28203d85b1245dbc756a",
+        "blob": "ea597353b1ad4ac960395596e32bf83a5893ff28"
+      },
+      "after": {
+        "sha256": "331ffc9f896eaa5b8d1e7706a0130db0f8ad3bfdade89465e975e37f31bc9710",
+        "blob": "1c89419e95c0683bd8b56a51d6390737ed9bbc9c"
+      }
+    },
+    {
+      "path": "scripts/ft1r1-foundation.test.mts",
+      "before": {
+        "sha256": "dc5052c0d7510c14bc4970f393bdcf1742e42dd204c58206951a7ecf61b18174",
+        "blob": "53b34fc83e8e9cadb46eafc98d837614232e05a9"
+      },
+      "after": {
+        "sha256": "df58571a41496fd10d853916f15bbe32c0d4e79c3ab857c9c1f073147b9e4b50",
+        "blob": "06912dcda17e507cf8189903d78fff8f0abf7c7f"
+      }
+    },
+    {
+      "path": "scripts/sfft02-approved.test.mts",
+      "before": {
+        "sha256": "2adcec1ac98a31793ffddb371bb8f7a944c2dcaecf8199371aa54531f01c1369",
+        "blob": "662b6e9be4aa9cb0c61771aaec1f9f8ee61ffb9c"
+      },
+      "after": {
+        "sha256": "87713a7c77331a13fc1272c60f1c6abbcf04c2c24b123e0b3d7660f3006d8191",
+        "blob": "dd73596e0aa98ad41a79a5e2eef680edb7b3e3bd"
+      }
+    },
+    {
+      "path": "scripts/sfft02-w2-approved.test.mts",
+      "before": {
+        "sha256": "c6e72eca2150436c3e39bd2e00bf058af6431a6bcb0b760c295def12c7ddc090",
+        "blob": "dff8cc52595f973cda35b18784c7a9bc162e476c"
+      },
+      "after": {
+        "sha256": "ca6e31f6d6d983936a741015602d82fb2434f9fe6df6273c849905dc2055fc67",
+        "blob": "1fc6abe21d35d2b00f469d1bde8f1bee094c418d"
+      }
+    },
+    {
+      "path": "scripts/w27-layer-order.test.mts",
+      "before": {
+        "sha256": "c263c48b618f846631b17399d8aebbbb10713308bc11e3f67aa83762fd377421",
+        "blob": "17480deea88fe7fac3331cff11ece69d0a1592c3"
+      },
+      "after": {
+        "sha256": "7f9d35e34d43da591755b562346b452a9cc4508134b891f747e589e10e12617f",
+        "blob": "3a7dbe9f95a80ec9a9b718d8b4eedc6672d61ef4"
+      }
+    },
+    {
+      "path": "scripts/sfft02-w3-approved.test.mts",
+      "before": {
+        "sha256": "871b9f97f703ee614ca11c5bc7f0b8dd7e60f1204f4cf10a6af2293c846cf23d",
+        "blob": "e8c26e6b7c89b45ef96754f76569a5b868eaf6d5"
+      },
+      "after": {
+        "sha256": "c192bad4cb436c944417ccfd1518442c6bef39d12220d8cfa534090fd14d668e",
+        "blob": "8439c3ad53d897952976b2c74e24f205c1339d59"
+      }
+    },
+    {
+      "path": "scripts/w9g1-ebook-lead-contract.mts",
+      "before": {
+        "sha256": "1c4ac561c5858b61e520e35a39c5d87a61f3dad493d0eea31a5344a09ed448b9",
+        "blob": "e6e20b0760124dbb24a51273ee9edeb1347d156c"
+      },
+      "after": {
+        "sha256": "10c6dfbc97e9e445b0108d4dd1b0b2a9a3376b2255aeace6ca3f8bcd81307a82",
+        "blob": "902f8c1962347681c6c2145db010b7ec42a3ad76"
+      }
+    },
+    {
+      "path": "scripts/w9g3-ebook-contract.mts",
+      "before": {
+        "sha256": "49f24e1ce8675c645dbea947588532358a43faa86ce5186290102f62dcdf1847",
+        "blob": "98afdbdee4fe2c9f012580ddadd20c183a8c87ce"
+      },
+      "after": {
+        "sha256": "287bd50821b55f997583ca63bace5a937cf997c82a606e3669916382572aca8e",
+        "blob": "f633ea1c8bb1f10d4b1a2dfa7cca5667d22376b9"
+      }
+    },
+    {
+      "path": "scripts/w9lp-lc.test.mts",
+      "before": {
+        "sha256": "66f7cb1c9a161c5121b16f152a4db188039129d81b116e424d4090ec3798f342",
+        "blob": "c273d4b3f870f0eec80bb41a739e14a9d7abad5d"
+      },
+      "after": {
+        "sha256": "7b11b6eb80f42f6aad0a6efeb95c0c2201bf07c8f951c77e4008133dfd57917f",
+        "blob": "8f7d0e1fe1ec8775831b9fb18b9e2e1503dff9f4"
+      }
+    },
+    {
+      "path": "scripts/f1-s6.test.mts",
+      "before": {
+        "sha256": "155735583e1ed85ada18ed78e44439406540d758e48b6d07d34e314c8d7665af",
+        "blob": "58321106546581131ff40d901cdb99fdefa4e6ba"
+      },
+      "after": {
+        "sha256": "f4d5792e4e4465a7780822fa5c6b0ffc8025d824fe42472ebb020b95cd807b47",
+        "blob": "d841ae4ef8c398d7a9ef9804c23a61ec7c529608"
+      }
+    },
+    {
+      "path": "scripts/sfux02-d1-approved.test.mts",
+      "before": {
+        "sha256": "ccc103c4c68e684166519df3e13cd9f168cf9e6fbeb28633aea581c89f8b1fcd",
+        "blob": "fe4ca8d191c63dd8f9964d992b2476adc732c04b"
+      },
+      "after": {
+        "sha256": "0dd33d4bab511a984108e6effffee67792b4bc0d6e66db8bb5d7fa8082a0c5fa",
+        "blob": "d0dbae9bb64365cc1dffe5fc6e9562c9b3ccbd9b"
+      }
+    }
+  ],
+  "reports": [
+    {
+      "file": "scripts/w27-ms-contract.mts",
+      "names": [
+        "English is the default: \"/\" passes no language props; the switch is two links, without script, cookie or redirect",
+        "client components never import the Malay content (no extra JavaScript on the English page)",
+        "server HTML language: the root layout's <html> is HtmlLang, which writes lang=\"ms\" only under /ms and on /privacy/ms, and \"en\" everywhere else",
+        "/ms has the sections of \"/\" in the same order",
+        "/ms links to the same destinations as \"/\" (programme information goes to /ms/training)",
+        "same structure: programmes, tracks, steps, reasons and industries have the same items",
+        "durations match, and unknown values stay unknown",
+        "no new numbers in the Malay homepage text",
+        "official names and the exact JKKP scope; no suspended or unsupported claim",
+        "/ms/training covers every catalogue course once, with the same durations and list lengths",
+        "sessions: the shared policy decides, Malay only relabels",
+        "SEO: own canonical per page, one reciprocal hreflang set on both homepages, English x-default",
+        "footer: the Malay Privacy Notice behind the publication switch only; Terms and the eBook are never linked",
+        "no unreleased media path, transcript text or review switch in the Malay files"
+      ]
+    },
+    {
+      "file": "scripts/w27-c1-contract.mts",
+      "names": [
+        "recipients: the two addresses the Owner confirmed (C-1A), each only in the To field of a draft; null still turns email off",
+        "order: individual WhatsApp then email; corporate email then WhatsApp; each recipient is gated on its own",
+        "email field: optional for individuals, mandatory for companies, and checked when given",
+        "draft: right recipient, subject and body in both languages; the same words as WhatsApp; line breaks as CRLF",
+        "draft: visitor text cannot add a header, a line or a link parameter; a long message is offered for copying, never cut",
+        "draft: a typed training area cannot add a header, line or parameter; the length limit is exact and the copy text is complete",
+        "privacy: no Privacy Notice, no message on either channel",
+        "no CRM ingestion: the enquiry form makes no request, stores nothing and never names an API route",
+        "links: no W27 page leads to a form that creates a CRM lead; those forms and their APIs are unchanged since the pin",
+        "links: every corporate button opens the company form in the page's own language",
+        "links: session rows open the enquiry form with the course and date; the old sticky bar stays off every W27 page",
+        "C4DA-01: the real old sticky bar renders nothing on the homepage as \"/\" and as \"/index\" (Vercel), and is unchanged on every other page",
+        "links: ?type accepts exactly \"corporate\"; anything else opens the individual form",
+        "language: the EN/BM links carry the current type, course, date and source, and nothing a visitor typed",
+        "selection: Back and reload reopen the same choices; the address is replaced, never added to, and holds only the four checked values",
+        "selection: no control works before the form is running, and the browser restores no old choice into it",
+        "selection: one state decides the shown type, required email, channels, recipient and draft",
+        "draft: a chosen date is written exactly, in both languages and both channels, and is refused for another course",
+        "privacy: without a Privacy Notice both buttons are disabled and the address is plain text, not an email link",
+        "calendar: Malay menu and footer open /ms/calendar; the Malay calendar buttons stay on /calendar while CTA-B is on hold",
+        "imagery: /about, /training and /gallery show only released TERAS photographs, unchanged since the pin",
+        "no internal wording on the homepages: no release, consent or placeholder text in the sources that render them",
+        "accessibility: header strip in a landmark, visible words in the button name, distinct table region, focusable tables",
+        "certificate: the two error sentences have a real apostrophe, and nothing else in the file changed",
+        "sessions: the stored value \"public\" gets visitor wording in each language; other values stay as recorded",
+        "sitemap: exactly the four approved entries are added; the Malay calendar stays out and noindex",
+        "the pin is the released main this phase is built on"
+      ]
+    },
+    {
+      "file": "scripts/training-catalogue-contract.mts",
+      "names": [
+        "routes: every catalogue slug is served by app/training/[slug] (generateStaticParams from the catalogue)",
+        "cards: the page passes the whole catalogue, nothing hard-coded",
+        "cards: each card title links to its own detail route and is the card's accessible name",
+        "filter: categories come from the catalogue, in catalogue order, after 'All Programmes'",
+        "duration: only the catalogue's own 'N Days' value (shared rule)",
+        "pathways: corporate enquiry, custom-training card and WhatsApp keep their destinations",
+        "wording: the pre-S4C headings are kept",
+        "brand: the slogan is the official tagline",
+        "imagery: the existing hero illustration is captioned as AI-generated and no new image is used",
+        "claims: no regulatory, accreditation or certification claim in the catalogue page copy",
+        "cleanup: removed components have no remaining import"
+      ]
+    },
+    {
+      "file": "scripts/course-session-map-contract.mts",
+      "names": [
+        "catalogue: 8 active courses, 2 excluded topics and the one CRM identity",
+        "equivalence: catalogueCourseForSession = homepage publicScheduleSlug for every session",
+        "equivalence: catalogueCourseForSession = calendar catalogueCourse for every session (same object)",
+        "equivalence: catalogueDurationText = homepage and calendar duration rules for every course and null",
+        "equivalence: sessionsForCourse = course page filter for every course, with and without a resolved course row",
+        "behaviour: the CRM identity wins over the session slug, and its public slug is returned",
+        "usage: homepage, calendar and course page import lib/course-session-map",
+        "usage: no page keeps an inline copy of the mapping or the duration rule",
+        "scope: the course page keeps its own upcoming-date filter and data access"
+      ]
+    },
+    {
+      "file": "scripts/privacy-publication-contract.mts",
+      "names": [
+        "launch (W2 Phase 2): the notice is published with the owner-approved effective date",
+        "the switch fails closed: only a real ISO calendar date publishes",
+        "routes: privacy has its own switch; TERAS_LEGAL_DRAFTS alone still only previews; terms gate unchanged",
+        "sitemap lists /privacy and /privacy/ms only behind the publication switch and never /terms",
+        "legal component shows the draft banner only when a status is given",
+        "structure: 12 sections in each language with identical block shapes",
+        "equivalence: the same numbers, email, URLs and company facts in both languages",
+        "no open markers, invented durations, unverified locations, compliance or DPO claims, or precedence clause",
+        "approved wording: general retention principle, qualified Google Sheets, Maps cookies, /verify logging",
+        "W2 K-B: form submission control is described as the email-based check, with no hashed-IP claim",
+        "W2 K-C: a separate-consent marketing statement in both languages, and no unconditional never-marketing claim",
+        "W2 form links: one shared component, gated on privacyPublished, opening in a new tab on all three forms"
+      ]
+    },
+    {
+      "file": "scripts/w27-d1-contract.mts",
+      "names": [
+        "layer: every D-1 file is exactly the approved content; undoing the named edits restores fc001756; any change is refused",
+        "layer: a missing, extra-status or changed D-1 row in the changed-file list is reported",
+        "D-1A, Option A: the desktop hero is drone video 0003 with its own poster; tablets and phones keep photograph T095",
+        "K-20 (V3): the hero video is muted, plays once and holds its last frame, says what it really does in both languages, and is never requested with reduced motion, data saving or a small screen",
+        "KV-2, D-1A: only photographs T095, T234, T495 and drone video 0003 were added, and the released files are unchanged",
+        "D-1A: course photographs, gallery, /training and /about use the graded version of the same photograph",
+        "D-1A: homepage photographs carry a description of T234 or T495 in both languages, and no place that is not confirmed",
+        "KV-3: the approved homepage text, in English and Malay",
+        "Supervisor: two training days per level in both languages; entry requirements stay to be confirmed",
+        "KV-4: the shared pages show the W27 header with a language switch that keeps the page where a Malay one exists",
+        "KV-4: the five pages without a menu entry stay reachable from the footer, in both languages",
+        "KV-4: every public page file of fc001756 still exists",
+        "KV-5: no other public source links to the old enquiry forms; the forms, their fields and their APIs are unchanged",
+        "KV-5: course, category, catalogue and article links open the new form on the right side",
+        "assistance panel: same channels and recipient as the form; email and WhatsApp are links only with a Privacy Notice",
+        "KV-6: no public page shows a generic course graphic",
+        "certificate: each page makes exactly one lookup with the same arguments, also in Malay; an empty search makes none",
+        "certificate: every status, a missing one, a failed lookup and an unexpected answer are told apart, in both languages",
+        "certificate: only the public fields are shown, the participant ID masked; dates agree in both languages; results are never indexed",
+        "calendar: only approved sessions that are not on hold and have the right number of days are shown",
+        "calendar: with nothing approved no schedule is in the site, else exactly the approved one; the invented sample appears only on a computer that names itself, never on Vercel",
+        "calendar: with the sample on, both pages wait for the request, so no build can store the invented sessions; with it off they never do",
+        "approved schedule: the file in the repository is exactly the 66 sessions of the Owner's decision P1-113, and a session reference is in no other public source",
+        "approved schedule: it is shown only when it is exactly what was approved; one wrong row refuses the whole file",
+        "approved schedule: a consistent file is refused unless the Owner's recorded decision names exactly that content",
+        "approved schedule: the calendar, homepages, course pages and forms show the same approved sessions, for enquiry only, and never ask the CRM",
+        "refused schedule: a corrupted, changed, unapproved or missing schedule shows no date on any page and never falls back to the CRM",
+        "GO D-4: no public calendar source names, styles or carries a holiday, festival or other event; every name on the calendar is a TERAS programme",
+        "GO D-4: the session for foreign participants says so on every page, in the form and in the message; no other session does",
+        "GO D-4: a session that ends early in the next month keeps a label that fits there",
+        "GO D-4 (KAL-01): wherever the headings of the homepage schedule are shown, the columns do not depend on what is in a row",
+        "calendar: Supervisor sessions offer WhatsApp only with a Privacy Notice; without one, the telephone number",
+        "calendar: the spoken name of every bar starts with its visible text (WCAG 2.5.3)",
+        "GO D-5A (K-54): as the year passes, a session that has started keeps its bar and its row but offers no link; after the last one, no session link is left",
+        "calendar: a session keeps to its month rows, across a month end, without overlapping bars",
+        "styles: only the frame style sheet reaches outside its own components, and only into the page after the W27 header",
+        "K-35: outside registration and the CRM, no page or component can open a CRM schedule list",
+        "isolation, current files: who uses the W27 components and the Premium kit, exactly",
+        "K-27: the two older pages carry no form; nothing a visitor can open sends an enquiry to the CRM; both ways to the new form are plain links",
+        "K-23: the compact header keeps the EN/BM links; #418: the homepages pass their content through W27Stream",
+        "course photographs, current files: the seven approved courses and no other; descriptions make no safety or certification claim",
+        "pages: all 51 public pages render; without a Privacy Notice only the notice itself is missing",
+        "pages: one header before one <main>, one footer after it, one H1 in it, every image with an alt attribute, and a skip link to <main>",
+        "pages inside the real root layout: language, skip link first, the page in #main-content, the contact bar on exactly the pages that had it, no repeated id",
+        "header and menu, current file: logo with a name, modal dialog, focus moves in, stays in, returns; Escape closes; no inline script",
+        "links: every internal link on every page opens an existing page or file, and every #anchor exists there",
+        "footer: the same address, telephone and email in both languages; the Privacy Notice link only while the notice is published",
+        "WhatsApp: every link goes through the one component that obeys the Privacy Notice; without a notice no public page has one",
+        "KV-5, rendered: no page links to the old enquiry forms except the language switch of those pages themselves; the other places are named",
+        "enquiry context: each page sends the form exactly the type, course, industry and source written here, and the form keeps them when it opens and when the language changes",
+        "industry pages: the button in the opening section and the button at the end each open the company form with the industry of that page",
+        "industry forms: opened from an industry page, the company form names that industry in the training area, in both languages",
+        "enquiry context: the industry reaches the email and WhatsApp drafts in both languages, with or without a course; the source stays in the address only",
+        "eBook page (HOLD, answers 404): its contact link opens the new form",
+        "session links: the header of the calendar and of a course with sessions points at the list on that page; no page invites online registration while it is off",
+        "GO D-4 (P1-113): both calendar pages link every approved session that has not started to the form, once in the list and once in each month row, and nothing else; the header keeps the calendar link",
+        "GO D-4A (D4A-04): each of the 66 approved sessions has one bar on its own days in each month it runs (67 bars) and one row in the list, and each bar and each row has its own right link; the menu names the calendar",
+        "GO D-4A (D4A-01): with the approved schedule the homepages link the next three sessions that have a course page, each course page its own, and every other link to the form is the one of the empty page",
+        "GO D-3: /training and /ms/training return the same hreflang set, each naming both pages, on the public host",
+        "GO D-5A (D5-01): /calendar and /ms/calendar are open to search engines, each with its own canonical, one hreflang set naming both, and both in the sitemap; a Vercel address stays out of search results",
+        "KV-4 and D1A-08: every certificate link on a Malay page opens the Malay certificate page",
+        "KV-1: the Malay homepage opens the same destinations as the English one, each in its own language where the page exists",
+        "catalogue, current files: one card for every course with its own photograph, also on the course page; the custom training card opens the company form",
+        "KV-4: from either homepage, links lead to every public page; legacy exceptions and the two bookmark-only topics are not linked",
+        "the added files hold no personal data, secret or unreleased media reference"
+      ]
+    },
+    {
+      "file": "scripts/w3-public-content-contract.mts",
+      "names": [
+        "scope: only the two approved files carry W3-a edits",
+        "integrity: reverting the named edits restores each file exactly (nothing else changed)",
+        "public client: no cookie-bound, service-role or direct table access in lib/public-content.ts",
+        "removed: the unused helpers and the always-null courses lookup are gone, with no remaining caller",
+        "no sensitive fields: updated_by, email_admin and raw error messages never leave the helpers",
+        "kept verbatim: the F-1 gate, the schedule result model and the homepage contract",
+        "course page: identity from loaded sessions, catalogue fallback and SEO unchanged",
+        "identity: one course id for the slug; null for no session, other slugs or conflicting ids",
+        "behaviour: same sessions and links as before for matched, unmatched, past-only and CRM-id courses",
+        "behaviour (documented difference): a title-only match from a different CRM course is no longer shown",
+        "errors: an RPC error is an explicit error state, no table read, and the identity falls back to null",
+        "data: identity from the RPC rows (course_slug), registration still withheld while F-1 is off"
+      ]
+    },
+    {
+      "file": "scripts/scaffolding-category-contract.mts",
+      "names": [
+        "catalogue: 10 historical entries, 8 active entries, unique slugs",
+        "selection: exactly six courses carry the catalogue category 'Scaffolding Competency'",
+        "selection: the six are, in catalogue order, the entries recorded in the S4C-1 evidence",
+        "identifiers: slugs unique, titles as catalogued, the CRM identity kept on its course",
+        "facts: every selected course has a catalogue summary and a duration stated in days",
+        "pathways: three scaffolding and three inspection courses, disjoint, covering all six, in catalogue order",
+        "page: courses come from the catalogue through the shared selection, one card each, no duplicates",
+        "links: each card links to its existing course route, named by the course title",
+        "pathways and CTAs: course list, catalogue, calendar and corporate enquiry keep existing destinations",
+        "registration: the category page offers no registration link and no payment logic of its own",
+        "route: unchanged, and still linked from the homepage card, the menu, the sitemap and site search",
+        "content: the former unverified programme content is gone",
+        "claims: no regulatory, accreditation, certification, level or progression claim in the category copy"
+      ]
+    },
+    {
+      "file": "scripts/s6-content-contract.mts",
+      "names": [
+        "eBook gate: flag is TERAS_EBOOK_PREVIEW=local only; route has no paths and rejects dynamic ones when off",
+        "eBook gate: every link to /ebook lives in EbookPromo, which renders nothing unless the preview flag is on",
+        "eBook PDF: not shipped with the site (no PDF anywhere in public/, no file route), release facts match the approval record",
+        "eBook cover: rendered from the verified release PDF page 1, 640x907 WebP with no metadata, AI disclosure shown",
+        "eBook demo form: no network or storage, no form action, honest completion text, optional marketing consent unticked",
+        "News & Articles: existing /insights system reused, labels renamed, real 404 kept, articles stay noindex and out of the sitemap",
+        "News & Articles data: unique slugs, no invented dates; stubs are labelled in the listing",
+        "courses: every related reference resolves to a catalogue course; every article course link exists",
+        "protected areas untouched by S6: registration, payments, verify, feedback, admin, API, Supabase, globals"
+      ]
+    },
+    {
+      "file": "scripts/w6seo-a1-contract.mts",
+      "names": [
+        "scope: exactly the four approved files carry W6-SEO-a1 named edits",
+        "integrity: reverting the named edits restores each file exactly (nothing else changed)",
+        "unchanged: article data and routes, sitemap, robots, gallery and course catalogue",
+        "course descriptions: one per catalogue course, 120-155 characters, names TERAS UNIVERSAL and the course, no claims",
+        "course titles: absolute '<Course> Training | TERAS UNIVERSAL' (at most 63 characters); canonical and share path kept",
+        "calendar: search title and description only; the page heading is unchanged",
+        "verify: own share metadata (og:url /verify), canonical and robots rule unchanged",
+        "articles: placeholders left out of the listing only; URLs, noindex and pending status unchanged"
+      ]
+    },
+    {
+      "file": "scripts/ft1a-course-page-contract.mts",
+      "names": [
+        "photos: exactly the seven approved courses, each mapped to its approved photograph",
+        "photos: served files are the frozen R2 S2-2 assets (SHA-256)",
+        "photos: alt text is descriptive, brand-free and makes no safety or certification claim",
+        "faq: exactly the six approved questions, each present word for word in data/faq.js",
+        "faq: the component reads data/faq.js and writes no answer of its own",
+        "routes: individuals go to /contact, companies to /request-proposal, registration only via the page's decision",
+        "routes: no form, fetch, API, RPC or database access in the new code",
+        "styling: the new components do not import the Premium kit (public-design-foundation importer list)",
+        "wording: the new copy makes no regulatory, accreditation, certification-approval or safety-assurance claim",
+        "page: the five FT-1A-2 named edits are each present exactly once",
+        "page: unmapped courses keep the existing abstract panel exactly as before"
+      ]
+    },
+    {
+      "file": "scripts/w8h-homepage-contract.mts",
+      "names": [
+        "scope: exactly app/page.js and hero.module.css carry W8-H named edits",
+        "integrity: reverting the named edits restores each file exactly (nothing else changed)",
+        "unchanged: CourseTable, DeliveryOptions, programme cards, homepage copy and styles",
+        "homepage: the course list is rendered once; CourseTable kept in the repository but not rendered",
+        "homepage: #courses keeps its id, a visually hidden h2, and one line naming every course without a card",
+        "W27 homepage: no course table rendered; CourseTable and the legacy homepage components stay in the repository",
+        "W27 homepage: every catalogue course is named or linked from / or /training",
+        "W27 homepage: the old homepage anchors exist (#courses, #upcoming-training, #programmes, #contact, #recognition)",
+        "hero: R3 two-line desktop headline (720px column; 620px and 52px at 1181-1499px); phone heading unchanged"
+      ]
+    },
+    {
+      "file": "scripts/w27-legacy-unreferenced-contract.mts",
+      "names": [
+        "legacy: the 16 legacy homepage files exist and are identical to the released main",
+        "legacy: no page, component, library or content module imports a legacy file (three named shared modules only)",
+        "legacy: each shared module is imported by exactly its named importers",
+        "rollback: undoing W27 restores the legacy homepage and every module it imports still exists"
+      ]
+    },
+    {
+      "file": "scripts/w27-approved.test.mts",
+      "names": [
+        "W27: the pinned baseline is one full commit and fails closed otherwise",
+        "W27: exactly the 27 exact paths (homepage, root layout, StickyCta, 6 C-1 files, 18 contract scripts); base blob = the file at the pin",
+        "W27: positive — the approved files are approved and revert exactly to released main",
+        "W27: any other path is returned unchanged (no prefix, directory or normalised match)",
+        "W27: negative mutations of the content fail closed",
+        "W27: negative mutations of the entry table are refused (no wildcard, directory or weakened entry)",
+        "W27: the legacy homepage is preserved in the repository (rollback stays one revert)",
+        "W27 range (v4 3a): the working tree against 10ba180c is exactly the W27 manifest, every path content-checked",
+        "W27 range (v4 3a): committed 10ba180c..HEAD is exactly the W27 manifest, content-checked (before a commit: nothing committed)",
+        "W27 range (v4 3b/3c): package.json and every earlier scripts/*-approved.mts equal 10ba180c, at HEAD and in the working tree",
+        "W27 range (v4 3d): e45dd30a..HEAD and e45dd30a..working tree are exactly the D1 paths and the W27 paths; the D1 manifest holds at 10ba180c",
+        "W27 range negative: one changed byte, a missing, extra (D1 content, earlier layer, new admin file) or renamed path, a wrong status, a malformed table or a wrong pin each fail"
+      ]
+    },
+    {
+      "file": "scripts/w27-legacy-unreferenced.test.mts",
+      "names": [
+        "P2-d: the list is exactly the 16 legacy files and the shared list names three files and their importers",
+        "P2-d content: identical files pass in LF and CRLF; an edit, an appended byte or a deletion fails",
+        "P2-d imports: the current tree passes; every way of importing a legacy file is caught",
+        "P2-d rollback: revertW27 restores the legacy page and its modules; a missing module or an unapproved page fails"
+      ]
+    },
+    {
+      "file": "scripts/w27-d6-suite.mts",
+      "names": [
+        "D6-01",
+        "D6-02",
+        "D6-03",
+        "D6-04",
+        "D6-05",
+        "D6-06"
+      ]
+    }
+  ],
+  "historical": [
+    {
+      "file": "scripts/premium-footer-contract.mts",
+      "names": [
+        "logo: the official white vector from the logo pack, whole, at its intrinsic ratio, served as is",
+        "server component: no client JavaScript added",
+        "identity: company name and slogan match the verified company profile",
+        "contact: owner-confirmed email, phone and website; email and tel: number from the shared contact source",
+        "links: every footer destination is an existing route (and every #anchor exists on its page)",
+        "links: no policy, eBook, placeholder or invented destination (apart from the gated W2 Privacy Notice link)",
+        "W2 Phase 1: the Privacy Notice link is the same-tab /privacy link and renders only while privacyPublished",
+        "statements: only the existing copyright and AI-imagery note, no new legal or compliance claim",
+        "accessibility: labelled navigation groups with headings, an address element, new-tab notice, no extra <main>",
+        "visibility: the footer link groups override the legacy global nav rule that hides every <nav> below 921px",
+        "scope: the approved informational routes use PremiumFooter exactly once and no longer import the shared footer",
+        "landmarks (S5B-1B Round 2): on every approved route the footer sits after </main>, never inside it",
+        "scope: registration and the dead verify page keep the shared footer and are unchanged against HEAD",
+        "the shared footer is untouched by this phase (blob hash recorded in the S4D-2A/2D preflight)",
+        "W27: \"/\" renders W27Footer exactly once, after </main>; no PremiumFooter or shared footer on \"/\"",
+        "W27: every W27 footer link is an existing route (and every #anchor exists on its page)",
+        "W27: no policy, eBook, placeholder or invented destination in the W27 footer (apart from the gated Privacy link)",
+        "W27 P2-c: the W27 Privacy link is the shared same-tab /privacy link and renders only while privacyPublished",
+        "W27: every \"/#anchor\" linked from another page exists on \"/\" or is redirected by a legacy-anchor map"
+      ],
+      "outcomes": [
+        {
+          "name": "logo: the official white vector from the logo pack, whole, at its intrinsic ratio, served as is",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "server component: no client JavaScript added",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "identity: company name and slogan match the verified company profile",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "contact: owner-confirmed email, phone and website; email and tel: number from the shared contact source",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "links: every footer destination is an existing route (and every #anchor exists on its page)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "links: no policy, eBook, placeholder or invented destination (apart from the gated W2 Privacy Notice link)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2 Phase 1: the Privacy Notice link is the same-tab /privacy link and renders only while privacyPublished",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "statements: only the existing copyright and AI-imagery note, no new legal or compliance claim",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "accessibility: labelled navigation groups with headings, an address element, new-tab notice, no extra <main>",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "visibility: the footer link groups override the legacy global nav rule that hides every <nav> below 921px",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "scope: the approved informational routes use PremiumFooter exactly once and no longer import the shared footer",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "landmarks (S5B-1B Round 2): on every approved route the footer sits after </main>, never inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "scope: registration and the dead verify page keep the shared footer and are unchanged against HEAD",
+          "outcome": "FAIL",
+          "cause": "ad12c981ff80226b98ba36176f1bf9e586ec33a3873c5b4aa90a455ef1781ddd"
+        },
+        {
+          "name": "the shared footer is untouched by this phase (blob hash recorded in the S4D-2A/2D preflight)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: \"/\" renders W27Footer exactly once, after </main>; no PremiumFooter or shared footer on \"/\"",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: every W27 footer link is an existing route (and every #anchor exists on its page)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: no policy, eBook, placeholder or invented destination in the W27 footer (apart from the gated Privacy link)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27 P2-c: the W27 Privacy link is the shared same-tab /privacy link and renders only while privacyPublished",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: every \"/#anchor\" linked from another page exists on \"/\" or is redirected by a legacy-anchor map",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/premium-header-pilot-contract.mts",
+      "names": [
+        "app/about/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/about/page.js: the header comes before <main>, not inside it",
+        "app/about/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/about/page.js: apart from the header swap the file is identical to HEAD",
+        "app/services/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/services/page.js: the header comes before <main>, not inside it",
+        "app/services/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/services/page.js: apart from the header swap the file is identical to HEAD",
+        "app/corporate-training/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/corporate-training/page.js: the header comes before <main>, not inside it",
+        "app/corporate-training/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/corporate-training/page.js: apart from the header swap the file is identical to HEAD",
+        "app/services/scaffolding/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/services/scaffolding/page.js: the header comes before <main>, not inside it",
+        "app/services/scaffolding/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/services/scaffolding/page.js: apart from the header swap the file is identical to HEAD",
+        "app/industries/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/industries/page.js: the header comes before <main>, not inside it",
+        "app/industries/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/industries/page.js: apart from the header swap the file is identical to HEAD",
+        "app/industries/[slug]/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/industries/[slug]/page.js: the header comes before <main>, not inside it",
+        "app/industries/[slug]/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/industries/[slug]/page.js: apart from the header swap the file is identical to HEAD",
+        "app/resources/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/resources/page.js: the header comes before <main>, not inside it",
+        "app/resources/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/resources/page.js: apart from the header swap the file is identical to HEAD",
+        "app/faq/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/faq/page.js: the header comes before <main>, not inside it",
+        "app/faq/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/faq/page.js: apart from the header swap the file is identical to HEAD",
+        "app/gallery/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/gallery/page.js: the header comes before <main>, not inside it",
+        "app/gallery/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/gallery/page.js: apart from the header swap the file is identical to HEAD",
+        "app/stories/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/stories/page.js: the header comes before <main>, not inside it",
+        "app/stories/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/stories/page.js: apart from the header swap the file is identical to HEAD",
+        "app/search/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/search/page.js: the header comes before <main>, not inside it",
+        "app/search/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/search/page.js: apart from the header swap the file is identical to HEAD",
+        "app/contact/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/contact/page.js: the header comes before <main>, not inside it",
+        "app/contact/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/contact/page.js: apart from the header swap the file is identical to HEAD",
+        "app/request-proposal/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/request-proposal/page.js: the header comes before <main>, not inside it",
+        "app/request-proposal/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/request-proposal/page.js: apart from the header swap the file is identical to HEAD",
+        "app/request-proposal/success/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/request-proposal/success/page.js: the header comes before <main>, not inside it",
+        "app/request-proposal/success/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/request-proposal/success/page.js: apart from the header swap the file is identical to HEAD",
+        "app/insights/page.js: imports the shared PremiumHeader and renders it exactly once",
+        "app/insights/page.js: the header comes before <main>, not inside it",
+        "app/insights/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+        "app/insights/page.js: apart from the header swap the file is identical to HEAD",
+        "route layouts (metadata, canonical) are unchanged against HEAD",
+        "PremiumHeader is used by the approved Premium pages, the pilot pages, the S4D-2B routes and the S4D-2C lead pages only",
+        "lead pages still render their own form or confirmation, with the form components, endpoints and redirect untouched",
+        "the utility-page spacing fix is used by /faq, /search, /stories and /insights only, and only restores the reduced top padding",
+        "excluded, transactional and protected routes are unchanged against HEAD",
+        "the legacy header now remains only on the excluded routes",
+        "the shared header, menus and Footer are not modified by the pilot",
+        "W27: \"/\" renders W27Header once, before <main> (the banner landmark), and the footer after </main>",
+        "W27: the skip link still targets <main> on \"/\" (root layout SkipLink, #main-content main)",
+        "W27: the menu is a modal dialog with Escape, a focus trap and focus return; no inline script"
+      ],
+      "outcomes": [
+        {
+          "name": "app/about/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/about/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/about/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/about/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/services/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/services/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/services/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/services/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/corporate-training/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/corporate-training/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/corporate-training/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/corporate-training/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/services/scaffolding/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/services/scaffolding/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/services/scaffolding/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/services/scaffolding/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/industries/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/industries/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/industries/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/industries/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/industries/[slug]/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/industries/[slug]/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/industries/[slug]/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/industries/[slug]/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/resources/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/resources/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/resources/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/resources/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/faq/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/faq/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/faq/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/faq/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/gallery/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/gallery/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/gallery/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/gallery/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/stories/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/stories/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/stories/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/stories/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/search/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/search/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/search/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/search/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/contact/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/contact/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/contact/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/contact/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/request-proposal/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/request-proposal/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/request-proposal/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/request-proposal/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/request-proposal/success/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/request-proposal/success/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/request-proposal/success/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/request-proposal/success/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "app/insights/page.js: imports the shared PremiumHeader and renders it exactly once",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/insights/page.js: the header comes before <main>, not inside it",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/insights/page.js: no legacy header, legacy logo or direct MegaNav / MobileNav use is left",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "app/insights/page.js: apart from the header swap the file is identical to HEAD",
+          "outcome": "FAIL",
+          "cause": "64714361d7a9695500262ba483f0273a397ca7cbe0c6258a600556901c52f60f"
+        },
+        {
+          "name": "route layouts (metadata, canonical) are unchanged against HEAD",
+          "outcome": "FAIL",
+          "cause": "8631fd790cc1611138ebae9bcdb325af526743278e51bafde3f29b6ac22d660d"
+        },
+        {
+          "name": "PremiumHeader is used by the approved Premium pages, the pilot pages, the S4D-2B routes and the S4D-2C lead pages only",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "lead pages still render their own form or confirmation, with the form components, endpoints and redirect untouched",
+          "outcome": "FAIL",
+          "cause": "17d8be9381edcc3f15192df8408e0cfd4178fb538cc70bfa2313ca7f730a5fb8"
+        },
+        {
+          "name": "the utility-page spacing fix is used by /faq, /search, /stories and /insights only, and only restores the reduced top padding",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "excluded, transactional and protected routes are unchanged against HEAD",
+          "outcome": "FAIL",
+          "cause": "e7872bb6019beb6334fcd18a567a1d9c28d139dd374b2077e6f0dc9d629016c3"
+        },
+        {
+          "name": "the legacy header now remains only on the excluded routes",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "the shared header, menus and Footer are not modified by the pilot",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: \"/\" renders W27Header once, before <main> (the banner landmark), and the footer after </main>",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: the skip link still targets <main> on \"/\" (root layout SkipLink, #main-content main)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: the menu is a modal dialog with Escape, a focus trap and focus return; no inline script",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/inv-a1-foundation.test.mts",
+      "names": [
+        "INV-A1: the pinned baseline is one full commit and fails closed otherwise (no HEAD or short-id fallback)",
+        "INV-A1: the approved content is exempt; one changed byte, a missing file or a wrong base is not",
+        "INV-A1: exactly one path; no wildcard, directory, case, prefix or sibling document route",
+        "INV-A1: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+        "INV-A1 named edits: reverting restores the four scripts at the pin exactly (LF and CRLF)",
+        "INV-A1 named edits fail closed: missing, doubled or altered edits throw",
+        "INV-A1 layered revert chain: A1 -> F-T1-r1 -> CE-1 reproduces each earlier contract exactly",
+        "INV-A1: the foundation contract exempts the invoice page only when its contract base holds the released original"
+      ],
+      "outcomes": [
+        {
+          "name": "INV-A1: the pinned baseline is one full commit and fails closed otherwise (no HEAD or short-id fallback)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "INV-A1: the approved content is exempt; one changed byte, a missing file or a wrong base is not",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "INV-A1: exactly one path; no wildcard, directory, case, prefix or sibling document route",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "INV-A1: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "INV-A1 named edits: reverting restores the four scripts at the pin exactly (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "INV-A1 named edits fail closed: missing, doubled or altered edits throw",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "INV-A1 layered revert chain: A1 -> F-T1-r1 -> CE-1 reproduces each earlier contract exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "INV-A1: the foundation contract exempts the invoice page only when its contract base holds the released original",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 0
+    },
+    {
+      "file": "scripts/public-design-foundation-contract.mts",
+      "names": [
+        "css: every selector starts with a local class (no element, :root, html, body or * at top level)",
+        "css: the kit root sets no background, so it never paints over a component's own ground",
+        "css: no :global escape hatch",
+        "css: no @font-face, @import or url() (no font or asset download)",
+        "css: custom properties are declared only with the --px- prefix",
+        "css: does not redefine the global --navy / --gold / --ink tokens",
+        "css: owner-approved brand values",
+        "css: headings Montserrat, body Inter (self-hosted variables)",
+        "css: focus is visible (outline plus contrasting halo)",
+        "globals.css still defines the existing brand tokens",
+        "attendance print layout still resolves var(--navy) from the global tokens",
+        "kit is imported only by the homepage, the training calendar, the course pages, the training catalogue, the scaffolding category, the header-rollout content and lead pages and their own components",
+        "admin, certificate, verification and registration code never import the kit",
+        "W27: components/w27 is imported only by the homepage, its Bahasa Melayu pages (/ms, W27 P2-f) and the flag-gated /w27-preview page",
+        "W27: admin, certificate verification, registration and components/public never import components/w27",
+        "W27: W27 CSS has no @import, no @font-face and no :global selector; components/w27 never imports the public kit",
+        "header css: every selector starts with a local class",
+        "header css: :global() appears only under the local .hdr scope",
+        "header css: the global classes it restyles are only the existing navigation components",
+        "header css: no Option B (light) variant remains",
+        "homepage css modules: every selector starts with a local class (one documented #main-content exception)",
+        "public css never targets admin, certificate, verification, registration or print classes",
+        "protected paths have no changes against the contract base except the S5B-1B Round 1 approved files",
+        "Round 1: app/layout.js changes only the two JSON-LD email values",
+        "Round 1: API route changes never touch recipients, email sending, persistence RPCs or rate limiting",
+        "protected paths have no new files (committed or untracked) since the contract base",
+        "header css: no token redefinitions, @font-face, @import or url()",
+        "fonts: public body face uses the existing self-hosted Inter file and its own variable",
+        "fonts: root and admin layouts are unchanged in their font setup"
+      ],
+      "outcomes": [
+        {
+          "name": "css: every selector starts with a local class (no element, :root, html, body or * at top level)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: the kit root sets no background, so it never paints over a component's own ground",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: no :global escape hatch",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: no @font-face, @import or url() (no font or asset download)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: custom properties are declared only with the --px- prefix",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: does not redefine the global --navy / --gold / --ink tokens",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: owner-approved brand values",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: headings Montserrat, body Inter (self-hosted variables)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "css: focus is visible (outline plus contrasting halo)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "globals.css still defines the existing brand tokens",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "attendance print layout still resolves var(--navy) from the global tokens",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "kit is imported only by the homepage, the training calendar, the course pages, the training catalogue, the scaffolding category, the header-rollout content and lead pages and their own components",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "admin, certificate, verification and registration code never import the kit",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: components/w27 is imported only by the homepage, its Bahasa Melayu pages (/ms, W27 P2-f) and the flag-gated /w27-preview page",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: admin, certificate verification, registration and components/public never import components/w27",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W27: W27 CSS has no @import, no @font-face and no :global selector; components/w27 never imports the public kit",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "header css: every selector starts with a local class",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "header css: :global() appears only under the local .hdr scope",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "header css: the global classes it restyles are only the existing navigation components",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "header css: no Option B (light) variant remains",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "homepage css modules: every selector starts with a local class (one documented #main-content exception)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "public css never targets admin, certificate, verification, registration or print classes",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "protected paths have no changes against the contract base except the S5B-1B Round 1 approved files",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "Round 1: app/layout.js changes only the two JSON-LD email values",
+          "outcome": "FAIL",
+          "cause": "a81a181c924050cb6db14f106f74dab1e6055b3b1e19a7480cffce5df5a4e81a"
+        },
+        {
+          "name": "Round 1: API route changes never touch recipients, email sending, persistence RPCs or rate limiting",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "protected paths have no new files (committed or untracked) since the contract base",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "header css: no token redefinitions, @font-face, @import or url()",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "fonts: public body face uses the existing self-hosted Inter file and its own variable",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "fonts: root and admin layouts are unchanged in their font setup",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/public-first-launch-contract.mts",
+      "names": [
+        "every changed file differs only by its named Public-First edit (revert reproduces the pre-Public-First bytes)",
+        "the listed new files exist",
+        "F-1: the registration switch fails closed (only the exact value 'enabled' turns it on)",
+        "newsletter: collection is off unless TERAS_NEWSLETTER=enabled, and the API refuses after the preview-isolation check",
+        "F-5: canonical origin is centralised, defaults to the current apex host and switches only on the exact www value",
+        "F-2/F-3: drone photographs and the unverified poster are not served and not referenced; slots show the approved panels",
+        "withheld evidence copies are byte-identical (local evidence folder, when present)",
+        "F-4: /verify uses #667085 for its secondary text; verification logic files untouched",
+        "untouched: legal drafts and their markers, eBook gate, articles, certificate logic, site origin and every ToyyibPay file"
+      ],
+      "outcomes": [
+        {
+          "name": "every changed file differs only by its named Public-First edit (revert reproduces the pre-Public-First bytes)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "the listed new files exist",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-1: the registration switch fails closed (only the exact value 'enabled' turns it on)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "newsletter: collection is off unless TERAS_NEWSLETTER=enabled, and the API refuses after the preview-isolation check",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-5: canonical origin is centralised, defaults to the current apex host and switches only on the exact www value",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-2/F-3: drone photographs and the unverified poster are not served and not referenced; slots show the approved panels",
+          "outcome": "FAIL",
+          "cause": "b3c2975b49071f1746df9122012c2e6616fa540937e215d9764053419b57c36b"
+        },
+        {
+          "name": "withheld evidence copies are byte-identical (local evidence folder, when present)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-4: /verify uses #667085 for its secondary text; verification logic files untouched",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "untouched: legal drafts and their markers, eBook gate, articles, certificate logic, site origin and every ToyyibPay file",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/r2-s2-0-recognition-contract.mts",
+      "names": [
+        "R1: every S2-0 file differs from 33514b4 only by its named S2-0 edit",
+        "R2: company recognitions are exactly JKKP (DOSH), HRD Corp and SSM",
+        "R3: confirmed facts carry no CIDB or MOF claim; both are recorded as suspended",
+        "R4: no public source names CIDB or MOF outside comments and the internal pendingClaims list",
+        "R5: recognition status rule unchanged; three current entries now, JKKP historical after 25 May 2027",
+        "R6: the Company Profile PDF is withdrawn from public/, unreferenced, and not duplicated under another name",
+        "R7: the Director's personal JKKP registration number is not published",
+        "R8: /resources keeps About and Industries but no Company Profile download",
+        "R9: the homepage recognition intro states no number of bodies"
+      ],
+      "outcomes": [
+        {
+          "name": "R1: every S2-0 file differs from 33514b4 only by its named S2-0 edit",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R2: company recognitions are exactly JKKP (DOSH), HRD Corp and SSM",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R3: confirmed facts carry no CIDB or MOF claim; both are recorded as suspended",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R4: no public source names CIDB or MOF outside comments and the internal pendingClaims list",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R5: recognition status rule unchanged; three current entries now, JKKP historical after 25 May 2027",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R6: the Company Profile PDF is withdrawn from public/, unreferenced, and not duplicated under another name",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R7: the Director's personal JKKP registration number is not published",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R8: /resources keeps About and Industries but no Company Profile download",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "R9: the homepage recognition intro states no number of bodies",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 0
+    },
+    {
+      "file": "scripts/s5b1b-round3-contract.mts",
+      "names": [
+        "industries: unknown slugs are rejected by the router; every data slug is still generated",
+        "social metadata: each page's share URL is its own canonical path (no inherited homepage og:url)",
+        "social metadata helper: own url, title, description and the share image for Open Graph and Twitter",
+        "draft legal pages and protected routes are untouched by the social metadata",
+        "visual bridge: applied to the 16 legacy-bodied informational pages only, on their own <main>",
+        "visual bridge: scoped to .page, approved palette only, no admin/certificate/registration selectors",
+        "AI disclosure: /about hero and the homepage delivery image are captioned and their alt text says so",
+        "AI disclosure: the scaffolding poster (provenance unknown) is not labelled as AI",
+        "share image: re-rendered 1200 x 630 PNG, same file for Open Graph and Twitter, original replaced"
+      ],
+      "outcomes": [
+        {
+          "name": "industries: unknown slugs are rejected by the router; every data slug is still generated",
+          "outcome": "FAIL",
+          "cause": "e7872bb6019beb6334fcd18a567a1d9c28d139dd374b2077e6f0dc9d629016c3"
+        },
+        {
+          "name": "social metadata: each page's share URL is its own canonical path (no inherited homepage og:url)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "social metadata helper: own url, title, description and the share image for Open Graph and Twitter",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "draft legal pages and protected routes are untouched by the social metadata",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "visual bridge: applied to the 16 legacy-bodied informational pages only, on their own <main>",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "visual bridge: scoped to .page, approved palette only, no admin/certificate/registration selectors",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "AI disclosure: /about hero and the homepage delivery image are captioned and their alt text says so",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "AI disclosure: the scaffolding poster (provenance unknown) is not labelled as AI",
+          "outcome": "FAIL",
+          "cause": "b3c2975b49071f1746df9122012c2e6616fa540937e215d9764053419b57c36b"
+        },
+        {
+          "name": "share image: re-rendered 1200 x 630 PNG, same file for Open Graph and Twitter, original replaced",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/s5c-visual-contract.mts",
+      "names": [
+        "authentic photographs: pinned files, expected size, under 300 KB, and no EXIF/XMP (the drone GPS is gone)",
+        "integration: each figure shows its photograph with descriptive alt text and the photograph caption",
+        "poster of unverified provenance: no longer referenced by public code; file kept byte-identical",
+        "homepage hero: V3-R-2 component and its three image files pinned; R1-3 files kept unchanged for rollback",
+        "AI disclosures elsewhere unchanged: /about hero caption, homepage hero and delivery captions, footer note",
+        "caption style: scoped to the bridge page, same overlay as the AI note, positioning only for the three figures"
+      ],
+      "outcomes": [
+        {
+          "name": "authentic photographs: pinned files, expected size, under 300 KB, and no EXIF/XMP (the drone GPS is gone)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "integration: each figure shows its photograph with descriptive alt text and the photograph caption",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "poster of unverified provenance: no longer referenced by public code; file kept byte-identical",
+          "outcome": "FAIL",
+          "cause": "b3c2975b49071f1746df9122012c2e6616fa540937e215d9764053419b57c36b"
+        },
+        {
+          "name": "homepage hero: V3-R-2 component and its three image files pinned; R1-3 files kept unchanged for rollback",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "AI disclosures elsewhere unchanged: /about hero caption, homepage hero and delivery captions, footer note",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "caption style: scoped to the bridge page, same overlay as the AI note, positioning only for the three figures",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/ft1r1-foundation.test.mts",
+      "names": [
+        "F-T1-r1: the pinned baseline resolves to exactly be7cfd29 and fails closed otherwise (no HEAD fallback)",
+        "F-T1-r1: the manifest is pinned by SHA-256, declares the baseline and lists exactly 35 status-M admin paths (r8)",
+        "F-T1-r1: each of the 35 paths is exempt exactly when its content is the approved T1 content (r8)",
+        "F-T1-r1 named edits: reverting restores the three files at the pinned baseline exactly (LF and CRLF)",
+        "F-T1-r1 named edits fail closed: missing, doubled or altered edits throw; unrelated paths are untouched",
+        "F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 19 supabase/ paths (r10), bound to the baseline, no wildcard",
+        "F-T1-r1 addendum: schemas.ts is reverted only when it is exactly the approved T1 content",
+        "F-T1-r1 addendum: s6 lines are approved only for the exact path, status and content",
+        "F-T1-r1: only the changed-files assertion is relaxed; the new-files assertion, PROTECTED list and CE-1 are unchanged",
+        "T1-c: lib/audit/server.ts is the only exempt new service-role importer, and only with the exact approved content"
+      ],
+      "outcomes": [
+        {
+          "name": "F-T1-r1: the pinned baseline resolves to exactly be7cfd29 and fails closed otherwise (no HEAD fallback)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1: the manifest is pinned by SHA-256, declares the baseline and lists exactly 35 status-M admin paths (r8)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1: each of the 35 paths is exempt exactly when its content is the approved T1 content (r8)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1 named edits: reverting restores the three files at the pinned baseline exactly (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1 named edits fail closed: missing, doubled or altered edits throw; unrelated paths are untouched",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1 addendum: manifest pinned, 1 schemas.ts + 19 supabase/ paths (r10), bound to the baseline, no wildcard",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1 addendum: schemas.ts is reverted only when it is exactly the approved T1 content",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1 addendum: s6 lines are approved only for the exact path, status and content",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "F-T1-r1: only the changed-files assertion is relaxed; the new-files assertion, PROTECTED list and CE-1 are unchanged",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "T1-c: lib/audit/server.ts is the only exempt new service-role importer, and only with the exact approved content",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 0
+    },
+    {
+      "file": "scripts/sfft02-approved.test.mts",
+      "names": [
+        "SF-FT02: the pinned baseline is one full commit and fails closed otherwise",
+        "SF-FT02: exactly the 9 W1 B1 + 5 W1 B2-INV paths, status M, base blob = file at the pin",
+        "SF-FT02: a malformed entry table is refused as a whole (fail closed)",
+        "SF-FT02: approved content is exempt; one changed byte, a missing file, a wrong base or a wrong pin is not",
+        "SF-FT02: exact paths only; no wildcard, directory, prefix, alias, sibling or other bundle's path",
+        "SF-FT02 named edits: reverting restores every changed script at the pin exactly (LF and CRLF)",
+        "SF-FT02 named edits fail closed: missing, doubled or altered edits throw",
+        "SF-FT02: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+        "SF-FT02 layered revert chain: SF-FT02 -> INV-A1 reproduces each earlier contract exactly",
+        "SF-FT02: the real foundation contract exempts the B1 paths only while their contract base holds the original",
+        "SF-FT02 s6: exactly the 8 B2-INV protected-area paths, each approved only with its exact status line and content",
+        "NE-B2: exactly the two payment files; reverting restores them at the pin (LF and CRLF); fails closed",
+        "K8 / public-first keep K7 and the decision-module check; the only change is the two-sided NE-B2 revert"
+      ],
+      "outcomes": [
+        {
+          "name": "SF-FT02: the pinned baseline is one full commit and fails closed otherwise",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02: exactly the 9 W1 B1 + 5 W1 B2-INV paths, status M, base blob = file at the pin",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02: a malformed entry table is refused as a whole (fail closed)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02: approved content is exempt; one changed byte, a missing file, a wrong base or a wrong pin is not",
+          "outcome": "FAIL",
+          "cause": "34d6dd38714a887629ef9b340e7b9f52862be563f8a42be67489ddb55309cf67"
+        },
+        {
+          "name": "SF-FT02: exact paths only; no wildcard, directory, prefix, alias, sibling or other bundle's path",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02 named edits: reverting restores every changed script at the pin exactly (LF and CRLF)",
+          "outcome": "FAIL",
+          "cause": "061dc43a3e3386dc18855b836bfa8e9cf58fe45922d62afc10392dcf04988877"
+        },
+        {
+          "name": "SF-FT02 named edits fail closed: missing, doubled or altered edits throw",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02 layered revert chain: SF-FT02 -> INV-A1 reproduces each earlier contract exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02: the real foundation contract exempts the B1 paths only while their contract base holds the original",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02 s6: exactly the 8 B2-INV protected-area paths, each approved only with its exact status line and content",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "NE-B2: exactly the two payment files; reverting restores them at the pin (LF and CRLF); fails closed",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "K8 / public-first keep K7 and the decision-module check; the only change is the two-sided NE-B2 revert",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/sfft02-w2-approved.test.mts",
+      "names": [
+        "W2: the pin is the W1 release (main 93cd46a3) as one full commit, and fails closed otherwise",
+        "W2 R1-4: exactly the 11 W2 foundation paths; base blob = file at the W1 release; the two W1 files start from their W1-approved blob",
+        "W2 R1-4: the W1 layer is not changed (entries, named edits and logic)",
+        "W2: a malformed foundation table is refused as a whole (fail closed)",
+        "W2: approved content is exempt; one changed byte, the W1 original, a missing file, a wrong base or a wrong pin is not",
+        "W2: exact paths only; no wildcard, directory, prefix, sibling or other layer's path",
+        "W2 s6: exactly the 10 W2 protected-area paths, each approved only with its exact status line and content",
+        "W2 named edits: exactly the listed files; reverting restores each at the W1 release exactly (LF and CRLF)",
+        "W2 named edits fail closed: missing, doubled or altered edits throw",
+        "W2: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+        "W2 layered revert chain: W2 -> SF-FT02 -> INV-A1 reproduces each earlier foundation contract exactly",
+        "W2: the real foundation and s6 contracts accept the W2 bundle only through this layer",
+        "W2: every added file exists"
+      ],
+      "outcomes": [
+        {
+          "name": "W2: the pin is the W1 release (main 93cd46a3) as one full commit, and fails closed otherwise",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2 R1-4: exactly the 11 W2 foundation paths; base blob = file at the W1 release; the two W1 files start from their W1-approved blob",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2 R1-4: the W1 layer is not changed (entries, named edits and logic)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2: a malformed foundation table is refused as a whole (fail closed)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2: approved content is exempt; one changed byte, the W1 original, a missing file, a wrong base or a wrong pin is not",
+          "outcome": "FAIL",
+          "cause": "c798addf7cedb5cdd58e976a67868ba6ec3ed59cbfbfc0577ccec74e80f3501d"
+        },
+        {
+          "name": "W2: exact paths only; no wildcard, directory, prefix, sibling or other layer's path",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2 s6: exactly the 10 W2 protected-area paths, each approved only with its exact status line and content",
+          "outcome": "FAIL",
+          "cause": "93c016708d3b5f49a25642dfd3ee344ead3e6827e558ed8a48c070ca8fb27638"
+        },
+        {
+          "name": "W2 named edits: exactly the listed files; reverting restores each at the W1 release exactly (LF and CRLF)",
+          "outcome": "FAIL",
+          "cause": "061dc43a3e3386dc18855b836bfa8e9cf58fe45922d62afc10392dcf04988877"
+        },
+        {
+          "name": "W2 named edits fail closed: missing, doubled or altered edits throw",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2 layered revert chain: W2 -> SF-FT02 -> INV-A1 reproduces each earlier foundation contract exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W2: the real foundation and s6 contracts accept the W2 bundle only through this layer",
+          "outcome": "FAIL",
+          "cause": "297c4fea9015d26261e1a36df4c4ec481c228c14de9a3e1e3fbf60ec8e019ed4"
+        },
+        {
+          "name": "W2: every added file exists",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/w27-layer-order.test.mts",
+      "names": [
+        "D-1 scope: exactly seven layer readers, all covered by the content-gated W27 table; 18 scripts = 6 A-items + 7 readers + the D1 test reader + 3 HtmlLang readers + 1 C-1 reader",
+        "D-1 positive: each reader is the released main plus only the W27 ordering (LF and CRLF)",
+        "D-1 revert: revertW27 restores each reader to the pinned bytes, keeping LF or CRLF",
+        "D-1 negative: wrapper dropped, order reversed, doubled, wrong path, weakened or extra assertion, import changed",
+        "D-2 D1 reader: the released main plus only one import, the two reader wraps and the v4 HEAD bindings; revertW27 restores it exactly (LF and CRLF)",
+        "D-2 D1 reader negative: wrap dropped, doubled, extra wrap, import changed or doubled, weakened or extra assertion, v4 binding undone, moved or added",
+        "D-3 HtmlLang readers: released main plus one import and one wrap each; revertW27 restores them exactly (LF and CRLF)",
+        "D-3 HtmlLang readers negative: wrap dropped, doubled, moved, import changed or doubled, weakened or extra assertion",
+        "Adendum 1 B/D.1: exact Round 1 wrapper, pinned identity and baseline failure detail (LF and CRLF)",
+        "Penjelasan 3 D.2(i): an extra non-W27 line at either end fails Round 1 with different rejection detail (LF and CRLF)",
+        "Adendum 1 D.2(ii/iii): one HtmlLang byte or a dropped Round 1 wrapper is detected (LF and CRLF)"
+      ],
+      "outcomes": [
+        {
+          "name": "D-1 scope: exactly seven layer readers, all covered by the content-gated W27 table; 18 scripts = 6 A-items + 7 readers + the D1 test reader + 3 HtmlLang readers + 1 C-1 reader",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D-1 positive: each reader is the released main plus only the W27 ordering (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D-1 revert: revertW27 restores each reader to the pinned bytes, keeping LF or CRLF",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D-1 negative: wrapper dropped, order reversed, doubled, wrong path, weakened or extra assertion, import changed",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D-2 D1 reader: the released main plus only one import, the two reader wraps and the v4 HEAD bindings; revertW27 restores it exactly (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D-2 D1 reader negative: wrap dropped, doubled, extra wrap, import changed or doubled, weakened or extra assertion, v4 binding undone, moved or added",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D-3 HtmlLang readers: released main plus one import and one wrap each; revertW27 restores them exactly (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D-3 HtmlLang readers negative: wrap dropped, doubled, moved, import changed or doubled, weakened or extra assertion",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "Adendum 1 B/D.1: exact Round 1 wrapper, pinned identity and baseline failure detail (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "Penjelasan 3 D.2(i): an extra non-W27 line at either end fails Round 1 with different rejection detail (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "Adendum 1 D.2(ii/iii): one HtmlLang byte or a dropped Round 1 wrapper is detected (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 0
+    },
+    {
+      "file": "scripts/sfft02-w3-approved.test.mts",
+      "names": [
+        "W3: the pin is the W2 release (main 1b0460f1) as one full commit, and fails closed otherwise",
+        "W3: exactly the 6 W3 admin paths; each base blob is the file at the W2 release; current content is the approved content",
+        "W3: the earlier layers, the A1 pin and the original QR asset are not changed (N116-5: a new A1 pin is a CANDIDATE only)",
+        "W3: a malformed foundation table is refused as a whole (fail closed)",
+        "W3: approved content is exempt; one changed byte, the W2 original, a missing file, a wrong base or a wrong pin is not",
+        "W3: exact paths only; no wildcard, directory, prefix, sibling or other layer's path",
+        "W3 named edits: exactly the listed files; reverting restores each at the W2 release exactly (LF and CRLF)",
+        "W3 named edits fail closed: missing, doubled or altered edits throw",
+        "W3: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+        "W3 layered revert chain: W3 -> W2 -> SF-FT02 reproduces each earlier foundation contract exactly",
+        "W3: the real foundation contract accepts the W3 bundle only through this layer, and only on the W2 release",
+        "W3 (N117-9): the W2 named-edits test reports exactly what it reported on the W2 release; W3 hides nothing",
+        "W3: every added file exists"
+      ],
+      "outcomes": [
+        {
+          "name": "W3: the pin is the W2 release (main 1b0460f1) as one full commit, and fails closed otherwise",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W3: exactly the 6 W3 admin paths; each base blob is the file at the W2 release; current content is the approved content",
+          "outcome": "FAIL",
+          "cause": "5c3c00127f6c2e88d1407d3c2c139b2f0332272f1065a40cf1073a685d91357c"
+        },
+        {
+          "name": "W3: the earlier layers, the A1 pin and the original QR asset are not changed (N116-5: a new A1 pin is a CANDIDATE only)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W3: a malformed foundation table is refused as a whole (fail closed)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W3: approved content is exempt; one changed byte, the W2 original, a missing file, a wrong base or a wrong pin is not",
+          "outcome": "FAIL",
+          "cause": "9e3eabc3f225927466dca9b554f07626a513be13e3be40a687b75923a21f1361"
+        },
+        {
+          "name": "W3: exact paths only; no wildcard, directory, prefix, sibling or other layer's path",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W3 named edits: exactly the listed files; reverting restores each at the W2 release exactly (LF and CRLF)",
+          "outcome": "FAIL",
+          "cause": "a8384420a451232f3ebc4a78822f1f00fcc312a5926ada78cb360a774b656b5c"
+        },
+        {
+          "name": "W3 named edits fail closed: missing, doubled or altered edits throw",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W3: only the changed-files assertion is relaxed; the new-files assertion and the PROTECTED list are unchanged",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W3 layered revert chain: W3 -> W2 -> SF-FT02 reproduces each earlier foundation contract exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W3: the real foundation contract accepts the W3 bundle only through this layer, and only on the W2 release",
+          "outcome": "FAIL",
+          "cause": "f341e915dbef303a5ced28d77ad445f84a91e4c5a0ad6473d6e91148b534843f"
+        },
+        {
+          "name": "W3 (N117-9): the W2 named-edits test reports exactly what it reported on the W2 release; W3 hides nothing",
+          "outcome": "FAIL",
+          "cause": "8b1366c856a9d5b65f2fdd676bc8e85dda07d4de8ab1bd3c90d02b36c66b079b"
+        },
+        {
+          "name": "W3: every added file exists",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/w9g1-ebook-lead-contract.mts",
+      "names": [
+        "scope: exactly the four approved files carry W9-G1 named edits",
+        "integrity: reverting the named edits restores each file exactly (nothing else changed)",
+        "unchanged: preview gate, release facts, promo, Privacy Notice (EN/BM), sitemap, robots",
+        "switch: TERAS_EBOOK_PUBLIC must be exactly \"on\"; POST answers 404 first; other methods always 404",
+        "security: request logic and route hold no credentials, storage or provider code; no PII in logs",
+        "form: full name, WhatsApp/phone and email required; consent A required; B optional, unticked, email only",
+        "demo: still a local demonstration with no network, storage or API call",
+        "schema: ebookLeadSchema lives in lib/validation/schemas.ts and normalises the phone with lib/my-phone.js",
+        "W9-G1.1 privacy: native submission is POST, the button is disabled until React mounts, noscript explains",
+        "W9-G1.1 phone: one shared validator following MCMC NEAP 2023 (01Y 7/8 digits, 015Z + 7, geographic)"
+      ],
+      "outcomes": [
+        {
+          "name": "scope: exactly the four approved files carry W9-G1 named edits",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "integrity: reverting the named edits restores each file exactly (nothing else changed)",
+          "outcome": "FAIL",
+          "cause": "7a0e0457960e354330c53b8c2ebf028463c9c5874919f52499dd6041c7a0d1ac"
+        },
+        {
+          "name": "unchanged: preview gate, release facts, promo, Privacy Notice (EN/BM), sitemap, robots",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "switch: TERAS_EBOOK_PUBLIC must be exactly \"on\"; POST answers 404 first; other methods always 404",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "security: request logic and route hold no credentials, storage or provider code; no PII in logs",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "form: full name, WhatsApp/phone and email required; consent A required; B optional, unticked, email only",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "demo: still a local demonstration with no network, storage or API call",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "schema: ebookLeadSchema lives in lib/validation/schemas.ts and normalises the phone with lib/my-phone.js",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W9-G1.1 privacy: native submission is POST, the button is disabled until React mounts, noscript explains",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "W9-G1.1 phone: one shared validator following MCMC NEAP 2023 (01Y 7/8 digits, 015Z + 7, geographic)",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/w9g3-ebook-contract.mts",
+      "names": [
+        "kit allowlist (W9-G3.2): exactly the verify page was added, no wildcard; any other kit importer is still rejected",
+        "protected paths (W9-G3.3): exactly the two W9-G3 API routes are excepted; the assertion is otherwise unchanged",
+        "scope: exactly the three pinned files carry W9-G3 named edits; every added file exists",
+        "integrity: reverting the named edits restores every pinned file exactly",
+        "service role: exactly one new importer (lib/ebook-runtime.server.js); nothing else in the eBook flow",
+        "privileged module: guard before client, browser refusal, explicit allowlists, 60-second signing",
+        "contract: frozen v1.0 values (version, RPCs, token shape, publication, 60 s)",
+        "client boundary: no client component imports a server-only module; only the eBook routes import the runtime",
+        "routes: switch first, every other method 404, same-origin, no-store/no-referrer on verify and download",
+        "verification: GET never consumes; token removed from the address bar; consumed only by POST",
+        "download: token only in a POST body; GET is 404; signed URL never logged or placed in our URLs",
+        "token transport (v1.0.2): fragment links only; legacy ?t= refused; no client storage; no token in logs",
+        "email DNS: implicit MX, Null MX, NXDOMAIN, transient accepted, transient not cached",
+        "live form: POST + disabled until mounted, uniform states, optional unticked marketing, honeypot, no phone consent"
+      ],
+      "outcomes": [
+        {
+          "name": "kit allowlist (W9-G3.2): exactly the verify page was added, no wildcard; any other kit importer is still rejected",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "protected paths (W9-G3.3): exactly the two W9-G3 API routes are excepted; the assertion is otherwise unchanged",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "scope: exactly the three pinned files carry W9-G3 named edits; every added file exists",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "integrity: reverting the named edits restores every pinned file exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "service role: exactly one new importer (lib/ebook-runtime.server.js); nothing else in the eBook flow",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "privileged module: guard before client, browser refusal, explicit allowlists, 60-second signing",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "contract: frozen v1.0 values (version, RPCs, token shape, publication, 60 s)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "client boundary: no client component imports a server-only module; only the eBook routes import the runtime",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "routes: switch first, every other method 404, same-origin, no-store/no-referrer on verify and download",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "verification: GET never consumes; token removed from the address bar; consumed only by POST",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "download: token only in a POST body; GET is 404; signed URL never logged or placed in our URLs",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "token transport (v1.0.2): fragment links only; legacy ?t= refused; no client storage; no token in logs",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "email DNS: implicit MX, Null MX, NXDOMAIN, transient accepted, transient not cached",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "live form: POST + disabled until mounted, uniform states, optional unticked marketing, honeypot, no phone consent",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 0
+    },
+    {
+      "file": "scripts/w9lp-lc.test.mts",
+      "names": [
+        "L-C: the root boundary is moved, and reverting the two named edits reproduces the original exactly",
+        "L-C: no other route gains a loading boundary (public: only /calendar and the existing /verify; admin: unchanged)",
+        "L-C: the admin-scoped boundary is the original root boundary byte for byte (admin behaviour unchanged)",
+        "L-C: the calendar fallback keeps the loading UI and adds a meaningful no-JavaScript message with plain links",
+        "L-C named edits fail closed: a copy, a missing edit, a doubled edit or an altered message is refused",
+        "CE-1: reverting the three named edits restores the foundation contract at HEAD exactly (LF and CRLF)",
+        "CE-1 named edits fail closed: missing, doubled or altered edits are refused",
+        "CE-1: the exception covers exactly app/admin/loading.js and nothing else (no wildcard or directory)"
+      ],
+      "outcomes": [
+        {
+          "name": "L-C: the root boundary is moved, and reverting the two named edits reproduces the original exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "L-C: no other route gains a loading boundary (public: only /calendar and the existing /verify; admin: unchanged)",
+          "outcome": "FAIL",
+          "cause": "94410710cea420fa1359ef8e1e96e703a37f2a4a328553e52451c7c1afed7497"
+        },
+        {
+          "name": "L-C: the admin-scoped boundary is the original root boundary byte for byte (admin behaviour unchanged)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "L-C: the calendar fallback keeps the loading UI and adds a meaningful no-JavaScript message with plain links",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "L-C named edits fail closed: a copy, a missing edit, a doubled edit or an altered message is refused",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "CE-1: reverting the three named edits restores the foundation contract at HEAD exactly (LF and CRLF)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "CE-1 named edits fail closed: missing, doubled or altered edits are refused",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "CE-1: the exception covers exactly app/admin/loading.js and nothing else (no wildcard or directory)",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/f1-s6.test.mts",
+      "names": [
+        "S6-F1-R1: baseline pin resolves to exactly b7ea35f2 and fails closed otherwise",
+        "S6-F1-R1: the manifest is SHA-pinned, bound to the baseline and lists exactly the four paths, status A",
+        "S6-F1-R1 positive: exactly the four approved paths are exempt and the real S6 contract passes",
+        "S6-F1-R1 negative: an unexpected fifth supabase/ path is rejected and listed (alone)",
+        "S6-F1-R1 negative: a byte change in any approved file is rejected (that path only)",
+        "S6-F1-R1 negative: wrong git blob or SHA-256 in an entry is never exempt",
+        "S6-F1-R1 negative: manifest tampering, a fifth entry, a wildcard or a wrong status invalidates the manifest",
+        "S6-F1-R1 negative: wrong status line, an existing file at the baseline/contract base, or baseline drift is never exempt",
+        "S6-F1-R1 contract integrity: undoing the two named edits restores s6-content-contract.mts at the pin exactly",
+        "S6-F1-R1: the worktree is unchanged after all probes",
+        "SF-FT02 W1 B2-INV at F1_PIN: the only filtered line is an SF-FT02 M entry whose F1_PIN blob is not its declared base",
+        "SF-FT02 W2 at F1_PIN: the only filtered W2 line is a W2 M entry whose F1_PIN blob is not its declared base"
+      ],
+      "outcomes": [
+        {
+          "name": "S6-F1-R1: baseline pin resolves to exactly b7ea35f2 and fails closed otherwise",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "S6-F1-R1: the manifest is SHA-pinned, bound to the baseline and lists exactly the four paths, status A",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "S6-F1-R1 positive: exactly the four approved paths are exempt and the real S6 contract passes",
+          "outcome": "FAIL",
+          "cause": "4babfb47697b95014a622a4c5696c0c895266497b8173d32c03d14de5aab58a4"
+        },
+        {
+          "name": "S6-F1-R1 negative: an unexpected fifth supabase/ path is rejected and listed (alone)",
+          "outcome": "FAIL",
+          "cause": "9544b81ed898fa3107bcd225afdf743d605ca6d076f5b5f4c0f8417346a68586"
+        },
+        {
+          "name": "S6-F1-R1 negative: a byte change in any approved file is rejected (that path only)",
+          "outcome": "FAIL",
+          "cause": "220f6182ded6c2a4627db8dc1bb8b2aa17902480c6885622219c97053752afa3"
+        },
+        {
+          "name": "S6-F1-R1 negative: wrong git blob or SHA-256 in an entry is never exempt",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "S6-F1-R1 negative: manifest tampering, a fifth entry, a wildcard or a wrong status invalidates the manifest",
+          "outcome": "FAIL",
+          "cause": "d2ed6695a620c52005fa45f849959ad5e6d3d1fcfc1d623c237f4bd8cdbb2607"
+        },
+        {
+          "name": "S6-F1-R1 negative: wrong status line, an existing file at the baseline/contract base, or baseline drift is never exempt",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "S6-F1-R1 contract integrity: undoing the two named edits restores s6-content-contract.mts at the pin exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "S6-F1-R1: the worktree is unchanged after all probes",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02 W1 B2-INV at F1_PIN: the only filtered line is an SF-FT02 M entry whose F1_PIN blob is not its declared base",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "SF-FT02 W2 at F1_PIN: the only filtered W2 line is a W2 M entry whose F1_PIN blob is not its declared base",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 1
+    },
+    {
+      "file": "scripts/sfux02-d1-approved.test.mts",
+      "names": [
+        "D1: the pin is the accepted base e45dd30a as one full commit, and fails closed otherwise",
+        "D1: exactly the 38 paths of git diff --name-status e45dd30a 64623341 (sha256 859b7e94...b86e), base blob at the pin, final blob at 64623341",
+        "D1: a malformed table is refused as a whole (fail closed)",
+        "D1: approved content is exempt; one changed byte, a missing file, a wrong status line, a wrong base or a wrong pin is not",
+        "D1: foundation rules -- every D1 path for changed files, only the 24 added ones for new files; exact paths only",
+        "D1 manifest: the committed diff against the pin is exactly the 38 D1 paths, the N-5 scripts and this layer",
+        "D1 manifest negative: one changed byte, a missing file, an extra unlisted path, a wrong status line, a wrong base or a wrong pin each fail",
+        "N-5 scope: the N-5 scripts are inside the ceiling; no D1 content path, no package.json and no existing *-approved.mts changed",
+        "D1 named edits: exactly the listed scripts; reverting restores each at e45dd30a exactly (LF and CRLF); fails closed",
+        "D1 overlap: exactly the D1 paths an earlier layer pins; each restores to e45dd30a only from the approved D1 content",
+        "D1 hooks: only exact-path filters are added; the PROTECTED list and every earlier filter are unchanged",
+        "D1 layered revert chain: D1 -> W3 reproduces the e45dd30a and W2-release foundation contracts exactly",
+        "D1: the real gates accept the D1 bundle only through this layer, on the accepted base, and never list a D1 path"
+      ],
+      "outcomes": [
+        {
+          "name": "D1: the pin is the accepted base e45dd30a as one full commit, and fails closed otherwise",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1: exactly the 38 paths of git diff --name-status e45dd30a 64623341 (sha256 859b7e94...b86e), base blob at the pin, final blob at 64623341",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1: a malformed table is refused as a whole (fail closed)",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1: approved content is exempt; one changed byte, a missing file, a wrong status line, a wrong base or a wrong pin is not",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1: foundation rules -- every D1 path for changed files, only the 24 added ones for new files; exact paths only",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1 manifest: the committed diff against the pin is exactly the 38 D1 paths, the N-5 scripts and this layer",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1 manifest negative: one changed byte, a missing file, an extra unlisted path, a wrong status line, a wrong base or a wrong pin each fail",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "N-5 scope: the N-5 scripts are inside the ceiling; no D1 content path, no package.json and no existing *-approved.mts changed",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1 named edits: exactly the listed scripts; reverting restores each at e45dd30a exactly (LF and CRLF); fails closed",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1 overlap: exactly the D1 paths an earlier layer pins; each restores to e45dd30a only from the approved D1 content",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1 hooks: only exact-path filters are added; the PROTECTED list and every earlier filter are unchanged",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1 layered revert chain: D1 -> W3 reproduces the e45dd30a and W2-release foundation contracts exactly",
+          "outcome": "PASS",
+          "cause": ""
+        },
+        {
+          "name": "D1: the real gates accept the D1 bundle only through this layer, on the accepted base, and never list a D1 path",
+          "outcome": "PASS",
+          "cause": ""
+        }
+      ],
+      "exit": 0
+    }
+  ],
+  "revision": "3.1",
+  "localRule": {
+    "id": "R29-07",
+    "stage": "local",
+    "file": "scripts/sfft02-w3-approved.test.mts",
+    "ordinal": 7,
+    "name": "W3 named edits: exactly the listed files; reverting restores each at the W2 release exactly (LF and CRLF)",
+    "outcome": "FAIL",
+    "source": "1b0460f17d9bee6ea9624080ffc7be9b6c87b141",
+    "base": {
+      "count": 388,
+      "pathsSHA256": "80d837e5c9dabc36eb64d87cae7789b0b5a7ada8e5269d43dc0316446855de8d",
+      "cause": "a8384420a451232f3ebc4a78822f1f00fcc312a5926ada78cb360a774b656b5c",
+      "assertionSHA256": "f1cd02e5ecf3bd18dde2bcfde55bc25065498a23df16b78c58e6a27679a1b4bf"
+    },
+    "local": {
+      "count": 395,
+      "pathsSHA256": "31ca0011934cbc4876affb3335c4f12bc5755175c3beff619a35f88d960c9556",
+      "cause": "9a0f17c5289201fb4ee7aa249ec75d1568e54bde679b943aa0ae17893298ce9c",
+      "assertionSHA256": "12cdc0b7ca7a55f414f91bf58a0eb166fcb303797a150a52b873fd92c721ac41"
+    },
+    "add": [
+      "content/en/course-seo.js",
+      "content/en/privacy.js",
+      "content/ms/privacy.js",
+      "data/courseCatalog.js",
+      "data/faq.js",
+      "data/industries.js",
+      "scripts/course-session-map-contract.mts"
+    ],
+    "remove": []
+  }
+}

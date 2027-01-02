@@ -2,7 +2,7 @@
 // Every sentence is a translation of the approved English homepage (app/page.js, components/w27/content.js, media.js and
 // credentials.js): no new claim, number, date or fee. Rules used here:
 //   - official names stay as registered: TERAS UNIVERSAL Sdn. Bhd., JKKP (DOSH), HRD Corp, SSM, and the course names printed on
-//     TERAS certificates ("Basic Scaffolder (Level 1)", "Safety Passport" and so on);
+//     TERAS certificates ("Basic Scaffolder (Level 1)", "Working at Height" and so on);
 //   - the JKKP recognition keeps its exact scope (tube scaffolding: erectors, inspectors and supervisors);
 //   - values that are unknown in English ("To be confirmed", "By scope") stay unknown ("Akan disahkan", "Mengikut skop").
 // The structure is checked against the English source by scripts/w27-ms-contract.mts.
@@ -60,7 +60,7 @@ export const sticky = {
 export const hero = {
   label: "Keselamatan Industri & Kompetensi Teknikal",
   lines: [["Membina", false], ["kompetensi.", false], ["Mencipta", true], ["peluang.", true]],
-  copy: "Latihan amali perancah dan keselamatan industri di kawasan latihan kami sendiri di Jitra, Kedah, untuk individu dan syarikat.",
+  copy: "Latihan amali perancah dan keselamatan industri di Jitra, Kedah, untuk individu dan syarikat.",
   routes: [
     { tag: "Untuk individu", title: "Berlatih untuk peranan seterusnya", text: "Cari kursus, semak syarat kemasukan, pilih tarikh.", href: "#journey-individual" },
     { tag: "Untuk syarikat", title: "Latih tenaga kerja anda", text: "Minta cadangan yang disesuaikan dengan pasukan, tapak dan jadual anda.", href: "#journey-corporate" },
@@ -89,8 +89,8 @@ export const credentials = {
 export const about = {
   kicker: "Tentang TERAS UNIVERSAL",
   title: "Latihan yang dipraktikkan di atas perancah sebenar, bukan sekadar diterangkan.",
-  lead: "TERAS UNIVERSAL melatih pemasang perancah, pemeriksa, penyelia dan pekerja yang kritikal dari segi keselamatan di kawasan latihan amalinya sendiri di Jitra, Kedah.",
-  text: "Peserta membina, memeriksa dan bekerja di atas struktur perancah tiub bersaiz penuh di bawah penyeliaan tenaga pengajar, kemudian membawa kompetensi itu kembali ke tapak kerja mereka. Syarikat menggunakan khidmat TERAS untuk menyediakan tenaga kerja bagi memenuhi keperluan tapak; individu pula untuk memperoleh kompetensi yang membuka peluang pekerjaan seterusnya.",
+  lead: "TERAS UNIVERSAL melatih pemasang perancah, pemeriksa, penyelia dan pekerja dalam bidang yang mengutamakan keselamatan di Jitra, Kedah.",
+  text: "Peserta menjalankan latihan amali perancah di bawah penyeliaan pengajar. Aktiviti dan peralatan bergantung pada program.",
   link: "Tentang TERAS",
   caption: "Latihan amali bersama TERAS: pemeriksaan perancah dan bekerja di tempat tinggi.",
 };
@@ -108,7 +108,7 @@ export const journeys = {
       ["Terima cadangan yang disesuaikan", "Skop, jadual dan panduan tuntutan HRD Corp jika layak."],
       ["Sahkan tarikh dan tempat", "Di tapak anda atau di kawasan latihan TERAS di Jitra."],
       ["Latihan dan penilaian", "Sesi amali di bawah penyeliaan tenaga pengajar."],
-      ["Sijil yang boleh disahkan", "Pelanggan anda boleh menyemak setiap sijil dalam talian."],
+      ["Semak sijil", "Hubungi TERAS jika rekod tidak ditemui dalam talian."],
     ],
     primary: "Minta cadangan korporat",
     secondary: "Berbincang dengan pasukan kami",
@@ -122,7 +122,7 @@ export const journeys = {
       ["Semak syarat kemasukan", "Setiap tahap menyenaraikan syaratnya sendiri."],
       ["Pilih tarikh", "Lihat kelas akan datang dalam kalendar latihan."],
       ["Daftarkan minat anda", "Hantar pertanyaan dalam talian atau mesej kami di WhatsApp."],
-      ["Hadir dan jalani penilaian", "Sijil dianugerahkan selepas tamat dengan jayanya dan boleh disahkan dalam talian."],
+      ["Kehadiran dan penilaian", "Penganugerahan sijil bergantung pada program, kehadiran dan syarat penilaian."],
     ],
     primary: "Cari kursus dan tarikh",
     secondary: "WhatsApp kami",
@@ -144,7 +144,7 @@ export const programmes = [
   { official: "Scaffolding Supervisor", cat: "Scaffolding Supervisor · Laluan 3", name: "Penyelia Perancah", href: "/ms/training#penyelia", image: null, open: true,
     rows: [["Basic", "2 hari"], ["Intermediate", "2 hari"], ["Advanced", "2 hari"]], note: "Syarat kemasukan akan disahkan.", link: "Lihat program Penyelia Perancah" },
   { official: "Industrial Safety Training", cat: "Kategori berasingan", name: "Latihan Keselamatan Industri", href: "/ms/training#keselamatan", image: "wah",
-    rows: [["Working at Height", "2 hari"], ["Confined Space Safety", "Mengikut skop"], ["Safety Passport", "Mengikut skop"], ["Lifting Awareness", "Mengikut skop"]], note: "Bukan sebahagian daripada laluan perancah.", link: "Lihat program Latihan Keselamatan Industri" },
+    rows: [["Working at Height", "2 hari"], ["Confined Space Safety", "Mengikut skop"]], note: "Berasingan daripada perancah. Safety Passport dan Lifting Awareness ialah topik pertanyaan sahaja.", link: "Lihat program Latihan Keselamatan Industri" },
 ];
 
 export const tracksText = {
@@ -156,7 +156,7 @@ export const tracksText = {
     ["Tahap dalam setiap laluan.", "Setiap tahap mempunyai syarat kemasukannya sendiri, dinyatakan pada halaman programnya."],
   ],
   levels: (name) => `Tahap ${name}`,
-  safety: ["Latihan Keselamatan Industri", "ialah kategori program yang berasingan: Working at Height, Confined Space Safety, Safety Passport dan Lifting Awareness."],
+  safety: ["Latihan Keselamatan Industri", "merangkumi Working at Height dan Confined Space Safety. Hubungi TERAS untuk keperluan keselamatan lain."],
   safetyLink: "Lihat program keselamatan industri",
 };
 
@@ -172,28 +172,28 @@ export const why = {
   text: "Kompetensi dibuktikan di atas struktur, bukan pada slaid.",
   items: [
     ["Diiktiraf untuk perancah tiub", "Pusat Latihan Diiktiraf JKKP (DOSH) untuk pemasang, pemeriksa dan penyelia perancah tiub."],
-    ["Kawasan latihan amali kami sendiri", "Struktur perancah tiub bersaiz penuh di Jitra, Kedah, digunakan untuk setiap sesi amali."],
+    ["Latihan amali di Jitra", "Peserta berlatih menggunakan peralatan yang sesuai dengan program mereka."],
     ["Boleh dituntut melalui HRD Corp", "Program yang layak boleh dibiayai melalui skim HRD Corp."],
-    ["Sijil yang boleh disemak", "Setiap sijil TERAS boleh disahkan dalam talian oleh majikan dan pelanggan."],
+    ["Semakan sijil", "Gunakan nombor sijil untuk mencari rekod dalam talian."],
   ],
 };
 
 export const facilities = {
   kicker: "Kemudahan latihan",
-  title: "Kawasan latihan amali bersaiz penuh di Jitra, Kedah.",
+  title: "Kemudahan latihan amali di Jitra, Kedah.",
   link: "Lihat halaman kemudahan",
 };
 
-export const industriesText = { kicker: "Industri", title: "Industri yang kami sokong.", note: "Halaman industri diterbitkan dalam bahasa Inggeris." };
+export const industriesText = { kicker: "Industri", title: "Pertanyaan latihan mengikut sektor.", note: "Halaman industri diterbitkan dalam bahasa Inggeris." };
 export const industries = [
   ["Minyak & Gas", "Kerja penyelenggaraan, pembinaan dan luar pesisir", "oil-gas"],
   ["Pembinaan", "Perancah, bekerja di tempat tinggi dan keselamatan tapak", "construction"],
   ["Petrokimia", "Perancah, ruang terkurung dan bekerja di tempat tinggi", "petrochemical"],
-  ["Tenaga & Utiliti", "Bekerja di tempat tinggi, ruang terkurung, Safety Passport", "power-utilities"],
+  ["Tenaga & Utiliti", "Tanya tentang keperluan tapak anda", "power-utilities"],
   ["Pembuatan", "Latihan amali keselamatan dan teknikal", "manufacturing"],
   ["Marin & Luar Pesisir", "Perancah, bekerja di tempat tinggi, ruang terkurung", "marine-offshore"],
-  ["Industri Berat", "Perancah, kesedaran kerja mengangkat, Safety Passport", "heavy-industry"],
-  ["Kerajaan & GLC", "Latihan yang boleh dituntut melalui HRD Corp", "government-glc"],
+  ["Industri Berat", "Ceritakan tugas pasukan anda", "heavy-industry"],
+  ["Kerajaan & GLC", "Bincangkan keperluan latihan organisasi anda", "government-glc"],
 ];
 
 // Jadual: data (tarikh, yuran, tempat, tajuk) sentiasa daripada CRM melalui polisi sesi bersama (lib/session-display.ts).

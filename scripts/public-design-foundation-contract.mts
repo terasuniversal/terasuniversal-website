@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -21,7 +22,10 @@ import { revertW27D1, W27_D1_ADDED } from "./w27-d1-approved.mts"; // W27 D-1 is
 // Proves the kit cannot reach the admin/CRM shell, certificate pages or the attendance print layout, and that the
 // global brand tokens are untouched. Static analysis of repository files only.
 const rootPath = fileURLToPath(new URL("../", import.meta.url));
-const read = (path: string) => revertW27D1(path, readFileSync(join(rootPath, path), "utf8"));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["app/about/page.js","app/corporate-training/page.js","app/industries/[slug]/page.js","app/industries/page.js","app/page.js","app/services/page.js","app/training/[slug]/page.js","components/TrainingFinder.js","components/w27/content.js"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (path: string) => revertW27D1(path, d6HistoricalInput(path, readFileSync(join(rootPath, path), "utf8")));
 let failures = 0;
 const check = (name: string, fn: () => void) => {
   try { fn(); console.log(`LULUS ${name}`); } catch (error) { failures += 1; console.log(`GAGAL ${name} -> ${(error as Error).message.split("\n")[0]}`); }

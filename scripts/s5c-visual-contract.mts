@@ -1,3 +1,4 @@
+import { d5 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -13,7 +14,10 @@ import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: undone
 // /services/scaffolding. The AI homepage hero R1-3 stayed through S5C; Release 2 S1 replaces it with V3-R-2 (see below).
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
-const read = (path: string) => revertW27D1(path, readFileSync(new URL(path, root), "utf8").replace(/\r\n/g, "\n"));
+// Only this historical reader sees the verified parent. No replacement of global reads.
+const priorInputs = new Set(["app/about/page.js","app/services/page.js"]);
+const d6HistoricalInput = (file: string, current: string) => priorInputs.has(file) ? d5(file, current) : current;
+const read = (path: string) => revertW27D1(path, d6HistoricalInput(path, readFileSync(new URL(path, root), "utf8")).replace(/\r\n/g, "\n"));
 const bytes = (path: string) => readFileSync(new URL(path, root));
 const sha = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 let failures = 0;

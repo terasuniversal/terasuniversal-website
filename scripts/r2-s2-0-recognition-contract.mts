@@ -1,3 +1,5 @@
+import { d5 } from "./w27-d6-layer.mts";
+import { d5FaqForR2 } from "./w27-d6-layer.mts";
 /**
  * Release 2 S2-0 (owner-approved K-DEV, 19 Nov 2026): recognition claims, Company Profile PDF withdrawal and Director
  * credential. Checks R1–R9 of the S2-0 implementation spec.
@@ -32,7 +34,7 @@ const grepPublic = (args: string[]) => {
 
 check("R1: every S2-0 file differs from 33514b4 only by its named S2-0 edit", () => {
   assert.deepEqual(S2_0_CHANGED, Object.keys(S2_0_BASE_HASH).sort());
-  for (const path of S2_0_CHANGED) assert.equal(norm16(revertS2_0(path, revertW27D1(path, read(path)))), S2_0_BASE_HASH[path], path);
+  for (const path of S2_0_CHANGED) assert.equal(norm16(revertS2_0(path, revertW27D1(path, path === "data/faq.js" ? d5FaqForR2(read(path)) : path === "data/industries.js" ? d5(path, read(path)) : read(path)))), S2_0_BASE_HASH[path], path);
 });
 check("R2: company recognitions are exactly JKKP (DOSH), HRD Corp and SSM", () => {
   assert.deepEqual(accreditations.map((entry) => entry.org), ["JKKP (DOSH)", "HRD Corp", "SSM"]);

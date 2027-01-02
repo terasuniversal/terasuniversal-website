@@ -98,8 +98,8 @@ export default async function HomePage() {
             <div>
               <p className={s.kicker}>About TERAS UNIVERSAL</p>
               <h2 id="w27-intro-h">Training that is practised on real scaffolds, not just explained.</h2>
-              <p className={s.lead}>TERAS UNIVERSAL trains scaffolders, inspectors, supervisors and safety-critical workers at its own practical yard in Jitra, Kedah.</p>
-              <p className={s.sub}>Participants build, inspect and work on full-size tube scaffold structures under instructor supervision, then carry that competence back to their sites. Companies use TERAS to prepare workforces for site requirements; individuals use it to earn the competency that opens the next job.</p>
+              <p className={s.lead}>TERAS UNIVERSAL trains scaffolders, inspectors, supervisors and workers in safety-critical roles in Jitra, Kedah.</p>
+              <p className={s.sub}>Participants practise scaffolding tasks under instructor supervision. Activities and equipment depend on the programme.</p>
               <a className={s.link} href="/about">About TERAS</a>
             </div>
             <figure className={s.duo}>
@@ -178,7 +178,7 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
-            <div className={s.also}><p><b>Industrial Safety Training</b> is a separate programme category: Working at Height, Confined Space Safety, Safety Passport and Lifting Awareness.</p><a className={`${s.btn} ${s.btnLine} ${s.btnSm}`} href="/training">See industrial safety programmes</a></div>
+            <div className={s.also}><p><b>Industrial Safety Training</b> includes Working at Height and Confined Space Safety. Ask TERAS about other safety needs.</p><a className={`${s.btn} ${s.btnLine} ${s.btnSm}`} href="/training">See industrial safety programmes</a></div>
           </div>
         </section>
 
@@ -191,7 +191,7 @@ export default async function HomePage() {
 
         <section className={`${s.sec} ${s.onNavy}`} id="facilities" aria-labelledby="w27-facil-h">
           <div className={s.wrap}>
-            <div className={s.secHead}><div><p className={s.kicker}>Training facilities</p><h2 id="w27-facil-h">A full-size practical yard in Jitra, Kedah.</h2></div><a className={s.link} href="/about#about-facilities-title">Visit the facilities page</a></div>
+            <div className={s.secHead}><div><p className={s.kicker}>Training facilities</p><h2 id="w27-facil-h">Practical training facilities in Jitra, Kedah.</h2></div><a className={s.link} href="/about#about-facilities-title">Visit the facilities page</a></div>
             <div className={s.facilGrid}>
               <PhotoSlot image={homeImages.facilityAerial} className={s.f1} label="Practical training yard" />
               <PhotoSlot image={homeImages.facilityWah} label="Working at height structure" />
@@ -203,7 +203,7 @@ export default async function HomePage() {
 
         <section className={`${s.sec} ${s.mist}`} id="industries" aria-labelledby="w27-ind-h">
           <div className={s.wrap}>
-            <div className={s.secHead}><div><p className={s.kicker}>Industries</p><h2 id="w27-ind-h">Industries we support.</h2></div></div>
+            <div className={s.secHead}><div><p className={s.kicker}>Industries</p><h2 id="w27-ind-h">Training enquiries by sector.</h2></div></div>
             <ul className={s.indGrid}>{industries.map(([n, d, slug]) => <li key={slug}><a href={`/industries/${slug}`}><b>{n}</b><span>{d}</span></a></li>)}</ul>
           </div>
         </section>

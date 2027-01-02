@@ -1,3 +1,4 @@
+import { courses8, topics2 } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { catalogueCourseForSession, catalogueDurationText, sessionsForCourse } from "../lib/course-session-map.ts";
@@ -22,8 +23,10 @@ const catalogue: Course[] = chunks.map((chunk) => {
   const duration = /duration: "([^"]+)"/.exec(chunk)?.[1];
   return { slug, title, ...(crmCourseId ? { crmCourseId } : {}), ...(duration ? { duration } : {}) };
 });
-check("catalogue: all 10 courses read, including the one CRM identity", () => {
-  assert.equal(catalogue.length, 10);
+check("catalogue: 8 active courses, 2 excluded topics and the one CRM identity", () => {
+  assert.deepEqual(catalogue.map(c => c.slug), courses8);
+  for (const slug of topics2) assert.ok(!catalogue.some(c => c.slug === slug));
+  assert.equal(catalogue.find(c => c.slug === "intermediate-scaffolder-level-2")?.crmCourseId, "904293c4-8792-41d7-8744-42143887e577");
   assert.equal(catalogue.filter((course) => course.crmCourseId).length, 1);
   assert.equal(catalogue.find((course) => course.slug === "working-at-height")?.duration, "2 Days");
 });

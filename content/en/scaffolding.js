@@ -30,8 +30,8 @@ export const scaffoldingContent = {
     title: "Find the details on each course page.",
     items: [
       "Each course page lists the duration, delivery, assessment, completion and entry requirements stated in the TERAS training catalogue.",
-      // Source: the Training Calendar intro (content/en/calendar.js).
-      "Where a session is open and priced, you can register online; otherwise, enquire about the next suitable date.",
+      // Registration is handled by enquiry while online registration and payment are on hold.
+      "To register, send TERAS an enquiry by WhatsApp or email. TERAS will confirm availability and explain the next steps. Online registration and payment are unavailable.",
       // Source: the Delivery Options on /training (content/en/training.js).
       "For a workforce group, TERAS can arrange in-house or onsite training.",
     ],

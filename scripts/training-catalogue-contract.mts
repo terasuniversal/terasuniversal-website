@@ -1,8 +1,9 @@
+import { d5, courses8, topics2, c4en } from "./w27-d6-layer.mts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { trainingContent } from "../content/en/training.js";
 import { revertW27 } from "./w27-approved.mts"; // W27 C-1 is later: undone first, in the one reader below only
-import { importW27D1Before, revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: the destinations it changed are checked on the files before it; the new ones in w27-d1-contract.mts
+import { revertW27D1 } from "./w27-d1-approved.mts"; // W27 D-1 is later: the destinations it changed are checked on the files before it; the new ones in w27-d1-contract.mts
 
 // Phase S4C contract for the training catalogue (/training): every card comes from data/courseCatalog.js and links to a
 // real course route, the filter categories come from the catalogue, the page keeps its enquiry pathways and wording, and
@@ -23,9 +24,13 @@ const catalogue = read("components/training/CourseCatalogue.js");
 const card = read("components/training/TrainingCourseCard.js");
 
 check("routes: every catalogue slug is served by app/training/[slug] (generateStaticParams from the catalogue)", () => {
-  assert.equal(slugs.length, 10);
+  assert.deepEqual(slugs, courses8);
+  assert.equal(new Set([...slugs, ...topics2]).size, 10);
   assert.ok(existsSync(new URL("app/training/[slug]/page.js", root)));
-  assert.match(read("app/training/[slug]/page.js"), /generateStaticParams\(\) \{ return courseCatalog\.map\(\(\{ slug \}\) => \(\{ slug \}\)\); \}/);
+  const detail = read("app/training/[slug]/page.js");
+  assert.match(detail, /generateStaticParams\(\)\s*\{\s*return \[\.\.\.courseCatalog, \.\.\.enquiryTopics\]\.map\(\(\{ slug \}\) => \(\{ slug \}\)\);\s*\}/);
+  assert.match(detail, /export const dynamicParams = false/);
+  assert.equal(trainingContent.catalogue.text, c4en);
 });
 check("cards: the page passes the whole catalogue, nothing hard-coded", () => {
   assert.match(page, /<CourseCatalogue courses=\{courseCatalog\} \/>/);
@@ -42,8 +47,26 @@ check("filter: categories come from the catalogue, in catalogue order, after 'Al
   assert.equal(trainingContent.catalogue.allCategories, "All Programmes");
 });
 check("duration: only the catalogue's own 'N Days' value (shared rule)", () => assert.match(card, /catalogueDurationText\(course\)/));
-const trainingBefore = (await importW27D1Before("content/en/training.js")).trainingContent;
-check("pathways: corporate enquiry, custom-training card and WhatsApp keep their destinations", () => {
+// Restore only D-5 training copy, then use the unchanged D-1 projection.
+// Catch import errors per dependent case so headings, brand, claims and cleanup still run.
+const trainingPath = "content/en/training.js";
+const historicalTraining = async (name: string, test: (value: typeof trainingContent) => void) => {
+  try {
+    const code = revertW27D1(trainingPath, d5(trainingPath, read(trainingPath)));
+    assert.doesNotMatch(code, /^\s*import\b/m);
+    const data = "data:text/javascript;base64," + Buffer.from(code).toString("base64");
+    // Negative mode can only force a failed import. It never sets a pass result.
+    const simulate = process.argv[2] === "--simulate-i1-failure";
+    const module = await import(simulate ? "data:text/javascript,throw%20new%20Error(%22D6-I1%22)" : data);
+    assert.equal(simulate, false, "I1 was expected to reject");
+    test(module.trainingContent);
+    console.log("LULUS " + name);
+  } catch (error) {
+    failures++;
+    console.log("GAGAL " + name + " -> " + (error as Error).message.split("\n")[0]);
+  }
+};
+await historicalTraining("pathways: corporate enquiry, custom-training card and WhatsApp keep their destinations", (trainingBefore) => {
   assert.equal(trainingBefore.hero.secondary.href, "/request-proposal?source=training-hero");
   assert.equal(trainingBefore.corporate.primary.href, "/request-proposal?source=training-corporate");
   assert.equal(trainingContent.catalogue.custom.source, "training-catalogue");
@@ -61,9 +84,9 @@ check("wording: the pre-S4C headings are kept", () => {
 check("brand: the slogan is the official tagline", () => {
   assert.match(read("data/companyProfile.js"), new RegExp(`tagline: "${trainingContent.slogan.replace(/\./g, "\\.")}"`));
 });
-check("imagery: the existing hero illustration is captioned as AI-generated and no new image is used", () => {
+await historicalTraining("imagery: the existing hero illustration is captioned as AI-generated and no new image is used", (trainingBefore) => {
   // W27 C-1 (Owner-approved): the live hero is the released photograph T495; the S4C wording is proven on the content before it.
-  const before = /image: \{ src: "([^"]+)", alt: "[^"]+", caption: "([^"]+)" \}/.exec(revertW27("content/en/training.js", read("content/en/training.js")))!;
+  const before = /image: \{ src: "([^"]+)", alt: "[^"]+", caption: "([^"]+)" \}/.exec(revertW27(trainingPath, d5(trainingPath, read(trainingPath))))!;
   assert.equal(before[2], "AI-generated illustration");
   assert.equal(before[1], "/images/v2/delivery-instructor-led-male-branded.webp");
   assert.equal(trainingBefore.hero.image.src, "/images/v2/course-card-wah-T495.webp");
